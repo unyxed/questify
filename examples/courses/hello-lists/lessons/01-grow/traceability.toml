@@ -1,0 +1,19 @@
+format_version = 1
+
+[[behaviors]]
+id = "B1"
+text = "Returns a new list with the items in order followed by x."
+source = "python-docs: 5.1 More on Lists"
+tests = ["test_returns_list_with_item_appended", "test_other_values_and_order"]
+
+[[behaviors]]
+id = "B2"
+text = "Does not change the input list."
+source = "python-docs: 5.1 More on Lists"
+tests = ["test_original_is_unchanged", "test_repeated_calls_do_not_accumulate"]
+
+[[behaviors]]
+id = "B3"
+text = "The result is a different list object, even for empty input."
+source = "python-docs: 5.1 More on Lists"
+tests = ["test_returns_a_list", "test_empty_input", "test_result_is_a_different_object"]

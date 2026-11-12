@@ -1,0 +1,9 @@
+format_version = 1
+
+[[skills]]
+id = "python.lists.copying"
+title = "Copy a list instead of mutating it"
+domain = "python"
+parents = []
+description = "Return new lists without changing the caller's data."
+target_xp = 60

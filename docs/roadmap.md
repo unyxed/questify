@@ -1,0 +1,119 @@
+# Roadmap
+
+Build order: prove the risky platform pieces first, then the practice loop (the product), then the game layers. Each milestone is a thin vertical slice you can run. Work on one milestone at a time; tick steps when their "Done when" is true. Order changes only by editing this file.
+
+Legend: `[ ]` todo, `[x]` done.
+
+## M0 - Scaffold and platform spike
+
+- [ ] **M0.1 Repo skeleton.** pnpm workspace: `packages/core`, `packages/cli`, `apps/desktop` (Tauri 2 + Vite + React + TypeScript), `src-tauri`. Empty modules with docstrings per `architecture.md`. *Done when:* `pnpm install` and `pnpm tauri dev` open a blank window.
+- [ ] **M0.2 Platform spike (decides risks).** In a throwaway route: (a) play an H.264/AAC MP4 and a transcoded file in the webview with a chapter-bounded player; (b) PixiJS scene with 500 nodes and edges at 60 fps with camera glide; (c) CodeMirror editing a file with host file-watch and `zed <path>` launch; (d) spawn a test command from Rust with timeout. *Done when:* results are recorded in `docs/spec/video-playback.md` ("Verified platforms") on Windows, and on macOS/Linux where available, and any red result has a written fallback.
+- [ ] **M0.3 Quality gates.** ESLint, `tsc --strict`, vitest, fast-check, dependency-cruiser contracts encoding the layer rules, `cargo clippy` and `cargo test`. *Done when:* `/verify` passes on the skeleton and a deliberate bad import fails the contract.
+- [ ] **M0.4 Declarative shell.** `PaneGrid`, rail, dock, command bar, and theme tokens are built from layout and theme JSON (shipped defaults in user space, see `spec/customization.md`), with schema validation and a reduce-motion flag, wired in `bootstrap.ts`. *Done when:* editing the layout or theme file changes the running shell, and a broken edit keeps the last good one.
+- [ ] **M0.5 Paths, config, logging.** Host commands for OS dirs, `config.toml`, file log. *Done when:* first run creates the dirs and a log line appears.
+
+## M1 - Lessons and courses as files ([lesson-format](spec/lesson-format.md), [course-format](spec/course-format.md))
+
+- [ ] **M1.1 Schemas.** zod models for Lesson, Course, Source, Step, Hint, Skill, Chapter with `format_version`. *Done when:* the example course loads in a test.
+- [ ] **M1.2 Loader.** `CourseRepo` port, host file adapter, and a Node adapter for the CLI. *Done when:* a malformed lesson raises a typed error with file path and field.
+- [ ] **M1.3 Validator + CLI.** Structural rules L001-L013; `pnpm questify validate PATH`. *Done when:* the example course prints OK and each rule has a failing-fixture test.
+- [ ] **M1.4 Library screen.** Courses and lessons list with status. *Done when:* the example course appears and Enter opens a placeholder quest.
+
+## M2 - Run real tests ([test-runner](spec/test-runner.md))
+
+- [ ] **M2.1 Workspace.** Create the learner workspace from `starter/` on first open; never overwrite edits. *Done when:* tested on all three OS runners.
+- [ ] **M2.2 Runner (host) + JUnit parsing (core).** Temp-dir copy, scrubbed env, timeout, output caps. A Node runner adapter for the CLI shares one contract test suite with the Rust one. *Done when:* starter reports failures and solution all passed on both adapters.
+- [ ] **M2.3 Self-check command.** `questify validate --check` runs starter/solution/broken/determinism. *Done when:* a broken solution that passes is rejected clearly.
+- [ ] **M2.4 Quest screen.** Instructions, embedded editor with file tabs, test list, run/submit, "open in Zed" with two-way sync. *Done when:* you edit in the app or in Zed, press run, and see results update.
+
+## M3 - Progress, XP, levels ([progression](spec/progression.md))
+
+- [ ] **M3.1 Event log.** SQLite in the host, append-only, schema versioning. *Done when:* events survive restart and a test replays them.
+- [ ] **M3.2 Projections.** Pure functions for XP, level, streak, lesson status. *Done when:* property tests pass (XP monotonic without penalties, streak never negative).
+- [ ] **M3.3 XP rubric validator.** Difficulty x minutes bands, rationale required. *Done when:* out-of-band XP fails L004.
+- [ ] **M3.4 Submit awards XP + Home.** Passing submit appends `LessonCompleted`; XP ring, level, streak, next quest on Home. *Done when:* restarting shows the same numbers.
+
+## M4 - Heatmap and stats
+
+- [ ] **M4.1 Heatmap.** Day grid from events, 5 intensity levels. *Done when:* a visual test matches at two window sizes.
+- [ ] **M4.2 Stats screen.** Totals, best streak, per-course progress, weakest lessons. *Done when:* numbers match a hand-computed fixture.
+- [ ] **M4.3 Rest days.** Streak freezes per spec. *Done when:* a missed day within the allowance keeps the streak, tested.
+
+## M5 - Hints and AI providers ([hints](spec/hints.md), [ai-providers](spec/ai-providers.md))
+
+- [ ] **M5.1 Authored hints.** Inspector panel with cost preview, penalties as events, daily cap, level floor. *Done when:* all tiers cost the specified XP and never drop a level.
+- [ ] **M5.2 Provider port + fake.** *Done when:* service tests run hints through the fake.
+- [ ] **M5.3 First real adapter.** `claude_code_cli` via the host. *Done when:* a tier-2 hint is produced for the example lesson.
+- [ ] **M5.4 Leak guard.** *Done when:* a fixture hint containing the solution is refused.
+- [ ] **M5.5 More adapters.** `codex_cli`, `opencode_cli`, `openai_compat_http`, `anthropic_http`. *Done when:* each passes the shared contract test.
+- [ ] **M5.6 Settings screen.** Choose provider, test connection. *Done when:* switching takes effect without restart.
+
+## M6 - Map v1 ([roadmap-format](spec/roadmap-format.md))
+
+- [ ] **M6.1 Model + validator.** Cycle detection, R-rules. *Done when:* a cyclic fixture is rejected.
+- [ ] **M6.2 Layered layout.** Deterministic layers and ordering. *Done when:* golden tests pass on three fixtures.
+- [ ] **M6.3 Map canvas.** PixiJS nodes and edges, state colors, camera pan/zoom, selection, list view toggle. *Done when:* keyboard and mouse navigation work and a visual test matches.
+- [ ] **M6.4 Progress binding.** *Done when:* completing a lesson changes its node from available to done with a pulse.
+
+## M7 - Motion, pet, rewards ([motion](spec/motion.md), [pet-and-animation](spec/pet-and-animation.md))
+
+- [ ] **M7.1 Motion tokens + scheduler + timeline helper.** Deterministic fake clock. *Done when:* tween/timeline property tests pass and an idle app runs no loop.
+- [ ] **M7.2 Pet canvas.** Sprite format, atlas, states. *Done when:* every state renders crisply at integer scales.
+- [ ] **M7.3 Reactions + speech.** *Done when:* a passing submit makes the pet celebrate.
+- [ ] **M7.4 Reward sequences.** XP count-up, ring fill, level-up, test cascade, all skippable and reduce-motion safe. *Done when:* each plays and adaptive degradation kicks in under a throttled benchmark.
+
+## M8 - Video quests ([video-playback](spec/video-playback.md), [video-chaptering](spec/video-chaptering.md))
+
+- [ ] **M8.1 Import pipeline.** ffprobe, codec check, transcode, posters, thumbnails, with progress. *Done when:* fixture clips (ready, needs transcode, audio-only, corrupt) behave as specified.
+- [ ] **M8.2 Player + chapter timeline.** Bounded playback, captions, keyboard. *Done when:* a chapter pauses at its end and replays.
+- [ ] **M8.3 Quest flow.** `ChapterWatched`, practice unlock, no XP for watching alone. *Done when:* finishing practice unlocks the next chapter.
+- [ ] **M8.4 Chaptering in the maker.** Probe, transcript, candidates, agent prompt, snap, validate as stages. *Done when:* a 10-minute sample becomes valid chapters and lessons with the fake provider.
+- [ ] **M8.5 Health check.** ffmpeg, decode test, optional mpv fallback, OS-specific fixes. *Done when:* each failure prints a fix.
+
+## M9 - Skill tree ([skill-tree](spec/skill-tree.md))
+
+- [ ] **M9.1 Skill model + projection.** `skills.toml`, shares, tiers, unlock, merged registry. *Done when:* a golden event log yields expected skill XP and tiers.
+- [ ] **M9.2 Tree canvas.** Pan, zoom, details, next-best-quest, list view. *Done when:* navigation tests and visual tests pass.
+- [ ] **M9.3 Auto-update + effects.** Tier-up burst and edge light-up after a lesson. *Done when:* finishing a lesson updates the tree and plays the effect.
+
+## M10 - Course maker and quality gates ([course-maker](spec/course-maker.md), [test-quality](spec/test-quality.md))
+
+- [ ] **M10.1 Intake, outline, approval.** *Done when:* nothing is drafted before approval.
+- [ ] **M10.2 Drafting by practice mode.** Generated vs provided prompts. *Done when:* both modes produce lessons on fixtures with correct provenance.
+- [ ] **M10.3 Lints and traceability.** *Done when:* each has failing-fixture tests.
+- [ ] **M10.4 Mutation gate.** Preset-based, Python first. *Done when:* a weak suite is rejected with surviving mutants listed.
+- [ ] **M10.5 Blind-solve and red-team gates.** Fresh-context runs through the provider. *Done when:* a hardcodable fixture is sent back with a proposed hidden test.
+- [ ] **M10.6 quality.json, badges, pilot review.** *Done when:* the library shows verified / pilot-approved / needs-human.
+- [ ] **M10.7 Maker wizard.** *Done when:* a small course is created end to end from the app.
+
+## M11 - Map v2
+
+- [ ] **M11.1 Lanes, groups, critical path, estimates.** *Done when:* golden layouts and critical-path property tests pass.
+- [ ] **M11.2 Minimap, search, zoom levels, skill overlay.** *Done when:* each works by keyboard and mouse.
+- [ ] **M11.3 Editing with undo/redo; AI drafts as diff.** *Done when:* an invalid draft is never saved.
+- [ ] **M11.4 Edge trails and completion choreography.** *Done when:* the critical path animates and completing a node reveals its dependents.
+
+## M12 - Learning depth
+
+- [ ] **M12.1 Review battles.** Spaced repetition of completed lessons. *Done when:* a lesson reappears on schedule and affects XP per spec.
+- [ ] **M12.2 Teach-back.** *Done when:* a graded teach-back is recorded as an event.
+- [ ] **M12.3 Boss projects.** *Done when:* hints are disabled in project lessons.
+- [ ] **M12.4 Reading steps.** *Done when:* a source step opens and practice stays locked until acknowledged.
+- [ ] **M12.5 Daily summary.** *Done when:* one key copies today's summary.
+
+## M13 - Customization and mods ([customization](spec/customization.md))
+
+- [ ] **M13.1 User space + generated AGENTS.md.** Config dir, schemas with `$schema`, `questify-app check`, `ls`, `skill`. *Done when:* an agent given only the generated `AGENTS.md` adds a valid theme and layout.
+- [ ] **M13.2 Hot reload, last-good, history.** Watcher, validate-stage-swap, snapshots, undo command. *Done when:* a broken edit never changes the running app and undo restores the previous snapshot.
+- [ ] **M13.3 Keys, custom commands, skins.** *Done when:* a custom key sequence and a swapped pet skin work without code.
+- [ ] **M13.4 Mod runtime and API v1.** Sandboxed iframe/worker, RPC, permissions, versioning, crash-loop disable. *Done when:* the hostile-mod test suite (network, parent window, IPC, event writes) all fail as required.
+- [ ] **M13.5 Agent acceptance.** An agent builds a focus-timer dock item and a weekly XP panel from `AGENTS.md` alone. *Done when:* both pass `check`, load, and cannot exceed their permissions.
+- [ ] **M13.6 Customize command.** Prompt for the owner's provider, headless run scoped to the config dir. *Done when:* "make the dock show my streak bigger" changes the dock and is undoable.
+
+## M14 - Cross-platform hardening and packaging
+
+- [ ] **M14.1 CI matrix.** Windows, Ubuntu, macOS: lint, types, contracts, unit, Rust tests, host integration. *Done when:* green on main.
+- [ ] **M14.2 Installers.** MSI/NSIS, dmg, AppImage/deb via Tauri. *Done when:* a clean machine runs the app from an installer.
+- [ ] **M14.3 WSL and Linux checklist.** *Done when:* results are recorded in conventions.
+- [ ] **M14.4 Backup/export.** *Done when:* an export/import round trip gives identical projections.
+- [ ] **M14.5 Theme and keys pass.** Accent options, optional light theme, every screen lists its keys. *Done when:* the accessibility checklist in `design-language.md` passes.

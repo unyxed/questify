@@ -1,0 +1,29 @@
+format_version = 1
+id = "hello-lists"
+title = "Hello, lists"
+version = "0.1.0"
+language = "python"
+summary = "A tiny example course used as a fixture and as a format reference."
+
+[requires]
+tools = [
+  { name = "python", check = ["python", "--version"], min_version = "3.12" },
+]
+gpu = false
+
+[[sources]]
+id = "python-docs"
+title = "The Python Tutorial: Data Structures"
+kind = "docs"
+location = "https://docs.python.org/3/tutorial/datastructures.html"
+license = "PSF (verify before sharing)"
+provenance = "human"
+retrieved_on = "2026-11-12"
+
+[[chapters]]
+id = "basics"
+title = "List basics"
+lessons = ["01-grow"]
+
+[prerequisites]
+courses = []

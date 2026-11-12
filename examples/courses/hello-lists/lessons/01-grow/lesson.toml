@@ -1,0 +1,40 @@
+format_version = 1
+id = "grow"
+title = "Return a new list"
+kind = "code"
+concept = "Copying vs mutating a list"
+difficulty = 2
+estimated_minutes = 10
+xp = 20
+xp_rationale = "One new idea (copy before change), tiny function, two edge cases (empty list, original unchanged)."
+
+[provenance]
+teaching = "ai-written"
+practice = "ai-written"
+
+[[sources]]
+ref = "python-docs"
+location = "5.1 More on Lists"
+
+[run]
+preset = "python-pytest"
+language = "python"
+command = ["python", "-m", "pytest", "-q", "--junitxml={results}"]
+timeout_seconds = 20
+edit = ["grow.py"]
+
+[[skills]]
+id = "python.lists.copying"
+share = 1.0
+
+[[hints]]
+tier = 1
+text = "What happens to the list you were given if you call a method that changes it in place?"
+
+[[hints]]
+tier = 2
+text = "You need a separate list before you add anything. Slicing the whole list or calling list() on it both make a copy."
+
+[[hints]]
+tier = 3
+text = "Make a copy of items, add x to the copy, and return the copy. Do not touch items itself."

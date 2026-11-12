@@ -1,0 +1,94 @@
+# Architecture
+
+Hexagonal ("ports and adapters") layout with a strict dependency rule, enforced by dependency-cruiser (ADR 0002, 0011). Desktop app: Tauri 2 (ADR 0010).
+
+## Layers
+
+```
+ apps/desktop (TypeScript, React)         UI: panes, canvases, motion; renders view-models
+        |  calls
+ packages/core (TypeScript, pure)         domain + app services + ports (interfaces)
+        ^  implemented by
+ src-tauri (Rust host)                    adapters: SQLite, files, runner, AI, ffmpeg, opener
+```
+
+Rules: `desktop -> core`; `core` imports nothing from `desktop` or Tauri; adapters implement `core` ports. Composition happens in one place: `apps/desktop/src/bootstrap.ts` wires Tauri-backed adapters into services. Tests wire in-memory fakes instead.
+
+## Repository layout
+
+```
+packages/core/src/
+  domain/      models, progression, XP rubric, skills + tiers, roadmap graph/layout/critical path, hint pricing, validators, errors
+  formats/     zod schemas + TOML/JUnit parsing for lesson, course, roadmap, skills, chapters, results, events
+  ports/       interfaces: UserSpace, EventStore, CourseRepo, Workspace, TestRunner, AIProvider, MediaProbe, Clock, Rng, Opener
+  app/         services: LessonSession, Progress, Hints, Roadmaps, SkillTree, VideoSession, CourseMaker, Review
+apps/desktop/src/
+  shell/       PaneGrid, rail, dock, command bar, routing
+  screens/     home, quest, video, results, map, tree, library, stats, settings, maker
+  views/       components: XPRing, Heatmap, TestList, CodeEditor, ChapterTimeline, VideoPlayer, Toast, badges
+  canvas/      PixiJS scenes: MapCanvas, TreeCanvas, PetCanvas, effects
+  motion/      tokens, springs, timeline helper, scheduler
+  theme/       tokens (color, type, spacing), reduced-motion
+  userspace/   loaders for themes, layouts, keys, skins; mod host, sandbox RPC, API v1
+  bootstrap.ts wiring
+src-tauri/src/
+  commands/    thin typed commands: store, fs, runner, ai, media, opener
+  store/       SQLite event log
+  runner/      spawn + scrub + timeout + caps
+  media/       ffprobe/ffmpeg import pipeline
+tools/         stdlib Python helper CLIs run by agents: video_prep.py (chaptering)
+prompts/       agent-agnostic task prompts (ADR 0009)
+docs/ examples/ tests mirror source in each package
+```
+
+## Where things live on disk
+
+| What | Where (default, configurable) |
+|---|---|
+| Config | OS config dir `/questify/config.toml` |
+| Event log and projections | OS data dir `/questify/events.sqlite3` |
+| Logs | OS log dir `/questify/questify.log` |
+| Course library | `~/questify/courses/<course-id>/` (one or more roots) |
+| Learner workspace | `~/questify/workspace/<course-id>/<lesson-id>/` |
+| Media cache (transcodes, posters) | OS data dir `/questify/media/` |
+| Roadmaps | `~/questify/roadmaps/<roadmap-id>.toml` |
+| User space (themes, layouts, keys, skins, mods, history) | OS config dir `/questify-app/` |
+
+Never write to the course library when learning. The workspace is the learner's copy of `starter/`; the embedded editor and Zed both edit it; the host watches it.
+
+## Key data flows
+
+**Run / submit.** UI intent -> `LessonSession` -> ensures workspace -> builds run request (workspace files + visible tests, plus hidden on submit) -> `TestRunner` port (host copies to a temp dir, runs the lesson command with timeout and caps, returns JUnit XML) -> `core` parses into `TestReport` -> events appended (`TestRunFinished`, `LessonCompleted`) -> projections update (XP, level, streak, heatmap, skills) -> UI re-renders and plays reward effects.
+
+**Hint.** `Hints.request(tier)` -> price from `domain/hints` -> authored hint if present, else `AIProvider` (lesson + learner code + last test output, never the solution) -> leak check -> `HintRequested`/`HintDelivered` -> penalty applied by projection.
+
+**Watch a chapter.** `VideoSession.start(chapter)` -> player loads the (possibly transcoded) media -> bounded playback -> `ChapterWatched` -> practice unlocks.
+
+**Skill tree.** Projection over `LessonCompleted` plus lesson skill shares -> skill XP and tiers -> `SkillTierReached` view events -> `TreeCanvas` and effects.
+
+**Create course.** `CourseMaker` stages per `spec/course-maker.md`, using `AIProvider`, `TestRunner`, and `tools/`; writes through `CourseRepo`; emits `CourseCreated`.
+
+## State and rendering
+
+Single source of truth: the event log. Projections are pure functions of events, rebuilt on demand and cached. Screens receive view-models; canvases receive scene data and a camera, never raw events or DB rows.
+
+## User space and mods
+
+`~/.config` equivalent `questify-app/` holds themes, layouts, keys, skins, and mods (`spec/customization.md`). The shell reads them through a `UserSpace` port (host watches files). Mods run in a sandbox and see only the mod API: read-only view-models plus validated intents. Nothing in user space can write events, change XP rules, or reach the host's file, process, or network commands.
+
+## Platform support
+
+Windows 11, macOS, Linux via Tauri; WSL projects are reached from the Windows host. CI matrix: windows-latest, ubuntu-latest, macos-latest. Paths go through the host (no string path joins in `core`).
+
+## Extension points
+
+A registry in `bootstrap.ts` maps names to implementations for: `AIProvider` adapters, language runner presets, lesson kinds (`code`, `chapter`, `quiz`, `project`, later `review`, `teach_back`), achievement rules, pet skins and themes, motion effects.
+
+## Cross-cutting
+
+- Time and randomness are injected (`Clock`, `Rng`).
+- The UI never blocks: host commands are async and cancellable.
+- Errors: typed error classes in `core/domain/errors.ts`; the UI maps them to toasts.
+- Logging: file only, plus a debug panel.
+- Formats are versioned; loaders migrate older versions and refuse newer ones with a clear message.
+- Security posture: running lesson code is running arbitrary code. Best-effort isolation (temp dir, scrubbed env, timeout, output caps, no shell). Tauri capabilities are least-privilege: only the commands above, no remote content, strict CSP.

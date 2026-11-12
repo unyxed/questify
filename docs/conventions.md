@@ -1,0 +1,59 @@
+# Conventions
+
+## Tooling
+
+- Node 22+ with pnpm workspaces; Rust stable for `src-tauri`. Lockfiles committed.
+- TypeScript strict everywhere. Lint/format: ESLint + Prettier (or Biome if chosen in an ADR). Rust: `cargo fmt`, `cargo clippy -D warnings`.
+- Tests: vitest (+ fast-check for properties) for `core` and views; Playwright against the built Tauri/web layer for key flows; `cargo test` for the host. Architecture: dependency-cruiser contracts encoding the layer rules (ADR 0011).
+- Pin Tauri, React, and PixiJS to compatible ranges; update deliberately.
+
+## Code
+
+- Types everywhere; no `any` without a comment. Parse everything read from disk with zod; use plain readonly types internally.
+- Public functions in `core/domain` and `core/app` have a one-line comment saying what, not how.
+- No global mutable state. No singletons outside `bootstrap.ts`.
+- Paths: never joined as strings in `core`; the host owns path handling. Text IO is UTF-8; normalize line endings when comparing text.
+- Rust host: commands are thin and typed, no business rules; spawn with argument lists, never a shell; explicit `cwd` and scrubbed env; always a timeout.
+- Time: take a `Clock`; store UTC; convert to local only at the UI edge.
+- Names: files `kebab-case`, types `PascalCase`, events are past-tense nouns (`LessonCompleted`).
+
+## Tests
+
+- `core/domain`: test-first, pure unit tests, property tests where math is involved (XP monotonic, streak never negative, layout deterministic).
+- `core/app`: tests with in-memory fakes of the ports.
+- Host: integration tests against the real thing (temp SQLite file, real subprocess on a tiny script). The Node and Rust runner adapters share one contract suite.
+- UI: component stories plus visual tests for key screens at two window sizes; flows via Playwright. Snapshots are reviewed, not blindly updated.
+- Courses: every course in `examples/` and the owner's library must pass `questify validate` including the self-check.
+- No test touches the network or the owner's real data directories.
+
+## Platforms and CI
+
+- CI runs lint, types, contracts, unit and host tests on Windows, Ubuntu, and macOS. WSL is checked by hand before each milestone release.
+- Anything platform-dependent (paths, processes, webview codecs) has a platform branch and a test that runs on that platform.
+- Video support is recorded per platform under "Verified platforms" in `docs/spec/video-playback.md`.
+
+## Quality gates for courses
+
+Generated lessons must pass G1-G5 in `docs/spec/test-quality.md` before they are saved; the first lesson of each course needs G6 owner approval.
+
+## Formats
+
+- `format_version` is an integer in every on-disk file. Bump on any breaking change; add a migration function and a test with an old fixture.
+- TOML for config/metadata, Markdown for human text, JUnit XML for test results, SQLite for the event log.
+
+## Dependencies
+
+- Prefer the platform and stdlib. A new runtime dependency needs a sentence of justification in the commit message.
+- `core` may import only `zod`, a TOML parser, an XML parser, and small pure utilities. No DOM, no Tauri.
+- Expected runtime deps: `react`, `pixi.js`, `motion`, `codemirror` (v6 packages), `zod`, `smol-toml`, `fast-xml-parser`, `@tauri-apps/api`. Rust: `tauri`, `rusqlite`, `notify`, `serde`, `tokio`. Dev: `vitest`, `fast-check`, `playwright`, `dependency-cruiser`, `eslint`, `prettier`.
+
+## Git
+
+- Conventional Commits. Small commits. Branch per milestone (`m1-lesson-loader`).
+- Never commit progress data, API keys, `.env`, learner workspaces, or media caches (see `.gitignore`).
+- Docs change with the code that changes them.
+
+## Docs and decisions
+
+- A decision that is expensive to reverse gets an ADR (`/new-adr`). Superseding an ADR means adding a new one and marking the old one `superseded by`.
+- Ideas go to `docs/ideas.md`. Specs change only deliberately, in their own commit when possible.

@@ -1,0 +1,134 @@
+# Lesson format (format_version 1)
+
+A lesson is a folder inside a course: `courses/<course-id>/lessons/<NN-slug>/`.
+
+```
+01-grow/
+  lesson.toml        metadata, run config, hints, steps, provenance
+  README.md          instructions the learner reads in the app
+  starter/           files copied to the learner workspace on first open
+  tests/             visible tests (run on `run` and `submit`)
+  tests_hidden/      hidden tests (run on `submit` only); optional
+  solution/          reference solution, same file names as starter/ (never shown unless revealed)
+  broken/<name>/     wrong-but-plausible solutions; each folder overlays starter/ and MUST fail the tests
+```
+
+`code`, `chapter`, and `project` lessons need all of the above except `tests_hidden/` (strongly recommended whenever hardcoding could satisfy visible tests) plus `traceability.toml` (see test-quality.md). `quiz` lessons need only `lesson.toml` and `README.md`. There are no standalone `read` or `watch` lessons: reading and watching are *steps* inside a lesson, followed by practice, so every lesson ends in something the learner does.
+
+## lesson.toml
+
+```toml
+format_version = 1
+id = "grow"                         # unique in the course; slug
+title = "Return a new list"
+kind = "code"                       # code | chapter | quiz | project
+concept = "Copying vs mutating a list"   # the ONE idea this lesson teaches
+difficulty = 2                      # 1-5, rubric below
+estimated_minutes = 10              # realistic time to complete, including reading/watching
+xp = 40                             # base XP for a passing submit; must sit in the band for difficulty x minutes
+xp_rationale = "One new idea, small function, two edge cases."   # required; one line
+
+[provenance]
+teaching = "ai-written"             # how the explanation was produced: human | ai-assisted | ai-written
+practice = "ai-written"             # how exercise + tests were produced
+
+[[sources]]                         # pointers into course.toml [[sources]]
+ref = "python-docs"                 # id of a course source
+location = "Tutorial 5.1 'More on Lists'"
+
+[run]                               # code and project kinds
+preset = "python-pytest"            # runner preset (sets language + command); may be omitted if `command` is given
+language = "python"
+command = ["python", "-m", "pytest", "-q", "--junitxml={results}"]   # {results} is replaced by the output path
+timeout_seconds = 20
+edit = ["grow.py"]                  # files the learner edits (shown in the file list)
+
+[[hints]]                           # authored hints, optional; see spec/hints.md
+tier = 1
+text = "What happens to the original list if you call append on it?"
+
+[[hints]]
+tier = 2
+text = "Look for a way to make a copy before changing anything: slicing or list()."
+
+[[skills]]                          # skill tree; see skill-tree.md
+id = "python.lists.copying"
+share = 0.7
+
+[[steps]]                           # optional ordered teaching steps shown before the practice
+type = "video"                      # video | url | file | text
+target = "video.mp4"                # path/URL; videos play in the app (video-playback.md)
+start = 200.0                       # seconds; chapter lessons take these from chapters.toml
+end = 540.0
+note = "Watch the segment on list copying."
+```
+
+Optional `quality.json` is written by the pipeline (test-quality.md), not by hand.
+
+## Difficulty and XP rubric
+
+Agents propose `difficulty` and `xp`; the validator enforces the band.
+
+| difficulty | meaning | XP band (per 10 min of `estimated_minutes`) |
+|---|---|---|
+| 1 | restates basics, one step | 8-15 |
+| 2 | one new idea, direct application | 15-25 |
+| 3 | new idea plus combining earlier ones, edge cases | 25-40 |
+| 4 | multi-step reasoning, subtle pitfalls, unfamiliar tooling | 40-60 |
+| 5 | integrates several concepts, design choices | 60-90 |
+
+Allowed `xp` = band_low..band_high x (estimated_minutes / 10), rounded; quiz and teach-back steps use half the band; `project` may use up to 1.5x the band. `xp_rationale` must be non-empty and name the factors (idea count, edge cases, tooling, integration). Re-rating a lesson affects only future awards (ADR 0008).
+
+## Kind behavior
+
+| Kind | Learner does | Completion |
+|---|---|---|
+| `code` | edits files, `run`, `submit` | passing `submit` (visible + hidden tests) |
+| `project` | like `code`, larger; **hints disabled** | passing `submit` |
+| `chapter` | watches the bounded video segment in the app, then practices | passing `submit` |
+| `quiz` | answers questions (later milestone) | all correct |
+
+## README.md
+
+Short instructions in the author's own words: the goal, the exact behavior the tests check (every tested behavior must be stated), constraints, an example. A pointer to the source section is shown from `[[sources]]`. At most a brief excerpt of third-party text, per ADR 0005.
+
+## Workspace
+
+On first open the app copies `starter/` to `~/questify/workspace/<course>/<lesson>/`. The app never overwrites existing workspace files. `reset` (with confirmation) re-copies the starter and records an event.
+
+## Test layout rules
+
+- Visible tests assert the behavior stated in README.md. They may be read by the learner.
+- Hidden tests exist to defeat hardcoding and to cover edge cases implied by the README; they appear in results only as `hidden test N` with a pass/fail and a generic message.
+- Tests must be deterministic, offline, and independent of execution order.
+- Tests import the learner's files by the names in `edit`; they must not depend on the learner's directory beyond that.
+
+## Self-check requirements (enforced by `questify validate --check`)
+
+1. Starter fails at least one visible test.
+2. Solution passes all visible and hidden tests.
+3. Every `broken/<name>` fails at least one test.
+4. Two consecutive runs of the solution give identical results.
+5. All tested behavior is mentioned in README.md (checked by the auditor/agent, not mechanically).
+
+## Validation rules (structural; each needs a failing-fixture test)
+
+| Rule | Condition |
+|---|---|
+| L001 | `lesson.toml` present, valid TOML, `format_version` supported |
+| L002 | `id` is a slug, unique within the course |
+| L003 | `kind` known; required files for the kind exist |
+| L004 | `difficulty` 1-5; `xp` positive integer within the rubric band; `xp_rationale` non-empty |
+| L005 | `provenance.teaching` and `provenance.practice` present and valid |
+| L006 | every `[[sources]].ref` exists in `course.toml` |
+| L007 | `run.command` or `run.preset` present for `code`/`project` |
+| L008 | every file in `run.edit` exists in `starter/` and `solution/` |
+| L009 | hint tiers are 1..3, unique, ordered; tier 1-2 text contains no code block of more than 3 lines |
+| L010 | `project` lessons define no hints |
+| L011 | step `target` and `start/end` are well formed; `chapter` lessons have a video step with `start < end` |
+| L012 | `[[skills]]` ids exist in `skills.toml` or registry; shares sum <= 1.0 |
+| L013 | `traceability.toml` covers every test and every README behavior (code/chapter/project) |
+
+## Migration
+
+Bump `format_version` on breaking changes; add `migrate_lesson_vN_to_vN+1` and a fixture of the old version.

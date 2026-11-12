@@ -1,0 +1,58 @@
+# Progression: XP, levels, streaks, heatmap
+
+Everything here is a pure function of the event log (ADR 0004). Numbers are defaults in `domain/progression.py` and may move to config later; changing them is safe because projections are recomputed from events.
+
+## Events (v1)
+
+`LessonOpened`, `ChapterWatched(course_id, lesson_id, from, to)`, `SkillTierReached` (derived), `TestRunFinished(kind, outcome, course_id, lesson_id, failed_count)`, `LessonCompleted(course_id, lesson_id, course_version, award_xp)`, `HintRequested(tier, cost_xp)`, `HintDelivered(tier, source)`, `SolutionRevealed`, `WorkspaceReset`, `NodeMarked(node_id, state)`, `ReviewCompleted`, `TeachBackGraded`, `CourseCreated`. Events are immutable; add fields, never change meaning.
+
+## XP awards
+
+- First passing `submit` of a lesson awards `base = lesson.xp`.
+- Failed submits before the first pass: after 2 failed submits, each further failed submit reduces the award by 10%, to a floor of 50% of base.
+- No-hint bonus: +20% of base if the lesson was completed with zero hints and no solution reveal.
+- Revealed solution: lesson can still be completed for 0 XP (kept for streak purposes and roadmap progress).
+- Re-completing a lesson gives no XP. Review battles (M9) award separate, smaller XP.
+- There are no fixed-XP read/watch lessons. A chapter lesson's XP comes from its rubric `xp` (lesson-format.md) and is earned by the practice, never by watching alone. A chapter with no practice may be self-attested for at most 5 XP.
+- XP is dynamic: each lesson's base XP is set by the course-making agent from difficulty and time, and validated against bands. `LessonCompleted.award_xp` records the exact amount awarded, so later re-rating never rewrites history.
+- Each award is split across skills by lesson `share`; `SkillXPGained(skill_id, xp)` is a derived projection (skill-tree.md).
+## Hint penalties
+
+Defined in `spec/hints.md`. In projection: penalty = min(cost, current_xp - level_floor), and the sum of penalties per day is capped.
+
+## Levels
+
+`threshold(L) = 50 * L * (L - 1)` total XP to reach level L:
+
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| XP | 0 | 100 | 300 | 600 | 1000 | 1500 | 2100 | 2800 | 4500 |
+
+Level = highest L with `threshold(L) <= total_xp`. The level floor means penalties can never drop the level: `level_floor = threshold(level_at_that_moment)`. Level-ups emit a derived `LevelUp` view event for the UI (not stored).
+
+## Active day and streak
+
+- A day is **active** if it has a `LessonCompleted` or `ReviewCompleted` (a chapter completed through practice counts).
+- Day boundaries are local time with a rollover hour (default 04:00) so late-night sessions belong to the evening before.
+- Streak = number of consecutive active days ending today or yesterday.
+- **Rest days**: up to 2 freezes per rolling 30 days bridge a single missed day automatically (the streak continues, the bridged day shows as `rest` on the heatmap). Two or more consecutive missed days break the streak.
+- Longest streak is tracked for stats.
+- Streak never negative; no penalty beyond losing the count. No guilt messaging.
+
+## Heatmap
+
+Grid of days, columns are weeks (like a contribution graph), default last 26 weeks, adjustable. Intensity per day from completed lessons plus reviews that day: `0 -> level 0`, `1 -> 1`, `2 -> 2`, `3-4 -> 3`, `5+ -> 4`. Rest-day bridges render as a distinct dim marker. Provide `HeatmapModel(days: list[Day])` with date, count, intensity, is_rest.
+
+## Per-lesson status
+
+`new` -> `in_progress` (opened or ran) -> `completed` (passing submit or manual done). Also track `attempts`, `hints_used`, `revealed`.
+
+## Achievements (later; extension point)
+
+Pure rules over events returning unlock events. Not in v1.
+
+## Required tests
+
+- Property: XP is monotonic when no penalties exist; level is non-decreasing over event order with penalties (floor rule).
+- Golden: a fixture event log produces expected XP/level/streak/heatmap.
+- Edge: streak across rollover hour, across DST change, with freezes, with future-dated events (ignored and logged).
