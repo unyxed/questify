@@ -300,9 +300,6 @@ importers:
       fast-xml-parser:
         specifier: ^5.12.0
         version: 5.12.0
-      fast-xml-validator:
-        specifier: ^1.4.2
-        version: 1.4.2
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -706,17 +703,8 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
 
-  '@nodable/base-output-builder@2.0.1':
-    resolution: {integrity: sha512-dZ5tRk1YEjKjwEJh/xcPlKWfuuuILj7Nqltlswm4GImQ4pFX94wF83UJ+0Q1YLCTlw8czA7yTGOTbX3++mfbTw==}
-
-  '@nodable/compact-builder@2.0.1':
-    resolution: {integrity: sha512-DyDr1Fo2HW2gXF1AdFHM1X7sGK8Fx7zd+P4bveXymOWyP6kn9HXhtSxBDpTAmGvafQb/pBlQVAPhH8haHv//yA==}
-
   '@nodable/entities@3.1.0':
     resolution: {integrity: sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==}
-
-  '@nodable/flexible-xml-parser@1.11.4':
-    resolution: {integrity: sha512-KzMTEsfLL9OQL7E7TWVM+8dXpwuhteW8jCrmaT+mQaE4NlZhs6AHzfkpY4kTT0qVSeV/lDPKRJW63QwiYjG+kA==}
 
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
@@ -1418,9 +1406,6 @@ packages:
     resolution: {integrity: sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA==}
     engines: {node: '>=6'}
 
-  detailed-xml-validator@2.2.0:
-    resolution: {integrity: sha512-dffr/kTqIqq2BpybOEddhQRF1KBQcLdKHww9/urAKwZC1+epDnPnbT5IOb0ffCT4QTioAvKYEsojXeOYk030UQ==}
-
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
@@ -1551,9 +1536,6 @@ packages:
   fast-xml-parser@5.12.0:
     resolution: {integrity: sha512-/pXxRBtwxY9w8z7YbgsvIPPcPvFDsTbIkWwTQJhzNJPokj+TbN6ftmcv4j/pEQDvOCNnKGDzuk5Bo2oogIOiFg==}
     hasBin: true
-
-  fast-xml-validator@1.4.2:
-    resolution: {integrity: sha512-dN1Z5tBDxhJ1e8ccerKI+MWdwZ8oUWhWTSYISFeHKUOzlaZrwnwxcHKN3d7R9IOqtCtk6ynbEiZhjo/8RtDwIA==}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -2852,26 +2834,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.4
     optional: true
 
-  '@nodable/base-output-builder@2.0.1':
-    dependencies:
-      '@nodable/entities': 3.1.0
-      is-unsafe: 2.0.3
-      path-expression-matcher: 1.6.2
-      strnum: 2.5.1
-
-  '@nodable/compact-builder@2.0.1':
-    dependencies:
-      '@nodable/base-output-builder': 2.0.1
-      path-expression-matcher: 1.6.2
-
   '@nodable/entities@3.1.0': {}
-
-  '@nodable/flexible-xml-parser@1.11.4':
-    dependencies:
-      '@nodable/base-output-builder': 2.0.1
-      '@nodable/compact-builder': 2.0.1
-      path-expression-matcher: 1.6.2
-      xml-naming: 0.3.0
 
   '@oxc-project/types@0.156.0': {}
 
@@ -3489,12 +3452,6 @@ snapshots:
 
   dequal@2.0.3: {}
 
-  detailed-xml-validator@2.2.0:
-    dependencies:
-      '@nodable/base-output-builder': 2.0.1
-      '@nodable/compact-builder': 2.0.1
-      '@nodable/flexible-xml-parser': 1.11.4
-
   detect-libc@2.1.2: {}
 
   detect-node-es@1.1.0: {}
@@ -3662,12 +3619,6 @@ snapshots:
       is-unsafe: 2.0.3
       path-expression-matcher: 1.6.2
       strnum: 2.5.1
-      xml-naming: 0.3.0
-
-  fast-xml-validator@1.4.2:
-    dependencies:
-      detailed-xml-validator: 2.2.0
-      path-expression-matcher: 1.6.2
       xml-naming: 0.3.0
 
   fdir@6.5.0(picomatch@4.0.7):

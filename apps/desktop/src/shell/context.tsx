@@ -1,5 +1,6 @@
 import type { app } from "@questify/core";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import type { Scheduler } from "../motion";
 import type { LibraryController } from "../screens/library/library-controller";
 import type { Toast, ToastStore } from "./toast-store";
 import type { WindowControls } from "./window-controls";
@@ -10,6 +11,10 @@ export interface ShellServices {
   readonly libraryController: LibraryController;
   readonly windowControls: WindowControls;
   readonly toasts: ToastStore;
+  /** Opens a lesson workspace, saves its files, runs its tests, opens it in Zed (M2.4). */
+  readonly lessonSession: app.LessonSession;
+  /** The one animation loop of the window (idle means no loop). */
+  readonly scheduler: Scheduler;
 }
 
 const ServicesContext = createContext<ShellServices | null>(null);

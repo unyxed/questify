@@ -3,8 +3,12 @@ import { createElement, type ReactElement } from "react";
 import { createTauriConfigStore } from "./adapters/tauri-config-store";
 import { createTauriCourseRepo } from "./adapters/tauri-course-repo";
 import { createTauriLogger } from "./adapters/tauri-logger";
+import { createTauriOpener } from "./adapters/tauri-opener";
+import { createTauriTestRunner } from "./adapters/tauri-test-runner";
 import { createTauriUserSpace } from "./adapters/tauri-user-space";
 import { createTauriWindowControls } from "./adapters/tauri-window";
+import { createTauriWorkspace } from "./adapters/tauri-workspace";
+import { createScheduler } from "./motion";
 import { LibraryController } from "./screens/library/library-controller";
 import { ShellProvider, type ShellServices } from "./shell/context";
 import { known } from "./shell/registry";
@@ -102,6 +106,13 @@ export function bootstrap(): ReactElement {
     ),
     windowControls: createTauriWindowControls(),
     toasts,
+    lessonSession: new app.LessonSession({
+      repo: courseRepo,
+      workspace: createTauriWorkspace(),
+      runner: createTauriTestRunner(),
+      opener: createTauriOpener(),
+    }),
+    scheduler: createScheduler(),
   };
   return createElement(ShellProvider, { services, children: createElement(Shell) });
 }

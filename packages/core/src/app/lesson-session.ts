@@ -112,6 +112,7 @@ export class LessonSession {
         hiddenTests[`tests_hidden/${name}`] = await this.#need(
           ref.course,
           `${dir}/tests_hidden/${name}`,
+          "a hidden test file",
         );
       }
     }
@@ -128,9 +129,11 @@ export class LessonSession {
     return runTests(this.#deps.runner, request, signal);
   }
 
-  async #need(course: string, path: string): Promise<string> {
+  /** `label` replaces the path in the message when the path itself must not be shown. */
+  async #need(course: string, path: string, label?: string): Promise<string> {
     const text = await this.#deps.repo.readText(course, path);
-    if (text === null) throw new RunRequestError(`the lesson file ${path} is missing`);
+    if (text === null)
+      throw new RunRequestError(`${label ?? `the lesson file ${path}`} is missing`);
     return text;
   }
 }

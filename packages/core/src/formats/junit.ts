@@ -1,5 +1,4 @@
-import { XMLParser } from "fast-xml-parser";
-import { SyntaxValidator } from "fast-xml-validator";
+import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { MESSAGE_MAX_CHARS, type ParsedCase, type TestOutcome } from "../domain/test-report";
 
 export type JunitResult =
@@ -75,12 +74,13 @@ function collect(node: unknown, out: ParsedCase[], state: { cut: boolean }): voi
  * CDATA and entities. Malformed XML, or a root that is neither, is reported, never thrown.
  */
 export function parseJunit(xml: string): JunitResult {
-  // The validator throws on malformed XML (the parser alone is lenient about unclosed tags).
-  try {
-    SyntaxValidator.validate(xml);
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "malformed XML" };
-  }
+  // The parser alone is lenient about unclosed tags, so check the syntax first. This is the
+  // validator bundled with the parser: it is marked deprecated in favour of `fast-xml-validator`,
+  // but that package needs Node's `Buffer` when it loads and blanks the app window (a webview has
+  // none). apps/desktop/src/core-in-webview.test.ts loads core without `Buffer` to keep it that way.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
+  const valid = XMLValidator.validate(xml);
+  if (valid !== true) return { ok: false, error: valid.err.msg };
   let tree: Node;
   try {
     tree = parser.parse(xml) as Node;

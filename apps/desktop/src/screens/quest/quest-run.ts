@@ -1,0 +1,88 @@
+import { domain, type app } from "@questify/core";
+
+export type RunState =
+  | { readonly kind: "idle" }
+  | { readonly kind: "running"; readonly run: app.RunKind }
+  | { readonly kind: "done"; readonly run: app.RunKind; readonly report: domain.TestReport }
+  | { readonly kind: "cancelled"; readonly run: app.RunKind }
+  | { readonly kind: "failed"; readonly run: app.RunKind; readonly message: string };
+
+export interface QuestRunDeps {
+  readonly session: app.LessonSession;
+  readonly ref: app.QuestRef;
+  /**
+   * Writes unsaved edits to the workspace (a run always tests what is on disk) and returns the
+   * files that could not be written because they conflict with an outside edit.
+   */
+  readonly saveAll: () => Promise<readonly string[]>;
+}
+
+/**
+ * Run and submit with a visible state: idle, running (cancellable), done with a report, cancelled,
+ * or failed with a reason the learner can read. One run at a time; a second request while one is
+ * running is ignored, so a double key press never starts two.
+ */
+export class QuestRun {
+  readonly #deps: QuestRunDeps;
+  readonly #listeners = new Set<() => void>();
+  #state: RunState = { kind: "idle" };
+  #abort: AbortController | null = null;
+
+  constructor(deps: QuestRunDeps) {
+    this.#deps = deps;
+  }
+
+  get state(): RunState {
+    return this.#state;
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.#listeners.add(listener);
+    return () => {
+      this.#listeners.delete(listener);
+    };
+  };
+
+  async start(run: app.RunKind): Promise<void> {
+    if (this.#state.kind === "running") return;
+    const abort = new AbortController();
+    this.#abort = abort;
+    this.#set({ kind: "running", run });
+    try {
+      const conflicts = await this.#deps.saveAll();
+      if (conflicts.length > 0) {
+        // The disk holds a version the learner is not looking at; testing it would be misleading.
+        this.#set({
+          kind: "failed",
+          run,
+          message: `Resolve the conflict in ${conflicts.join(", ")} first (Keep mine, or Use the other version), then run again.`,
+        });
+        return;
+      }
+      const report = await this.#deps.session.run(this.#deps.ref, run, abort.signal);
+      this.#set({ kind: "done", run, report });
+    } catch (error) {
+      if (error instanceof domain.RunCancelledError) {
+        this.#set({ kind: "cancelled", run });
+      } else {
+        this.#set({
+          kind: "failed",
+          run,
+          message: error instanceof Error ? error.message : "The tests could not be run.",
+        });
+      }
+    } finally {
+      this.#abort = null;
+    }
+  }
+
+  /** Stops the run in progress (the whole process tree is killed). No-op when idle. */
+  cancel(): void {
+    this.#abort?.abort();
+  }
+
+  #set(state: RunState): void {
+    this.#state = state;
+    for (const listener of [...this.#listeners]) listener();
+  }
+}

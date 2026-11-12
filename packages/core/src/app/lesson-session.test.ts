@@ -178,4 +178,20 @@ describe("LessonSession", () => {
     );
     expect(runner.requests.length).toBeLessThanOrEqual(1);
   });
+
+  it("a missing hidden test file is reported without its name", async () => {
+    const files: Record<string, string> = { ...FILES };
+    delete files["c/lessons/01/tests_hidden/h.py"]; // the lesson still lists it
+    const repo = createInMemoryCourseRepo(files);
+    const session = new LessonSession({
+      repo,
+      workspace: createInMemoryWorkspace(repo),
+      runner: createScriptedTestRunner(() => ({ junitXml: PASS })),
+      opener: createRecordingOpener(),
+    });
+    const error = await session.run(ref(), "submit").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(RunRequestError);
+    expect((error as Error).message).toContain("a hidden test file is missing");
+    expect((error as Error).message).not.toContain("h.py");
+  });
 });
