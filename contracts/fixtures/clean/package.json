@@ -1,0 +1,1 @@
+{ "name": "clean-fixture", "dependencies": { "@tauri-apps/cli": "*" } }

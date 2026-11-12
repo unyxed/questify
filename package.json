@@ -8,13 +8,29 @@
     "tauri": "tauri",
     "questify": "pnpm --filter @questify/cli exec tsx src/index.ts",
     "dev": "pnpm --filter @questify/desktop dev",
-    "test": "pnpm -r --if-present test",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "lint": "echo \"lint: not configured until M0.3\"",
-    "deps": "echo \"deps: not configured until M0.3\""
+    "test": "pnpm -r --if-present test && pnpm test:contracts",
+    "test:contracts": "vitest run --root contracts",
+    "typecheck": "pnpm -r --if-present typecheck && tsc -p contracts/tsconfig.json",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "deps": "depcruise packages apps --config .dependency-cruiser.cjs",
+    "check:env": "node scripts/check-env.mjs"
+  },
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=12"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@tauri-apps/cli": "^2.12.4",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.6",
+    "dependency-cruiser": "^18.7.2",
+    "eslint": "^10.14.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.9.10",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.2",
+    "vitest": "^5.1.0"
   }
 }

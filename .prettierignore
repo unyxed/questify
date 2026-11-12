@@ -1,0 +1,24 @@
+# Prettier checks only the TypeScript/JS/JSON/CSS/HTML sources. Everything else has its own tool.
+node_modules
+dist
+target
+coverage
+pnpm-lock.yaml
+src-tauri/gen
+src-tauri/icons
+src-tauri/target
+src-tauri/Cargo.lock
+contracts/fixtures
+
+# docs, prompts, examples, agent config and Python tools are not formatted by Prettier
+*.md
+*.toml
+*.yaml
+*.yml
+*.py
+*.xml
+docs
+examples
+prompts
+tools
+.claude
