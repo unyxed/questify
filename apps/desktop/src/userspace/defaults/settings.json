@@ -1,0 +1,7 @@
+{
+  "format_version": 1,
+  "theme": "system",
+  "themes": { "light": "default-light", "dark": "default-dark" },
+  "layout": "study",
+  "reduceMotion": "system"
+}

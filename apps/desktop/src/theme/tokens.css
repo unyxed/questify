@@ -1,10 +1,15 @@
-/* Design tokens (docs/spec/design-language.md). Components use var(--*) only, never literals.
-   Minimal set for M0.1; the full set is data-driven in M0.4. */
+/* Base styles (docs/spec/design-language.md). Colors, fonts and radii are CSS variables set at
+   runtime from the active theme file (see theme/bind-document.ts); this file has no color literals. */
 :root {
-  --color-bg: #0e0f12;
-  --color-text: #e6e7ea;
-  --space-1: 4px;
-  --font-ui: system-ui, sans-serif;
+  color-scheme: dark light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html,
@@ -15,10 +20,50 @@ body,
   overflow: hidden; /* fixed viewport: content scrolls only inside panes */
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: var(--font-ui);
+  font: 13px/1.45 var(--font-ui, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
 }
 
-.shell {
-  display: block;
-  height: 100%;
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+kbd {
+  font: 600 11px/1 var(--font-mono, ui-monospace, monospace);
+  padding: 3px 6px;
+  border: 1px solid var(--color-line);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm, 4px);
+  color: var(--color-muted);
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner,
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Reduce motion: honored everywhere by shortening every transition and animation. */
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }

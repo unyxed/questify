@@ -1,0 +1,22 @@
+import type { app } from "@questify/core";
+import settings from "./defaults/settings.json?raw";
+import darkTheme from "./defaults/themes/default-dark.json?raw";
+import lightTheme from "./defaults/themes/default-light.json?raw";
+import focusLayout from "./defaults/layouts/focus.json?raw";
+import studyLayout from "./defaults/layouts/study.json?raw";
+
+/**
+ * The shipped look, as ordinary files. They are copied to the config folder on first run and are
+ * never edited in place; an agent learns the formats by reading the copies (docs/spec/customization.md).
+ */
+export const shippedDefaults: app.ShellDefaults = {
+  settings,
+  themes: { "default-dark": darkTheme, "default-light": lightTheme },
+  layouts: { study: studyLayout, focus: focusLayout },
+};
+
+/** Layout names offered by the command bar (the shipped ones; owner-made layouts work via settings.json). */
+export const SHIPPED_LAYOUTS: readonly { name: string; title: string }[] = [
+  { name: "study", title: "Study" },
+  { name: "focus", title: "Focus" },
+];

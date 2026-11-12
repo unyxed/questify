@@ -1,0 +1,22 @@
+{
+  "format_version": 1,
+  "name": "Default dark",
+  "scheme": "dark",
+  "colors": {
+    "bg": "#0e0f12",
+    "surface": "#16181d",
+    "line": "#262a31",
+    "text": "#e6e7ea",
+    "muted": "#8a909c",
+    "accent": "#5b8cff",
+    "focus": "#7aa2ff",
+    "success": "#4cc38a",
+    "warn": "#e0b04c",
+    "danger": "#ef6b6b"
+  },
+  "font": {
+    "ui": "\"Inter Variable\", system-ui, sans-serif",
+    "mono": "\"JetBrains Mono Variable\", ui-monospace, Consolas, monospace"
+  },
+  "radius": { "sm": 4, "md": 8 }
+}
