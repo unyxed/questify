@@ -1,6 +1,6 @@
-import { parse } from "smol-toml";
 import { z } from "zod";
-import { validateWith, type ParseResult } from "./parse";
+import type { ParseResult } from "./parse";
+import { parseTomlWith } from "./toml";
 
 /** A WSL distro name such as `archlinux` or `Ubuntu-22.04`; never a path. */
 const distroName = z
@@ -26,15 +26,5 @@ export const ConfigSchema = z.strictObject({
 export type Config = z.infer<typeof ConfigSchema>;
 
 export function parseConfigFile(text: string): ParseResult<Config> {
-  let raw: unknown;
-  try {
-    raw = parse(text);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message.split("\n")[0] : "";
-    return {
-      ok: false,
-      errors: [`config file is not valid TOML${detail ? `: ${detail}` : ""}`],
-    };
-  }
-  return validateWith(raw, ConfigSchema, "config file");
+  return parseTomlWith(text, ConfigSchema, "config file");
 }

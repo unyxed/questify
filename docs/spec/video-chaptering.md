@@ -21,6 +21,8 @@ A long video becomes a series of short chapters, each one a quest: watch a bound
 
 ## Chapters file
 
+The app reads this file with the zod schema in `packages/core/src/formats/chapters.ts` (M1.1). It checks one file's shape only (types, `difficulty` 1 to 5, `end > start`, slug ids) and is more lenient than the tool: `summary` and `key_terms` default to empty if missing. The tool's validator rules below (V001 to V019) stay the stricter gate for authoring.
+
 ```toml
 format_version = 1
 video = "video.mp4"

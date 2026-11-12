@@ -2,6 +2,9 @@
  * Formats: zod schemas and TOML/JUnit parsing for lesson, course, roadmap, skills, chapters,
  * results and events. On-disk formats are contracts (format_version + migration).
  */
+export { ChaptersFileSchema, parseChaptersFile, type Chapter, type ChaptersFile } from "./chapters";
+export { ConfigSchema, parseConfigFile, type Config } from "./config";
+export { CourseFileSchema, parseCourseFile, type Course, type Source } from "./course";
 export {
   LayoutFileSchema,
   layoutIssues,
@@ -10,7 +13,9 @@ export {
   type LayoutFile,
   type PaneNode,
 } from "./layout";
+export { LessonFileSchema, parseLessonFile, type Hint, type Lesson, type Step } from "./lesson";
 export { parseJsonWith, validateWith, type ParseResult } from "./parse";
 export { SettingsSchema, fileNameSchema, parseSettingsFile, type Settings } from "./settings";
+export { SkillsFileSchema, parseSkillsFile, type Skill, type SkillsFile } from "./skills";
 export { ThemeFileSchema, parseThemeFile, type ThemeFile } from "./theme";
-export { ConfigSchema, parseConfigFile, type Config } from "./config";
+export { parseTomlWith } from "./toml";

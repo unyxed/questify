@@ -58,11 +58,13 @@ share = 0.7
 
 [[steps]]                           # optional ordered teaching steps shown before the practice
 type = "video"                      # video | url | file | text
-target = "video.mp4"                # path/URL; videos play in the app (video-playback.md)
+location = "video.mp4"              # path or URL; videos play in the app (video-playback.md)
 start = 200.0                       # seconds; chapter lessons take these from chapters.toml
 end = 540.0
 note = "Watch the segment on list copying."
 ```
+
+Step types: `video` (needs `location`; optional `start` and `end` together, `end > start`), `url` and `file` (need `location`), `text` (inline reading: the text is `note`, no `location`). `note` is optional on the other types.
 
 Optional `quality.json` is written by the pipeline (test-quality.md), not by hand.
 
@@ -126,10 +128,18 @@ On first open the app copies `starter/` to `~/questify/workspace/<course>/<lesso
 | L008 | every file in `run.edit` exists in `starter/` and `solution/` |
 | L009 | hint tiers are 1..3, unique, ordered; tier 1-2 text contains no code block of more than 3 lines |
 | L010 | `project` lessons define no hints |
-| L011 | step `target` and `start/end` are well formed; `chapter` lessons have a video step with `start < end` |
+| L011 | step `location` and `start/end` are well formed; `chapter` lessons have a video step with `start < end` |
 | L012 | `[[skills]]` ids exist in `skills.toml` or registry; shares sum <= 1.0 |
 | L013 | `traceability.toml` covers every test and every README behavior (code/chapter/project) |
 | L014 | `run.target`, if present, is `host` or `linux`, and only on kinds that have `[run]` (`code`, `project`); `quiz` and `chapter` lessons without `[run]` must not set it |
+
+## Schema versus validator
+
+The zod schemas (`packages/core/src/formats/{lesson,course,skills,chapters}.ts`, M1.1) enforce the shape of **one file**: required fields, types, enums, ranges, id formats, and rules that look only inside that file (hint tier 1 to 3, `start < end` in one step, skill share above 0 and at most 1). Unknown keys are rejected. The validator (M1.3) enforces everything that looks **across files or at the disk**: XP bands, unique ids, `ref` and skill ids that exist, files that exist, hint text rules, per-skill share sums, and the L and C rule IDs above. Defaults the schema fills in: `sources`, `hints`, `skills` and `steps` default to empty, and `run.timeout_seconds` to 20.
+
+Some L and C rules are already caught by the schema because they are about one file's shape (L002 and C007 id and version format, L004 difficulty and positive XP, L005 provenance values, L009 tier range, C003 required source fields, C006 `check` as an argument list). The validator reports those under their rule IDs by wrapping the schema errors, so M1.3's failing-fixture tests exercise them through the same parsers.
+
+Limits the schema enforces beyond the field lists above (so a typo cannot create an absurd value): `title` up to 120 characters, `concept` up to 200, `estimated_minutes` up to 600, `run.timeout_seconds` 1 to 120 (test-runner.md), ids and slugs up to 64 characters, skill ids up to 120. `run.edit` must list at least one file whenever `[run]` exists. `retrieved_on` is a quoted date such as `"2026-11-12"`.
 
 ## Migration
 
