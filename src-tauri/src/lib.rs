@@ -11,6 +11,7 @@ pub mod paths;
 pub mod runner;
 pub mod store;
 pub mod userspace;
+pub mod workspace;
 
 use tauri::Manager;
 
@@ -46,6 +47,9 @@ pub fn run() {
 
             app.manage(commands::app::LogState(level));
             app.manage(commands::courses::CoursesState::new(resolver.home_dir()?));
+            app.manage(commands::workspace::WorkspaceState::new(
+                resolver.home_dir()?,
+            ));
             app.manage(commands::userspace::UserSpaceState::new(
                 paths.user_space_dir.clone(),
             ));
@@ -63,6 +67,7 @@ pub fn run() {
             commands::courses::courses_list_dirs,
             commands::courses::courses_list_files,
             commands::courses::courses_read_text,
+            commands::workspace::workspace_ensure,
             commands::userspace::userspace_dir,
             commands::userspace::userspace_ensure_defaults,
             commands::userspace::userspace_read,

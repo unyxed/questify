@@ -27,7 +27,7 @@ impl CoursesState {
         }
     }
 
-    fn roots(&self) -> Result<Vec<PathBuf>, String> {
+    pub(crate) fn roots(&self) -> Result<Vec<PathBuf>, String> {
         self.roots
             .lock()
             .map(|r| r.clone())

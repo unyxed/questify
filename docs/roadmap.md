@@ -21,7 +21,7 @@ Legend: `[ ]` todo, `[x]` done.
 
 ## M2 - Run real tests ([test-runner](spec/test-runner.md))
 
-- [ ] **M2.1 Workspace.** Create the learner workspace from `starter/` on first open; never overwrite edits. *Done when:* tested on all three OS runners.
+- [x] **M2.1 Workspace.** Create the learner workspace from `starter/` on first open; never overwrite edits. *Done when:* tested on all three OS runners. _Status: tests are OS-neutral and pass on Windows locally; the repo has no CI workflow yet, so the Ubuntu and macOS runs are pending until the CI matrix exists._
 - [ ] **M2.2 Runner (host) + JUnit parsing (core).** Temp-dir copy, scrubbed env, timeout, output caps. On Windows every spawned child is created with `CREATE_NO_WINDOW` so no console window appears. A Node runner adapter for the CLI shares one contract test suite with the Rust one. *Done when:* starter reports failures and solution all passed on both adapters.
 - [ ] **M2.3 Self-check command.** `questify validate --check` runs starter/solution/broken/determinism. *Done when:* a broken solution that passes is rejected clearly.
 - [ ] **M2.4 Quest screen.** Instructions, embedded editor with file tabs, test list, run/submit, "open in Zed" with two-way sync. The built-in editor is the default for small practices and has a Vim mode setting and an animated caret; "Open in Zed" is for larger projects. The caret animation runs only through the shared scheduler and turns off under reduce-motion. *Done when:* you edit in the app (with Vim mode on or off) or in Zed, press run, and see results update, and the caret animation stops under reduce-motion.

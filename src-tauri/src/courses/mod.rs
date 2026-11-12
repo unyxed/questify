@@ -85,7 +85,11 @@ fn course_dir(roots: &[PathBuf], course: &str) -> Result<Option<PathBuf>, String
 
 /// The absolute path of `rel` inside the course (`None` if the course does not exist). Fails if
 /// the path is unsafe or, after resolving symlinks, leaves the course folder.
-fn resolve_inside(roots: &[PathBuf], course: &str, rel: &str) -> Result<Option<PathBuf>, String> {
+pub(crate) fn resolve_inside(
+    roots: &[PathBuf],
+    course: &str,
+    rel: &str,
+) -> Result<Option<PathBuf>, String> {
     if !safe_rel(rel) {
         return Err(format!("bad path: {rel}"));
     }
