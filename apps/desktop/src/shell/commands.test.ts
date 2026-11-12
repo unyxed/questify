@@ -40,6 +40,13 @@ describe("buildCommands", () => {
     expect(patches).toEqual([{ theme: "light" }, { theme: "dark" }, { theme: "system" }]);
   });
 
+  it("changes the editor settings one key at a time", async () => {
+    const { patches, run } = setup();
+    await run("editor.vim.on");
+    await run("editor.caret.off");
+    expect(patches).toEqual([{ editor: { vim: true } }, { editor: { animatedCaret: false } }]);
+  });
+
   it("switches layouts by name", async () => {
     const { patches, run } = setup();
     await run("layout.focus");

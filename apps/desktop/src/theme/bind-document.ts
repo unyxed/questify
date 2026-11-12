@@ -1,5 +1,6 @@
 import type { app } from "@questify/core";
 import { themeToCssVars } from "./css-vars";
+import { resolveReduceMotion } from "./use-reduce-motion";
 
 /** Paints the current theme onto <html> and keeps the page's motion preference in sync. */
 function apply(shell: app.ShellConfig, reducedMotionQuery: MediaQueryList): void {
@@ -10,10 +11,7 @@ function apply(shell: app.ShellConfig, reducedMotionQuery: MediaQueryList): void
   }
   root.dataset["theme"] = theme.scheme;
   root.style.colorScheme = theme.scheme;
-  const reduce =
-    settings.reduceMotion === "system"
-      ? reducedMotionQuery.matches
-      : settings.reduceMotion === "on";
+  const reduce = resolveReduceMotion(settings.reduceMotion, reducedMotionQuery.matches);
   root.dataset["reduceMotion"] = String(reduce);
 }
 

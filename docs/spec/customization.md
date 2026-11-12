@@ -17,7 +17,7 @@ Status: spec. Decision record: ADR 0012. Goal: any coding agent can reshape the 
 
 ```
 AGENTS.md          generated on every launch from the live schemas; never stale
-settings.json      UI settings (today: theme mode, theme per scheme, layout, reduce motion; later: accent, sound, skin)
+settings.json      UI settings (today: theme mode, theme per scheme, layout, reduce motion, editor; later: accent, sound, skin)
 keys.json          key bindings
 themes/*.json      token sets
 layouts/*.json     pane trees
@@ -32,7 +32,7 @@ All JSON files carry `$schema` (generated from the zod schemas) so editors and a
 
 The zod schemas in `packages/core/src/formats/{settings,theme,layout}.ts` are the source of truth; this is the human summary. Unknown keys are rejected (typos are errors, not silent). `format_version` must be `1`; a newer version is refused with a clear message. A `$schema` key is allowed. Theme and layout names are file names (`[A-Za-z0-9][A-Za-z0-9_-]{0,63}`), never paths, and Windows device names (`con`, `nul`, `com1`, ...) are refused.
 
-**`settings.json`** (every field optional; `{}` is valid): `theme` = `"system"` (default, follows the OS live) | `"light"` | `"dark"`; `themes` = `{ "light": "<theme file>", "dark": "<theme file>" }` (defaults `default-light`, `default-dark`); `layout` = layout file name (default `study`); `reduceMotion` = `"system"` (default) | `"on"` | `"off"`. Accent choice, sound and skin come with later milestones.
+**`settings.json`** (every field optional; `{}` is valid): `theme` = `"system"` (default, follows the OS live) | `"light"` | `"dark"`; `themes` = `{ "light": "<theme file>", "dark": "<theme file>" }` (defaults `default-light`, `default-dark`); `layout` = layout file name (default `study`); `reduceMotion` = `"system"` (default) | `"on"` | `"off"`. Accent choice, sound and skin come with later milestones. `editor` = `{ "vim": false, "animatedCaret": true }` (M2.4; both keys optional; `vim` turns on Vim keys in the built-in quest editor, `animatedCaret` makes its caret glide, and the caret is a plain one under reduce-motion whatever this says; the gliding caret is not used together with Vim mode, which draws its own cursor; also changeable from the command bar). Adding this optional, defaulted key needs no `format_version` bump.
 
 **`themes/<name>.json`**: `name`, `scheme` (`"light"` | `"dark"`), `colors` (all required, `#rgb` or `#rrggbb`): `bg`, `surface`, `line`, `text`, `muted`, `accent`, `focus`, `success`, `warn`, `danger`; `font` (`ui`, `mono` CSS font-family lists); `radius` (`sm`, `md`, pixels 0 to 32). Each color becomes a CSS variable `--color-<token>`, plus `--font-ui`, `--font-mono`, `--radius-sm`, `--radius-md`.
 

@@ -24,9 +24,18 @@ export const SettingsSchema = z.strictObject({
     .default({ light: "default-light", dark: "default-dark" }),
   layout: fileNameSchema.default("study"),
   reduceMotion: z.enum(["system", "on", "off"]).default("system"),
+  /** The built-in quest editor (docs/spec/ui-screens.md). Added in M2.4; optional with defaults. */
+  editor: z
+    .strictObject({
+      vim: z.boolean().default(false),
+      /** A smooth, animated caret. Always a plain caret under reduce-motion. */
+      animatedCaret: z.boolean().default(true),
+    })
+    .default({ vim: false, animatedCaret: true }),
 });
 
 export type Settings = z.infer<typeof SettingsSchema>;
+export type EditorSettings = Settings["editor"];
 
 export function parseSettingsFile(text: string): ParseResult<Settings> {
   return parseJsonWith(text, SettingsSchema, "settings file");

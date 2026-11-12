@@ -108,6 +108,20 @@ describe("theme choice", () => {
     });
     expect(shell.state.theme.name).toBe("default-light");
   });
+
+  it("updateSettings merges editor settings key by key and keeps the owner's other keys", async () => {
+    space.files.set(
+      "settings/settings",
+      JSON.stringify({ theme: "dark", editor: { animatedCaret: false } }),
+    );
+    await shell.start("dark");
+    await shell.updateSettings({ editor: { vim: true } });
+    expect(JSON.parse(space.files.get("settings/settings") ?? "{}")).toEqual({
+      theme: "dark",
+      editor: { animatedCaret: false, vim: true },
+    });
+    expect(shell.state.settings.editor).toEqual({ vim: true, animatedCaret: false });
+  });
 });
 
 describe("live reload: edits apply, mistakes are contained", () => {

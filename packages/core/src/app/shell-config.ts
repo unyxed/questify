@@ -47,7 +47,12 @@ export interface ShellConfigDeps {
   readonly known: KnownIds;
 }
 
-export type SettingsPatch = Partial<Pick<Settings, "theme" | "themes" | "layout" | "reduceMotion">>;
+export type SettingsPatch = Partial<
+  Pick<Settings, "theme" | "themes" | "layout" | "reduceMotion">
+> & {
+  /** Merged into the editor settings key by key, so turning Vim on keeps the caret choice. */
+  readonly editor?: Partial<Settings["editor"]>;
+};
 
 const DEFAULT_THEME_NAMES: Record<Scheme, string> = {
   light: "default-light",
@@ -170,7 +175,15 @@ export class ShellConfig {
     } catch {
       throw new SettingsFileUnreadableError();
     }
-    const merged = { ...current, ...patch };
+    const { editor, ...rest } = patch;
+    const merged: Record<string, unknown> = { ...current, ...rest };
+    if (editor !== undefined) {
+      const before = current["editor"];
+      merged["editor"] = {
+        ...(typeof before === "object" && before !== null && !Array.isArray(before) ? before : {}),
+        ...editor,
+      };
+    }
     await this.#deps.userSpace.write(
       "settings",
       "settings",

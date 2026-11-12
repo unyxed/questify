@@ -12,6 +12,7 @@ describe("parseSettingsFile", () => {
         themes: { light: "default-light", dark: "default-dark" },
         layout: "study",
         reduceMotion: "system",
+        editor: { vim: false, animatedCaret: true },
       });
     }
   });
@@ -20,6 +21,13 @@ describe("parseSettingsFile", () => {
     const r = parseSettingsFile(JSON.stringify({ theme: "light", reduceMotion: "on" }));
     expect(r.ok && r.value.theme).toBe("light");
     expect(r.ok && r.value.reduceMotion).toBe("on");
+  });
+
+  it("reads the editor settings, filling the ones left out", () => {
+    const r = parseSettingsFile(JSON.stringify({ editor: { vim: true } }));
+    expect(r.ok && r.value.editor).toEqual({ vim: true, animatedCaret: true });
+    expect(parseSettingsFile(JSON.stringify({ editor: { vim: "yes" } })).ok).toBe(false);
+    expect(parseSettingsFile(JSON.stringify({ editor: { bogus: 1 } })).ok).toBe(false);
   });
 
   it("rejects values outside the allowed set and unknown keys", () => {

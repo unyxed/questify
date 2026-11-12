@@ -3,5 +3,6 @@
   "theme": "system",
   "themes": { "light": "default-light", "dark": "default-dark" },
   "layout": "study",
-  "reduceMotion": "system"
+  "reduceMotion": "system",
+  "editor": { "vim": false, "animatedCaret": true }
 }

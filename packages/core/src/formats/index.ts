@@ -22,7 +22,13 @@ export {
   type ParseIssue,
   type ParseResult,
 } from "./parse";
-export { SettingsSchema, fileNameSchema, parseSettingsFile, type Settings } from "./settings";
+export {
+  SettingsSchema,
+  fileNameSchema,
+  parseSettingsFile,
+  type EditorSettings,
+  type Settings,
+} from "./settings";
 export { SkillsFileSchema, parseSkillsFile, type Skill, type SkillsFile } from "./skills";
 export { ThemeFileSchema, parseThemeFile, type ThemeFile } from "./theme";
 export { TraceabilityFileSchema, parseTraceabilityFile, type Traceability } from "./traceability";

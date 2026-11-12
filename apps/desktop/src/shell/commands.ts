@@ -94,5 +94,33 @@ export function buildCommands(ctx: CommandContext): CommandDef[] {
       keywords: ["animation"],
       run: set({ reduceMotion: "off" }),
     },
+    {
+      id: "editor.vim.on",
+      group: "Editor",
+      title: "Editor: Vim mode on",
+      keywords: ["vim", "keys", "modal"],
+      run: set({ editor: { vim: true } }),
+    },
+    {
+      id: "editor.vim.off",
+      group: "Editor",
+      title: "Editor: Vim mode off",
+      keywords: ["vim", "keys", "modal"],
+      run: set({ editor: { vim: false } }),
+    },
+    {
+      id: "editor.caret.on",
+      group: "Editor",
+      title: "Editor: animated caret on",
+      keywords: ["cursor", "smooth", "animation"],
+      run: set({ editor: { animatedCaret: true } }),
+    },
+    {
+      id: "editor.caret.off",
+      group: "Editor",
+      title: "Editor: animated caret off",
+      keywords: ["cursor", "smooth", "animation"],
+      run: set({ editor: { animatedCaret: false } }),
+    },
   ];
 }
