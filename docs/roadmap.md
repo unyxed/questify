@@ -65,7 +65,7 @@ Legend: `[ ]` todo, `[x]` done.
 
 ## M8 - Video quests ([video-playback](spec/video-playback.md), [video-chaptering](spec/video-chaptering.md))
 
-- [ ] **M8.1 Import pipeline.** ffprobe, codec check, transcode, posters, thumbnails, with progress. *Done when:* fixture clips (ready, needs transcode, audio-only, corrupt) behave as specified.
+- [ ] **M8.1 Import pipeline.** ffprobe, codec check, transcode, posters, thumbnails, with progress. ffmpeg and ffprobe ship with the app as Tauri sidecars so nothing needs installing (an ADR on the build and its license comes first); a system ffmpeg is an optional override. *Done when:* fixture clips (ready, needs transcode, audio-only, corrupt) behave as specified, and the import works on a machine with no ffmpeg installed.
 - [ ] **M8.2 Player + chapter timeline.** Bounded playback, captions, keyboard. *Done when:* a chapter pauses at its end and replays.
 - [ ] **M8.3 Quest flow.** `ChapterWatched`, practice unlock, no XP for watching alone. *Done when:* finishing practice unlocks the next chapter.
 - [ ] **M8.4 Chaptering in the maker.** Probe, transcript, candidates, agent prompt, snap, validate as stages. *Done when:* a 10-minute sample becomes valid chapters and lessons with the fake provider.
@@ -114,7 +114,7 @@ Legend: `[ ]` todo, `[x]` done.
 ## M14 - Cross-platform hardening and packaging
 
 - [ ] **M14.1 CI matrix.** Windows, Ubuntu, macOS: lint, types, contracts, unit, Rust tests, host integration. *Done when:* green on main.
-- [ ] **M14.2 Installers.** MSI/NSIS, dmg, AppImage/deb via Tauri. *Done when:* a clean machine runs the app from an installer.
+- [ ] **M14.2 Installers.** MSI/NSIS, dmg, AppImage/deb via Tauri, including the ffmpeg/ffprobe sidecars. *Done when:* a clean machine runs the app from an installer and imports a video with nothing else installed.
 - [ ] **M14.3 WSL and Linux checklist.** Re-run the WSL target checks (M2.5) on a clean machine and a native Linux install. *Done when:* results are recorded in conventions.
 - [ ] **M14.4 Backup/export.** *Done when:* an export/import round trip gives identical projections.
 - [ ] **M14.5 Theme and keys pass.** Accent options, AA contrast check of both palettes, every screen lists its keys. *Done when:* the accessibility checklist in `design-language.md` passes.
