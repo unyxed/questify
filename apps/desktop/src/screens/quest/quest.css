@@ -1,0 +1,82 @@
+/* Quest screen (placeholder until roadmap M2.4). Tokens only. */
+.quest {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.quest-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 0 4px 8px 0;
+}
+.quest-header h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.quest-path {
+  color: var(--color-muted);
+  font: 12px var(--font-mono);
+}
+.quest-chips {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.back:hover {
+  border-color: var(--color-accent);
+}
+.quest-body {
+  flex: 1;
+  min-height: 0;
+}
+.quest-error {
+  padding: 24px;
+}
+.quest-error h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.quest-error p {
+  max-width: 60ch;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.lesson-view .readme {
+  margin: 0;
+  white-space: pre-wrap;
+  font: 12.5px/1.6 var(--font-mono);
+  user-select: text;
+}
+.screen-placeholder {
+  padding: 24px 28px;
+}
+.screen-placeholder h1 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.screen-placeholder p {
+  max-width: 52ch;
+  margin: 0 0 12px;
+  color: var(--color-muted);
+}
+.screen-placeholder code {
+  padding: 2px 6px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  font: 11px var(--font-mono);
+}

@@ -1,13 +1,13 @@
 import type { app } from "@questify/core";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import type { LibraryController } from "../screens/library/library-controller";
 import type { Toast, ToastStore } from "./toast-store";
 import type { WindowControls } from "./window-controls";
 
 export interface ShellServices {
   readonly shell: app.ShellConfig;
-  /** The course library (read-only). Wait for `libraryReady` before the first listing. */
-  readonly library: app.CourseLibrary;
-  readonly libraryReady: Promise<void>;
+  /** The course library (read-only), its readiness, and the reload signal. */
+  readonly libraryController: LibraryController;
   readonly windowControls: WindowControls;
   readonly toasts: ToastStore;
 }

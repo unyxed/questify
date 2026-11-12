@@ -20,7 +20,8 @@ function settle<T>(fn: () => T): Promise<T> {
  * real adapters, so tests catch an unsafe call the same way production would.
  */
 export function createInMemoryCourseRepo(files: Readonly<Record<string, string>>): CourseRepo {
-  const keys = Object.keys(files).sort();
+  // Read lazily, so a test can add files after creating the repo (a course appearing on disk).
+  const keys = () => Object.keys(files).sort();
 
   function check(course: string, path: string): void {
     if (!isSafeCourseFolder(course) || !isSafeRepoPath(path)) {
@@ -29,13 +30,15 @@ export function createInMemoryCourseRepo(files: Readonly<Record<string, string>>
   }
   const under = (course: string, dir: string): string[] => {
     const prefix = dir === "" ? `${course}/` : `${course}/${dir}/`;
-    return keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
+    return keys()
+      .filter((k) => k.startsWith(prefix))
+      .map((k) => k.slice(prefix.length));
   };
 
   return {
     listCourseFolders: () =>
       settle(() =>
-        [...new Set(keys.map((k) => k.split("/")[0] ?? ""))].filter(isSafeCourseFolder).sort(),
+        [...new Set(keys().map((k) => k.split("/")[0] ?? ""))].filter(isSafeCourseFolder).sort(),
       ),
     listDirs: (course, dir) =>
       settle(() => {

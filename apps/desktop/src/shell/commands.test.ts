@@ -4,10 +4,18 @@ import { buildCommands } from "./commands";
 
 function setup() {
   const patches: app.SettingsPatch[] = [];
+  const visited: string[] = [];
+  let reloads = 0;
   const commands = buildCommands({
     updateSettings: (patch) => {
       patches.push(patch);
       return Promise.resolve();
+    },
+    goTo: (screen) => {
+      visited.push(screen);
+    },
+    reloadLibrary: () => {
+      reloads += 1;
     },
   });
   const run = async (id: string) => {
@@ -15,7 +23,7 @@ function setup() {
     if (!command) throw new Error(`no command ${id}`);
     await command.run();
   };
-  return { commands, patches, run };
+  return { commands, patches, visited, reloads: () => reloads, run };
 }
 
 describe("buildCommands", () => {
@@ -48,5 +56,22 @@ describe("buildCommands", () => {
       { reduceMotion: "off" },
       { reduceMotion: "system" },
     ]);
+  });
+});
+
+describe("navigation commands", () => {
+  it("has a 'Go to' command for every screen on the rail", async () => {
+    const { commands, visited, run } = setup();
+    for (const id of ["home", "quest", "map", "tree", "library", "stats", "settings"]) {
+      expect(commands.some((c) => c.id === `go.${id}`)).toBe(true);
+      await run(`go.${id}`);
+    }
+    expect(visited).toEqual(["home", "quest", "map", "tree", "library", "stats", "settings"]);
+  });
+
+  it("reloads the library", async () => {
+    const { run, reloads } = setup();
+    await run("library.reload");
+    expect(reloads()).toBe(1);
   });
 });

@@ -2,13 +2,24 @@ import { Command } from "cmdk";
 import { useMemo } from "react";
 import { buildCommands } from "./commands";
 import { useServices } from "./context";
+import type { ScreenId } from "./navigation";
 
 /** Ctrl/Cmd+K palette. Reaches every shell action; the mouse is optional. */
-export function CommandBar(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function CommandBar(props: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  goTo: (screen: ScreenId) => void;
+  reloadLibrary: () => void;
+}) {
   const { shell, toasts } = useServices();
   const commands = useMemo(
-    () => buildCommands({ updateSettings: (patch) => shell.updateSettings(patch) }),
-    [shell],
+    () =>
+      buildCommands({
+        updateSettings: (patch) => shell.updateSettings(patch),
+        goTo: props.goTo,
+        reloadLibrary: props.reloadLibrary,
+      }),
+    [shell, props.goTo, props.reloadLibrary],
   );
   const groups = [...new Set(commands.map((c) => c.group))];
 

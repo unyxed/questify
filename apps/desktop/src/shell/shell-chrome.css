@@ -164,3 +164,11 @@
   stroke: var(--color-accent);
   stroke-linecap: round;
 }
+
+.screen-slot {
+  height: 100%;
+  min-height: 0;
+}
+.screen-slot[hidden] {
+  display: none;
+}

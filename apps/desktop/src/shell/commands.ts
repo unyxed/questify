@@ -1,5 +1,7 @@
 import type { app } from "@questify/core";
 import { SHIPPED_LAYOUTS } from "../userspace/defaults";
+import { SCREEN_IDS, type ScreenId } from "./navigation";
+import { RAIL } from "./registry";
 
 export interface CommandDef {
   readonly id: string;
@@ -11,12 +13,38 @@ export interface CommandDef {
 
 export interface CommandContext {
   readonly updateSettings: (patch: app.SettingsPatch) => Promise<void>;
+  readonly goTo: (screen: ScreenId) => void;
+  readonly reloadLibrary: () => void;
 }
 
-/** Commands shown in the command bar (Ctrl+K). Every one is a settings change: files stay the truth. */
+/**
+ * Commands shown in the command bar (Ctrl+K): go to a screen, reload the library, and settings
+ * changes (which write settings.json: files stay the truth).
+ */
 export function buildCommands(ctx: CommandContext): CommandDef[] {
   const set = (patch: app.SettingsPatch) => () => ctx.updateSettings(patch);
+  const goTo: CommandDef[] = SCREEN_IDS.map((id) => ({
+    id: `go.${id}`,
+    group: "Go to",
+    title: `Go to ${RAIL[id]?.label ?? id}`,
+    keywords: [id, "open", "screen"],
+    run: () => {
+      ctx.goTo(id);
+      return Promise.resolve();
+    },
+  }));
   return [
+    ...goTo,
+    {
+      id: "library.reload",
+      group: "Library",
+      title: "Library: reload courses",
+      keywords: ["refresh", "rescan", "courses"],
+      run: () => {
+        ctx.reloadLibrary();
+        return Promise.resolve();
+      },
+    },
     {
       id: "theme.system",
       group: "Theme",

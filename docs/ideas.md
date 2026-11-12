@@ -68,6 +68,12 @@ Agents: never build from this file unless the idea has been moved to `Planned` a
 - Size: S
 - Notes: measure first; a lesson-bundle call (all files of one lesson in one round trip) is the likely shape.
 
+### Component stories and visual/flow tests for screens
+- Why: conventions.md asks for component stories, visual tests at two window sizes, and Playwright flows; the screens so far (Library, shell) are covered by jsdom component tests only
+- Touches: apps/desktop tooling (Storybook or equivalent, Playwright against the Tauri window), docs/conventions.md
+- Size: M
+- Notes: decide when the second real screen lands (roadmap M2.4 Quest); CI (M14.1) should run them.
+
 ## Planned
 
 ### Ship ffmpeg/ffprobe with the app

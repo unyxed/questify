@@ -5,6 +5,7 @@ import { createTauriCourseRepo } from "./adapters/tauri-course-repo";
 import { createTauriLogger } from "./adapters/tauri-logger";
 import { createTauriUserSpace } from "./adapters/tauri-user-space";
 import { createTauriWindowControls } from "./adapters/tauri-window";
+import { LibraryController } from "./screens/library/library-controller";
 import { ShellProvider, type ShellServices } from "./shell/context";
 import { known } from "./shell/registry";
 import { Shell } from "./shell/shell";
@@ -94,8 +95,11 @@ export function bootstrap(): ReactElement {
 
   const services: ShellServices = {
     shell,
-    library,
-    libraryReady,
+    libraryController: new LibraryController(
+      library,
+      libraryReady,
+      () => appConfig.state.config.library.roots,
+    ),
     windowControls: createTauriWindowControls(),
     toasts,
   };
