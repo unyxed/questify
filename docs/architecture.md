@@ -91,4 +91,4 @@ A registry in `bootstrap.ts` maps names to implementations for: `AIProvider` ada
 - Errors: typed error classes in `core/domain/errors.ts`; the UI maps them to toasts.
 - Logging: file only, plus a debug panel.
 - Formats are versioned; loaders migrate older versions and refuse newer ones with a clear message.
-- Security posture: running lesson code is running arbitrary code. Best-effort isolation (temp dir, scrubbed env, timeout, output caps, no shell; the Linux target's login shell inside the distro is the one open exception, ADR 0013 point 6). Tauri capabilities are least-privilege: only the commands above, no remote content, strict CSP.
+- Security posture: running lesson code is running arbitrary code. Best-effort isolation (temp dir, scrubbed env, timeout, output caps, no shell; the Linux target's login shell inside the distro, argument-safe form only, is the one exception, ADR 0013 point 6). Tauri capabilities are least-privilege: only the commands above, no remote content, strict CSP.

@@ -39,7 +39,7 @@ Hidden tests are never copied to the workspace; they exist only in the temp exec
 
 ## Isolation: be honest
 
-Lesson code runs with the owner's privileges. This is best-effort isolation: temp dir, scrubbed env, timeout, output caps, no shell (the one open exception is the Linux target's login shell inside the distro, pending the owner's decision, ADR 0013 point 6). It does not block network or file access outside the temp dir. Rules: only run courses you trust or created; `questify validate --check` should be run on any new course before first use; an optional Docker backend is a future idea (see `ideas.md`).
+Lesson code runs with the owner's privileges. This is best-effort isolation: temp dir, scrubbed env, timeout, output caps, no shell (the one exception is the Linux target's login shell inside the distro, argument-safe form only, ADR 0013 point 6). It does not block network or file access outside the temp dir. Rules: only run courses you trust or created; `questify validate --check` should be run on any new course before first use; an optional Docker backend is a future idea (see `ideas.md`).
 
 ## Execution targets (ADR 0013)
 
@@ -47,14 +47,14 @@ Each run request carries a resolved `target`: `host` or `linux` (lesson `[run] t
 
 | | `host` | `linux` on Windows (WSL) | `linux` on Linux |
 |---|---|---|---|
-| spawn | direct, argument list | `wsl.exe -d <distro> --exec ...` via the distro's login shell, argument list (pending owner decision, ADR 0013 point 6) | direct |
+| spawn | direct, argument list | `wsl.exe -d <distro> --exec ...` via the distro's login shell, argument list (ADR 0013 point 6) | direct |
 | env | whitelist | whitelist rebuilt inside the distro | whitelist |
 | timeout | process tree kill | Linux `timeout -k` plus host kill of `wsl.exe` | process tree kill |
 | exec dir | OS temp | under the distro home (never `/tmp`, never `/mnt/c`) | OS temp |
 | file watch | OS events | polling (design target 250 ms; the spike saw a write in 120 ms at 100 ms polling) | OS events |
 | `requires.gpu` | host check | `nvidia-smi` run on the target | host check |
 
-`linux` is unsupported on macOS (health check explains). Starting a stopped distro takes about 3 s: the UI shows "starting WSL" and the host keeps the distro alive while a Linux lesson is open. Both adapters must pass the same contract test suite (starter fails, solution passes, timeout, output cap, scrubbed env); the `linux` adapter also gets a CUDA hello-world fixture. Measurements: `video-playback.md`, "M0.2 spike results".
+`linux` is unsupported on macOS (health check explains). Starting a stopped distro takes about 3 s: the UI shows "starting WSL" and the host keeps the distro alive while a Linux lesson is open. Both adapters must pass the same contract test suite (starter fails, solution passes, timeout, output cap, scrubbed env); the `linux` adapter also gets a small Linux-only fixture lesson. Measurements: `video-playback.md`, "M0.2 spike results".
 
 ## Presets (registry; each sets the command and notes)
 

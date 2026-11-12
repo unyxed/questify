@@ -11,7 +11,7 @@ lessons with real tests, XP and levels, a streak heatmap, a roadmap view, a skil
 system that costs XP. Courses are built from human-made sources with an agent writing the practice
 and tests around them. Full picture: `docs/vision.md`.
 
-Single user, single machine, no cloud, no web server. Must work on Windows 11, macOS, and Linux (CI matrix: Windows, Ubuntu, macOS); WSL projects are reached from the Windows host (manual check). Owner develops on Windows 11 first.
+Single user, single machine, no cloud, no web server. Must work on Windows 11, macOS, and Linux (CI matrix: Windows, Ubuntu, macOS); lessons can run on a `linux` execution target (a WSL distro on Windows) with identical progress (`docs/adr/0013-execution-targets-host-and-linux.md`, manual check). Owner develops on Windows 11 first.
 
 ## Read order before you change anything
 

@@ -1,11 +1,11 @@
 # 0013 - Execution targets: host and Linux (WSL)
 
-Status: proposed (one open point: shell use inside the Linux target, see Decision 6)
+Status: accepted (owner approved 2026-11-12, including the Linux-target login shell, Decision 6)
 Date: 2026-11-12
 Amends: 0010 (WSL consequence), 0011 (runner adapters)
 
 ## Context
-Some lessons (CUDA, kernels, Linux-only toolchains) must run in Linux, not on the Windows host. The owner develops on Windows 11 with an Arch Linux WSL2 distro that has the NVIDIA GPU and CUDA. Code editors handle this seamlessly. Progress, XP, streaks and the skill tree must be identical wherever a lesson runs.
+Some lessons need Linux rather than the Windows host (Linux-only toolchains, systems or kernel work, GPU compute and similar; these are examples, not the design center). The owner develops on Windows 11 with an Arch Linux WSL2 distro. Code editors handle this seamlessly. Progress, XP, streaks and the skill tree must be identical wherever a lesson runs.
 
 The M0.2 spike measured the facts this decision rests on (`docs/spec/video-playback.md`, "M0.2 spike results"): `wsl.exe --exec` is fast once the distro runs (about 90 ms) but a stopped distro takes about 3 s to start; `--exec` has a minimal PATH, so `nvidia-smi` and `nvcc` are only found through a login shell or absolute paths; `/tmp` is a tmpfs wiped on restart; reading and writing through `\\wsl.localhost\<distro>\...` works but Windows file-change events do not arrive, while polling does; killing `wsl.exe` left no orphan and a Linux-side `timeout` also worked.
 
@@ -21,10 +21,10 @@ The M0.2 spike measured the facts this decision rests on (`docs/spec/video-playb
    - File watching on this target is polling (design target 250 ms; the spike saw a write in 120 ms at 100 ms polling), not OS events.
    - "Open in Zed" uses `zed --wsl <user>@<distro> <path>`.
    - Health (`Settings > Health`): WSL present, distro configured and startable, and for `requires.gpu` a `nvidia-smi` check run on the target.
-6. **Open point (needs the owner).** To find the user's PATH (`nvcc`, conda, `~/.cargo/bin`) the runner executes commands through the distro's login shell using a safe argument form: `bash -lc 'exec "$@"' _ prog arg...` (no string interpolation; the spike verified arguments with spaces, `$` and `;` arrive verbatim). `CLAUDE.md` says the app must not call `bash`. This ADR reads that rule as covering the host, not the Linux target's own environment. Until the owner confirms or rejects that reading, this ADR stays `proposed`. The alternative is a configured PATH list passed through `env`, which is simpler and weaker.
+6. **Shell use (approved by the owner).** To find the user's PATH (compilers, conda, `~/.cargo/bin`) the runner executes commands through the distro's login shell using a safe argument form: `bash -lc 'exec "$@"' _ prog arg...` (no string interpolation; the spike verified arguments with spaces, `$` and `;` arrive verbatim). The "app must not call `bash`" rule in `AGENTS.md`/`CLAUDE.md` covers the host; inside the Linux target the distro's own login shell is allowed, only in this argument-safe form and never with a command string. Rejected alternative: a configured PATH list passed through `env` (simpler, weaker).
 
 ## Consequences
-- CUDA and other Linux-only courses become first-class, and one app, one progress record covers both worlds.
+- Linux-only courses become first-class, and one app, one progress record covers both worlds.
 - The runner has two adapters behind one contract test suite; the Linux one is the harder one (startup, polling, path translation).
 - Per-run overhead on the Linux target was about 90 ms measured for a bare command (the real wrapper with `timeout` and the environment rebuild is not measured yet); a cold distro adds about 3 s once. Whether WSL shuts the distro down after idle was not measured, so the keep-alive is a precaution to verify in M2.5. Child processes of children (grandchildren) on the Windows host are also unmeasured and are an M2.2 item.
 - A lesson's workspace is keyed by `(course, lesson, target)`; changing a lesson's target creates a new workspace from `starter/` (confirmation required).
@@ -34,6 +34,6 @@ The M0.2 spike measured the facts this decision rests on (`docs/spec/video-playb
 
 ## Alternatives considered
 - Run the whole app inside WSL: loses the native Windows window and the single host event log.
-- Treat WSL only as a path the Windows host can read ("reached from the host"): cannot run CUDA toolchains.
+- Treat WSL only as a path the Windows host can read ("reached from the host"): cannot run Linux-only toolchains.
 - Docker as the Linux target: heavier, GPU setup is harder; stays a future idea.
-- Per-course target only: simpler, but mixed courses (a Windows lesson then a CUDA lesson) are plausible.
+- Per-course target only: simpler, but mixed courses (a Windows lesson, then a Linux one) are plausible.
