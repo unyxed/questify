@@ -32,6 +32,8 @@ Verify each CLI's current flags and output format when implementing the adapter,
 
 ## Configuration (`config.toml`)
 
+The `[ai]` table below is planned. The config schema (version 1, `docs/architecture.md`) rejects unknown keys, so these keys are added to the schema in roadmap M5 (M5.2 onward); do not write them to `config.toml` before then.
+
 ```toml
 [ai]
 provider = "claude_code_cli"          # or codex_cli | opencode_cli | openai_compat_http | anthropic_http | none

@@ -50,16 +50,18 @@ docs/ examples/ tests mirror source in each package
 
 | What | Where (default, configurable) |
 |---|---|
-| Config | OS config dir `/questify/config.toml` |
-| Event log and projections | OS data dir `/questify/events.sqlite3` |
-| Logs | OS log dir `/questify/questify.log` |
+| Config | OS config dir `/questify/config.toml` (Windows: `%APPDATA%\questify\`) |
+| Event log and projections | OS local data dir `/questify/events.sqlite3` (Windows: `%LOCALAPPDATA%\questify\`) |
+| Logs | The OS log folder Tauri provides for the app identifier `dev.questify.app` (Windows: `%LOCALAPPDATA%\dev.questify.app\logs\`), daily files `questify.<date>.log`, the last 5 kept. The first line records version, OS and all folders. In debug builds the log is mirrored to the terminal. Level comes from `config.toml` `[logging] level`. |
 | Course library | `~/questify/courses/<course-id>/` (one or more roots) |
 | Learner workspace | `~/questify/workspace/<course-id>/<lesson-id>/` |
-| Media cache (transcodes, posters) | OS data dir `/questify/media/` |
+| Media cache (transcodes, posters) | OS local data dir `/questify/media/` |
 | Roadmaps | `~/questify/roadmaps/<roadmap-id>.toml` |
 | User space (themes, layouts, keys, skins, mods, history) | OS config dir `/questify-app/` |
 
 Never write to the course library when learning. The workspace is the learner's copy of `starter/`; the embedded editor and Zed both edit it; the host watches it.
+
+**`config.toml` (format version 1, implemented in M0.5).** App configuration, written once on first run with comments and never overwritten, read once at startup (restart to apply edits). The schema is `packages/core/src/formats/config.ts`; unknown keys are errors, and a broken file falls back to defaults with a toast and a log line naming the key. Keys today: `format_version = 1`; `[logging] level = "debug" | "info" | "warn" | "error"` (default `info`); `[targets.linux] distro = "<WSL distro name>"` (optional; ADR 0013). Library roots and per-course overrides arrive with the milestones that use them. Look and layout are not here; they are in `questify-app/` (`spec/customization.md`).
 
 ## Key data flows
 
@@ -94,6 +96,6 @@ A registry in `bootstrap.ts` maps names to implementations for: `AIProvider` ada
 - Time and randomness are injected (`Clock`, `Rng`).
 - The UI never blocks: host commands are async and cancellable.
 - Errors: typed error classes in `core/domain/errors.ts`; the UI maps them to toasts.
-- Logging: file only, plus a debug panel.
+- Logging: file only (the `Logger` port; the app never uses `console`). The in-app debug panel and "open log folder" arrive with the Settings screen (roadmap M5.6).
 - Formats are versioned; loaders migrate older versions and refuse newer ones with a clear message.
 - Security posture: running lesson code is running arbitrary code. Best-effort isolation (temp dir, scrubbed env, timeout, output caps, no shell; the Linux target's login shell inside the distro, argument-safe form only, is the one exception, ADR 0013 point 6). Tauri capabilities are least-privilege: only the commands above, no remote content, strict CSP.

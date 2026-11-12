@@ -10,7 +10,7 @@ Legend: `[ ]` todo, `[x]` done.
 - [x] **M0.2 Platform spike (decides risks).** In a throwaway route: (a) play an H.264/AAC MP4 and a transcoded file in the webview with a chapter-bounded player; (b) PixiJS scene with 500 nodes and edges at 60 fps with camera glide; (c) CodeMirror editing a file with host file-watch and `zed <path>` launch; (d) spawn a test command from Rust with timeout; (e) run a command, read/write and watch files in a WSL distro and open it in Zed; (f) a frameless window with custom controls and light/dark/system theme. *Done when:* results are recorded in `docs/spec/video-playback.md` ("Verified platforms") on Windows, and on macOS/Linux where available, and any red result has a written fallback.
 - [x] **M0.3 Quality gates.** ESLint, `tsc --strict`, vitest, fast-check, dependency-cruiser contracts encoding the layer rules, `cargo clippy` and `cargo test`. Everything project-local: pinned toolchain (`.node-version`, `engines`, `packageManager`, `rust-toolchain.toml`) and a dependency-free `pnpm check:env` script that checks the prerequisites and says how to fix them, so a friend can build the project without global tools beyond Node, pnpm and Rust. *Done when:* `/verify` passes on the skeleton and a deliberate bad import fails the contract.
 - [x] **M0.4 Declarative shell.** `PaneGrid`, rail, dock, command bar, and theme tokens are built from layout and theme JSON (shipped defaults in user space, see `spec/customization.md`), with schema validation and a reduce-motion flag, wired in `bootstrap.ts`. Includes the frameless window with the token-styled title bar and controls (ADR 0014) and the dark, light and system themes (`theme` setting, default `system`, live OS switch). *Done when:* editing the layout or theme file changes the running shell, a broken edit keeps the last good one, the window has no native title bar yet drags, resizes, snaps and maximizes, and switching theme (or the OS theme in `system` mode) restyles everything including the title bar. A token contrast test checks both palettes at AA.
-- [ ] **M0.5 Paths, config, logging.** Host commands for OS dirs, `config.toml`, file log. *Done when:* first run creates the dirs and a log line appears.
+- [x] **M0.5 Paths, config, logging.** Host commands for OS dirs, `config.toml`, file log. *Done when:* first run creates the dirs and a log line appears.
 
 ## M1 - Lessons and courses as files ([lesson-format](spec/lesson-format.md), [course-format](spec/course-format.md))
 
@@ -47,7 +47,7 @@ Legend: `[ ]` todo, `[x]` done.
 - [ ] **M5.3 First real adapter.** `claude_code_cli` via the host. *Done when:* a tier-2 hint is produced for the example lesson.
 - [ ] **M5.4 Leak guard.** *Done when:* a fixture hint containing the solution is refused.
 - [ ] **M5.5 More adapters.** `codex_cli`, `opencode_cli`, `openai_compat_http`, `anthropic_http`. *Done when:* each passes the shared contract test.
-- [ ] **M5.6 Settings screen.** Choose provider, test connection. *Done when:* switching takes effect without restart.
+- [ ] **M5.6 Settings screen.** Choose provider, test connection. Also a diagnostics section: in-app debug log panel, open the config and log folders (deferred from M0.5). *Done when:* switching takes effect without restart, and the debug panel shows the latest log lines.
 
 ## M6 - Map v1 ([roadmap-format](spec/roadmap-format.md))
 

@@ -76,7 +76,7 @@ The zod schemas in `packages/core/src/formats/{settings,theme,layout}.ts` are th
 
 ## Reload pipeline
 
-File change (host watcher) -> validate (schema, permissions, `api_version`, asset existence) -> stage -> swap in one frame -> on success take a snapshot to `history/`. On any failure: keep the last good version, show a toast with the error, and write it to `errors.log` and the debug panel. A mod that crashes three times in 60 seconds is disabled until the owner re-enables it.
+File change (host watcher) -> validate (schema, permissions, `api_version`, asset existence) -> stage -> swap in one frame -> on success take a snapshot to `history/`. On any failure: keep the last good version, show a toast with the error, and write it to the application log (and, from roadmap M5.6, the debug panel). A mod that crashes three times in 60 seconds is disabled until the owner re-enables it.
 
 ## Tools
 

@@ -1,7 +1,15 @@
 import { domain, formats } from "@questify/core";
 import { describe, expect, it } from "vitest";
 import { known } from "../shell/registry";
-import { shippedDefaults } from "./defaults";
+import { shippedConfigToml, shippedDefaults } from "./defaults";
+
+describe("shipped config.toml", () => {
+  it("parses, and means the same as an empty file (all defaults)", () => {
+    const shipped = formats.parseConfigFile(shippedConfigToml);
+    expect(shipped.ok).toBe(true);
+    expect(formats.parseConfigFile("")).toEqual(shipped);
+  });
+});
 
 describe("shipped default files", () => {
   it("settings parse and equal the schema defaults", () => {

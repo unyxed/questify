@@ -1,0 +1,18 @@
+# questify configuration.
+#
+# This file is yours: the app writes it once on first run and never overwrites it.
+# Edit it, then restart the app. If something is wrong the app tells you which key and keeps the
+# built-in defaults, so you can always fix it here.
+#
+# Look and layout live in the questify-app folder (settings.json, themes/, layouts/), not here.
+
+format_version = 1
+
+[logging]
+# How much detail goes into the log file: "debug", "info", "warn" or "error".
+level = "info"
+
+# Lessons that run on the Linux target (WSL on Windows) use this distro.
+# Leave it out to use your default WSL distro. Example: distro = "Ubuntu-22.04"
+[targets.linux]
+# distro = "archlinux"

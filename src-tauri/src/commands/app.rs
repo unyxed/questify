@@ -1,0 +1,43 @@
+//! Thin typed commands for paths, config.toml and logging.
+
+use tauri::State;
+
+use crate::config;
+use crate::logging::{self, LevelHandle};
+use crate::paths::AppPaths;
+
+/// The log-level handle, kept so `config.toml` can change the level after it is read.
+/// `None` when the log file could not be opened: the app still runs, just without a log.
+pub struct LogState(pub Option<LevelHandle>);
+
+#[tauri::command]
+pub async fn app_paths(paths: State<'_, AppPaths>) -> Result<AppPaths, String> {
+    Ok(paths.inner().clone())
+}
+
+#[tauri::command]
+pub async fn config_ensure_default(
+    paths: State<'_, AppPaths>,
+    content: String,
+) -> Result<(), String> {
+    config::ensure_default(&paths.config_dir, &content)
+}
+
+#[tauri::command]
+pub async fn config_read(paths: State<'_, AppPaths>) -> Result<Option<String>, String> {
+    config::read(&paths.config_dir)
+}
+
+#[tauri::command]
+pub async fn log_write(level: String, message: String) -> Result<(), String> {
+    logging::write(&level, &message);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn log_set_level(state: State<'_, LogState>, level: String) -> Result<(), String> {
+    match &state.0 {
+        Some(handle) => logging::set_level(handle, &level),
+        None => Ok(()),
+    }
+}

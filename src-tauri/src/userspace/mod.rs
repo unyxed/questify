@@ -9,6 +9,8 @@ use std::path::{Component, Path, PathBuf};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 
+use crate::fsutil::write_atomic;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -44,16 +46,6 @@ fn valid_name(name: &str) -> bool {
         && name.len() <= 64
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
         && !RESERVED_NAMES.contains(&name.to_ascii_uppercase().as_str())
-}
-
-/// Writes a file by writing a temp file next to it and renaming, so nobody sees a half-written file.
-fn write_atomic(path: &Path, content: &str) -> Result<(), String> {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, content).map_err(|e| e.to_string())?;
-    fs::rename(&tmp, path).map_err(|e| e.to_string())
 }
 
 /// Where a user-space file lives under `base`. Rejects names that could escape the folder.

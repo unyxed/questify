@@ -2,7 +2,11 @@
 //! No business rules live here (docs/architecture.md, ADR 0011).
 
 pub mod commands;
+pub mod config;
+pub mod fsutil;
+pub mod logging;
 pub mod media;
+pub mod paths;
 pub mod runner;
 pub mod store;
 pub mod userspace;
@@ -12,11 +16,46 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let base = app.path().config_dir()?.join("questify-app");
-            app.manage(commands::userspace::UserSpaceState::new(base));
+            let resolver = app.path();
+            let paths = paths::AppPaths::new(
+                &resolver.config_dir()?,
+                &resolver.local_data_dir()?,
+                resolver.app_log_dir()?,
+            );
+            paths.ensure_all()?;
+
+            // A log we cannot open must not stop the app from starting.
+            let level = match logging::init(&paths.log_dir, cfg!(debug_assertions)) {
+                Ok(handle) => Some(handle),
+                Err(reason) => {
+                    eprintln!("questify: logging disabled: {reason}");
+                    None
+                }
+            };
+            tracing::info!(
+                version = env!("CARGO_PKG_VERSION"),
+                os = std::env::consts::OS,
+                arch = std::env::consts::ARCH,
+                config = %paths.config_dir.display(),
+                user_space = %paths.user_space_dir.display(),
+                data = %paths.data_dir.display(),
+                logs = %paths.log_dir.display(),
+                "questify started"
+            );
+
+            app.manage(commands::app::LogState(level));
+            app.manage(commands::userspace::UserSpaceState::new(
+                paths.user_space_dir.clone(),
+            ));
+            app.manage(paths);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::app::app_paths,
+            commands::app::config_ensure_default,
+            commands::app::config_read,
+            commands::app::log_write,
+            commands::app::log_set_level,
             commands::userspace::userspace_dir,
             commands::userspace::userspace_ensure_defaults,
             commands::userspace::userspace_read,

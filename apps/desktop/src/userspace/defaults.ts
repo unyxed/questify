@@ -1,9 +1,13 @@
 import type { app } from "@questify/core";
+import configToml from "./defaults/config.toml?raw";
 import settings from "./defaults/settings.json?raw";
 import darkTheme from "./defaults/themes/default-dark.json?raw";
 import lightTheme from "./defaults/themes/default-light.json?raw";
 import focusLayout from "./defaults/layouts/focus.json?raw";
 import studyLayout from "./defaults/layouts/study.json?raw";
+
+/** The commented config.toml written on first run (never over the owner's file). */
+export const shippedConfigToml: string = configToml;
 
 /**
  * The shipped look, as ordinary files. They are copied to the config folder on first run and are

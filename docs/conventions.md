@@ -48,7 +48,7 @@ Generated lessons must pass G1-G5 in `docs/spec/test-quality.md` before they are
 
 - Experience comes first: use well-made, maintained libraries where they make the app look and feel better (icons, command palette, resizable panes, motion) instead of hand-rolling. Elsewhere prefer the platform and stdlib. Every new runtime dependency needs a sentence of justification in the commit message.
 - `core` may import only `zod`, a TOML parser, an XML parser, and small pure utilities. No DOM, no Tauri.
-- Expected runtime deps: `react`, `pixi.js`, `motion`, `codemirror` (v6 packages), `zod`, `smol-toml`, `fast-xml-parser`, `@tauri-apps/api`. UI: `lucide-react` (icons), `react-resizable-panels` (panes), `cmdk` (command bar), `@fontsource-variable/inter` and `/jetbrains-mono` (bundled fonts). Rust: `tauri`, `rusqlite`, `notify`, `serde`, `tokio`. Dev: `vitest`, `fast-check`, `playwright`, `dependency-cruiser`, `eslint`, `prettier`, `tempfile` (Rust tests).
+- Expected runtime deps: `react`, `pixi.js`, `motion`, `codemirror` (v6 packages), `zod`, `smol-toml`, `fast-xml-parser`, `@tauri-apps/api`. UI: `lucide-react` (icons), `react-resizable-panels` (panes), `cmdk` (command bar), `@fontsource-variable/inter` and `/jetbrains-mono` (bundled fonts). Rust: `tauri`, `rusqlite`, `notify`, `serde`, `tokio`, `tracing` + `tracing-subscriber` + `tracing-appender` (structured logging with a level that can change at runtime and daily file rotation; nothing in the standard library does this). Dev: `vitest`, `fast-check`, `playwright`, `dependency-cruiser`, `eslint`, `prettier`, `tempfile` (Rust tests).
 
 ## Git
 

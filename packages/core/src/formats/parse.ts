@@ -5,14 +5,8 @@ export type ParseResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly errors: readonly string[] };
 
-/** Parses JSON text and validates it with a zod schema. `what` names the file in messages. */
-export function parseJsonWith<T>(text: string, schema: z.ZodType<T>, what: string): ParseResult<T> {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return { ok: false, errors: [`${what} is not valid JSON`] };
-  }
+/** Validates already-parsed data with a zod schema. `what` names the file in messages. */
+export function validateWith<T>(raw: unknown, schema: z.ZodType<T>, what: string): ParseResult<T> {
   const result = schema.safeParse(raw);
   if (result.success) return { ok: true, value: result.data };
   return {
@@ -22,4 +16,15 @@ export function parseJsonWith<T>(text: string, schema: z.ZodType<T>, what: strin
       return `${where}: ${issue.message}`;
     }),
   };
+}
+
+/** Parses JSON text and validates it with a zod schema. `what` names the file in messages. */
+export function parseJsonWith<T>(text: string, schema: z.ZodType<T>, what: string): ParseResult<T> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, errors: [`${what} is not valid JSON`] };
+  }
+  return validateWith(raw, schema, what);
 }

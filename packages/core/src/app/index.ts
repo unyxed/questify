@@ -12,3 +12,4 @@ export {
   type ShellIssue,
   type ShellState,
 } from "./shell-config";
+export { AppConfig, type AppConfigDeps, type AppConfigState, type ConfigIssue } from "./app-config";
