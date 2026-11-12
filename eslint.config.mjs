@@ -21,6 +21,7 @@ export default tseslint.config(
       "**/target/**",
       "src-tauri/**",
       "contracts/fixtures/**",
+      "packages/cli/fixtures/**",
       "coverage/**",
       "examples/**",
       "tools/**",
