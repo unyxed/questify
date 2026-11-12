@@ -61,6 +61,13 @@ Agents: never build from this file unless the idea has been moved to `Planned` a
 - Touches: lesson-format
 - Size: M
 
+
+### Batch course-library reads over IPC
+- Why: loading a course makes about 8 host calls per lesson; hundreds of lessons would flood IPC and the blocking pool
+- Touches: CourseRepo port (add a "read many" call), src-tauri/src/courses, CourseLibrary
+- Size: S
+- Notes: measure first; a lesson-bundle call (all files of one lesson in one round trip) is the likely shape.
+
 ## Planned
 
 ### Ship ffmpeg/ffprobe with the app

@@ -1,4 +1,5 @@
 /** Test doubles for ports. Used by tests and stories; never wired into the running app. */
 export { createInMemoryConfigStore, type InMemoryConfigStore } from "./in-memory-config-store";
+export { createInMemoryCourseRepo } from "./in-memory-course-repo";
 export { createInMemoryUserSpace, type InMemoryUserSpace } from "./in-memory-user-space";
 export { createRecordingLogger, type LogEntry, type RecordingLogger } from "./recording-logger";

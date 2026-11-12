@@ -4,10 +4,23 @@
  */
 export { contrastRatio, luminance, mixHex, normalizeHex } from "./color";
 export {
+  CourseLoadError,
+  CourseNotFoundError,
   InvalidColorError,
+  LessonLoadError,
+  RepoAccessError,
   SettingsFileUnreadableError,
   ShippedDefaultsInvalidError,
+  describeProblem,
+  type Problem,
 } from "./errors";
+export {
+  REPO_MAX_LISTED_FILES,
+  REPO_MAX_TEXT_BYTES,
+  isSafeCourseFolder,
+  isSafeRepoPath,
+  utf8Length,
+} from "./repo-path";
 export {
   CONTRAST_RULES,
   clampThemeContrast,

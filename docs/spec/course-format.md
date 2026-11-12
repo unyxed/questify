@@ -64,6 +64,10 @@ courses = []                        # course ids that should be done first (advi
 
 Version 1 includes the optional `[run] target` default (ADR 0013). Version 1 has no loader yet (roadmap M1.1), so adding it needs no migration.
 
+## Loading
+
+`CourseLibrary` (`packages/core/src/app/course-library.ts`) loads `course.toml` (required), `skills.toml` (optional) and every folder under `lessons/` in folder-name order. A lesson folder is read as `lesson.toml`, `README.md`, the file lists of `starter/`, `solution/`, `tests/`, `tests_hidden/`, the names under `broken/`, and whether `traceability.toml` exists. Problems are reported with the file path inside the course (`lessons/01-grow/lesson.toml`), the field (`hints.0.tier`) and a plain message. A broken `course.toml` stops loading that course (`CourseLoadError`); a broken lesson or `skills.toml` does not. The cross-file rules (C and L tables) are the validator's job (roadmap M1.3).
+
 ## Content versioning
 
 Changing a lesson's tests after the learner completed it does not revoke completion. Completion events reference `course_id`, `lesson_id`, and `course_version`.

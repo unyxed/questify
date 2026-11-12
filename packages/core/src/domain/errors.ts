@@ -25,3 +25,56 @@ export class SettingsFileUnreadableError extends Error {
     this.name = "SettingsFileUnreadableError";
   }
 }
+
+/** One problem found while loading a file: which file, which field (if any), and what is wrong. */
+export interface Problem {
+  /** Path inside the course folder with `/` separators, e.g. `lessons/01-grow/lesson.toml`. */
+  readonly file: string;
+  /** Field path inside the file, e.g. `hints.0.tier`; null when the whole file is the problem. */
+  readonly field: string | null;
+  readonly message: string;
+}
+
+export function describeProblem(p: Problem): string {
+  return `${p.file}${p.field === null ? "" : ` (${p.field})`}: ${p.message}`;
+}
+
+/** A lesson could not be loaded. `problems[0]` names the file and field to fix. */
+export class LessonLoadError extends Error {
+  constructor(readonly problems: readonly Problem[]) {
+    super(problems.map(describeProblem).join("; "));
+    this.name = "LessonLoadError";
+  }
+  get file(): string {
+    return this.problems[0]?.file ?? "";
+  }
+  get field(): string | null {
+    return this.problems[0]?.field ?? null;
+  }
+}
+
+/** A course's course.toml is missing or invalid, so there is nothing sensible to show. */
+export class CourseLoadError extends Error {
+  constructor(
+    readonly folder: string,
+    readonly problems: readonly Problem[],
+  ) {
+    super(`Course "${folder}" cannot be loaded: ${problems.map(describeProblem).join("; ")}`);
+    this.name = "CourseLoadError";
+  }
+}
+
+export class CourseNotFoundError extends Error {
+  constructor(readonly folder: string) {
+    super(`No course folder named "${folder}" was found in the library`);
+    this.name = "CourseNotFoundError";
+  }
+}
+
+/** A CourseRepo adapter refused a path (outside the course folder) or a file (too large). */
+export class RepoAccessError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RepoAccessError";
+  }
+}

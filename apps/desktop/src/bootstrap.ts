@@ -1,6 +1,7 @@
 import { app } from "@questify/core";
 import { createElement, type ReactElement } from "react";
 import { createTauriConfigStore } from "./adapters/tauri-config-store";
+import { createTauriCourseRepo } from "./adapters/tauri-course-repo";
 import { createTauriLogger } from "./adapters/tauri-logger";
 import { createTauriUserSpace } from "./adapters/tauri-user-space";
 import { createTauriWindowControls } from "./adapters/tauri-window";
@@ -26,6 +27,14 @@ export function bootstrap(): ReactElement {
     store: createTauriConfigStore(),
     defaultText: shippedConfigToml,
   });
+  // The course library: roots come from config.toml; the screens wait for `libraryReady`.
+  const courseRepo = createTauriCourseRepo();
+  const library = new app.CourseLibrary({ repo: courseRepo });
+  let markLibraryReady: () => void = () => undefined;
+  const libraryReady = new Promise<void>((resolve) => {
+    markLibraryReady = resolve;
+  });
+
   const logConfigIssues = createIssueLogger(logger);
   appConfig.subscribe(() => {
     const { config, issues } = appConfig.state;
@@ -38,8 +47,24 @@ export function bootstrap(): ReactElement {
       });
     }
     logger.setLevel(config.logging.level).catch(() => undefined);
+    courseRepo
+      .setRoots(config.library.roots)
+      .then(() => library.listCourses())
+      .then((listing) => {
+        const broken = listing.filter((c) => c.problems.length > 0).length;
+        logger.info(
+          `library: ${String(listing.length)} courses (${listing.map((c) => c.folder).join(", ")}), ${String(broken)} with problems`,
+        );
+      })
+      .catch((error: unknown) => {
+        logger.error(
+          `could not read the course library: ${error instanceof Error ? error.message : "unknown"}`,
+        );
+      })
+      .finally(markLibraryReady);
   });
   appConfig.load().catch((error: unknown) => {
+    markLibraryReady();
     logger.error(
       `could not read config.toml: ${error instanceof Error ? error.message : "unknown"}`,
     );
@@ -69,6 +94,8 @@ export function bootstrap(): ReactElement {
 
   const services: ShellServices = {
     shell,
+    library,
+    libraryReady,
     windowControls: createTauriWindowControls(),
     toasts,
   };

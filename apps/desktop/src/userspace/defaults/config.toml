@@ -12,6 +12,11 @@ format_version = 1
 # How much detail goes into the log file: "debug", "info", "warn" or "error".
 level = "info"
 
+[library]
+# Folders that contain your course folders. "~" means your home folder.
+# Leave it empty to use the default: ~/questify/courses
+roots = []
+
 # Lessons that run on the Linux target (WSL on Windows) use this distro.
 # Leave it out to use your default WSL distro. Example: distro = "Ubuntu-22.04"
 [targets.linux]

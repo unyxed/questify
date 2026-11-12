@@ -13,3 +13,11 @@ export {
   type ShellState,
 } from "./shell-config";
 export { AppConfig, type AppConfigDeps, type AppConfigState, type ConfigIssue } from "./app-config";
+export {
+  CourseLibrary,
+  type CourseLibraryDeps,
+  type CourseListing,
+  type LessonFiles,
+  type LoadedCourse,
+  type LoadedLesson,
+} from "./course-library";

@@ -14,7 +14,13 @@ export {
   type PaneNode,
 } from "./layout";
 export { LessonFileSchema, parseLessonFile, type Hint, type Lesson, type Step } from "./lesson";
-export { parseJsonWith, validateWith, type ParseResult } from "./parse";
+export {
+  fileProblem,
+  parseJsonWith,
+  validateWith,
+  type ParseIssue,
+  type ParseResult,
+} from "./parse";
 export { SettingsSchema, fileNameSchema, parseSettingsFile, type Settings } from "./settings";
 export { SkillsFileSchema, parseSkillsFile, type Skill, type SkillsFile } from "./skills";
 export { ThemeFileSchema, parseThemeFile, type ThemeFile } from "./theme";

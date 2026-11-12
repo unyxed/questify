@@ -5,6 +5,9 @@ import type { WindowControls } from "./window-controls";
 
 export interface ShellServices {
   readonly shell: app.ShellConfig;
+  /** The course library (read-only). Wait for `libraryReady` before the first listing. */
+  readonly library: app.CourseLibrary;
+  readonly libraryReady: Promise<void>;
   readonly windowControls: WindowControls;
   readonly toasts: ToastStore;
 }

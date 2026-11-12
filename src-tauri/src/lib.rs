@@ -3,6 +3,7 @@
 
 pub mod commands;
 pub mod config;
+pub mod courses;
 pub mod fsutil;
 pub mod logging;
 pub mod media;
@@ -44,6 +45,7 @@ pub fn run() {
             );
 
             app.manage(commands::app::LogState(level));
+            app.manage(commands::courses::CoursesState::new(resolver.home_dir()?));
             app.manage(commands::userspace::UserSpaceState::new(
                 paths.user_space_dir.clone(),
             ));
@@ -56,6 +58,11 @@ pub fn run() {
             commands::app::config_read,
             commands::app::log_write,
             commands::app::log_set_level,
+            commands::courses::courses_set_roots,
+            commands::courses::courses_list_folders,
+            commands::courses::courses_list_dirs,
+            commands::courses::courses_list_files,
+            commands::courses::courses_read_text,
             commands::userspace::userspace_dir,
             commands::userspace::userspace_ensure_defaults,
             commands::userspace::userspace_read,

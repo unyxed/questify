@@ -21,6 +21,12 @@ export const ConfigSchema = z.strictObject({
       linux: z.strictObject({ distro: distroName.optional() }).default({}),
     })
     .default({ linux: {} }),
+  library: z
+    .strictObject({
+      /** Folders that contain course folders. `~` means the home folder. Empty = the default. */
+      roots: z.array(z.string().min(1, "must not be empty")).default([]),
+    })
+    .default({ roots: [] }),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

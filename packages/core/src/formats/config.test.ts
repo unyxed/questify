@@ -10,8 +10,16 @@ describe("parseConfigFile (config.toml)", () => {
         format_version: 1,
         logging: { level: "info" },
         targets: { linux: {} },
+        library: { roots: [] },
       });
     }
+  });
+
+  it("reads the library roots, and rejects an empty root or a non-list", () => {
+    const ok = parseConfigFile('[library]\nroots = ["~/questify/courses", "D:/courses"]');
+    expect(ok.ok && ok.value.library.roots).toEqual(["~/questify/courses", "D:/courses"]);
+    expect(parseConfigFile('[library]\nroots = [""]').ok).toBe(false);
+    expect(parseConfigFile('[library]\nroots = "~/courses"').ok).toBe(false);
   });
 
   it("reads explicit choices, including the Linux distro", () => {
