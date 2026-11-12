@@ -32,7 +32,7 @@ apps/desktop/src/
   userspace/   loaders for themes, layouts, keys, skins; mod host, sandbox RPC, API v1
   bootstrap.ts wiring
 src-tauri/src/
-  commands/    thin typed commands: store, fs, runner, ai, media, opener
+  commands/    thin typed commands: store, fs, runner (host and Linux target), ai, media, opener (incl. `zed --wsl`), window (minimize, maximize, close, drag only; ADR 0014)
   store/       SQLite event log
   runner/      spawn + scrub + timeout + caps
   media/       ffprobe/ffmpeg import pipeline
@@ -78,7 +78,7 @@ Single source of truth: the event log. Projections are pure functions of events,
 
 ## Platform support
 
-Windows 11, macOS, Linux via Tauri; WSL projects are reached from the Windows host. CI matrix: windows-latest, ubuntu-latest, macos-latest. Paths go through the host (no string path joins in `core`).
+Windows 11, macOS, Linux via Tauri. The app always runs on the host OS (on Windows, the Windows host). Lessons run on an **execution target**: `host`, or `linux` (a WSL2 distro on Windows, the host on Linux; ADR 0013). The event log, config and progress are host-only and identical for every target. CI matrix: windows-latest, ubuntu-latest, macos-latest; the WSL target is checked by hand. Paths go through the host (no string path joins in `core`).
 
 ## Extension points
 
@@ -91,4 +91,4 @@ A registry in `bootstrap.ts` maps names to implementations for: `AIProvider` ada
 - Errors: typed error classes in `core/domain/errors.ts`; the UI maps them to toasts.
 - Logging: file only, plus a debug panel.
 - Formats are versioned; loaders migrate older versions and refuse newer ones with a clear message.
-- Security posture: running lesson code is running arbitrary code. Best-effort isolation (temp dir, scrubbed env, timeout, output caps, no shell). Tauri capabilities are least-privilege: only the commands above, no remote content, strict CSP.
+- Security posture: running lesson code is running arbitrary code. Best-effort isolation (temp dir, scrubbed env, timeout, output caps, no shell; the Linux target's login shell inside the distro is the one open exception, ADR 0013 point 6). Tauri capabilities are least-privilege: only the commands above, no remote content, strict CSP.

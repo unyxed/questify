@@ -63,7 +63,12 @@ Agents: never build from this file unless the idea has been moved to `Planned` a
 
 ## Planned
 
-(none yet)
+### Built-in quest editor: Vim mode and animated cursor
+- Status: **planned** in roadmap M2.4 (owner approved 2026-11-12).
+- Why: small practices and tasks are nicer in the embedded editor than jumping to Zed; Zed stays for large end-to-end/boss projects
+- Touches: M2.4 (quest screen), docs/spec/design-language.md
+- Size: M
+- Notes: CodeMirror 6 with `@replit/codemirror-vim` and a smooth-caret layer, both settings. "Open in Zed" (and `zed --wsl`) stays available but is not the default flow.
 
 ## Dropped
 

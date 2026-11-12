@@ -39,10 +39,12 @@ Everything in the shell (tokens, pane layout, rail, dock, keys, pet skin) is dat
 - **Stage**: one primary view, split into panes where useful.
 - **Inspector** (right, collapsible): contextual: hints (with XP cost), skills this lesson advances, source pointer and provenance, notes.
 - **Dock** (bottom): always-visible HUD: XP ring, level, streak flame, today's quest, the pet, and key hints.
+- **Window chrome** (ADR 0014): no native title bar. A slim title bar in the theme's background holds the drag region, the context title and minimize/maximize/close; it should read as part of the surface, like Zed. Few visible buttons: actions live behind the command bar and keys, not toolbars.
+- **Editor**: small practices use the built-in editor as the default (Vim mode and an animated caret as settings; the caret animates only through the shared scheduler and is a plain caret under reduce-motion, per `motion.md`). Large end-to-end and boss projects are meant for the owner's main editor via "Open in Zed" (host path, or `zed --wsl` for the Linux target).
 
 ## Tokens
 
-- Color: near-black base (`#0e0f12` family), 3 surface steps, text, muted, one accent (user-selectable from 5), semantic success/warn/danger, heat ramp, and per-state node colors. Light theme is a later option; all colors come from tokens, never literals.
+- Color: near-black base (`#0e0f12` family), 3 surface steps, text, muted, one accent (user-selectable from 5), semantic success/warn/danger, heat ramp, and per-state node colors. Dark and light palettes both ship; the setting is `system` (default, follows the OS live), `light` or `dark` (ADR 0014). All colors come from tokens, never literals.
 - Type: a clean sans for UI, a mono for code and numbers (tabular figures for XP).
 - Grid: 4 px base, 8 px rhythm. Radii small (4-8 px). 1 px hairlines; depth from layer color, not shadows.
 - Icons: one consistent line set. Pixel art is reserved for the pet and small reward glyphs.

@@ -24,7 +24,10 @@ summary = "A tiny example course used as a fixture and format reference."
 tools = [
   { name = "python", check = ["python", "--version"], min_version = "3.12" },
 ]
-gpu = false
+gpu = false                         # checked on the lesson's execution target
+
+[run]
+target = "host"                     # default execution target: host | linux (ADR 0013); lessons may override
 
 [[sources]]                         # where the teaching comes from
 id = "python-docs"
@@ -55,6 +58,11 @@ courses = []                        # course ids that should be done first (advi
 | C005 | each lesson folder validates (L-rules) |
 | C006 | `requires.tools` entries have a `check` command that is an argument list |
 | C007 | course `version` is semver |
+| C008 | `run.target`, if present, is `host` or `linux`; courses never name a distro |
+
+## Format version note
+
+Version 1 includes the optional `[run] target` default (ADR 0013). Version 1 has no loader yet (roadmap M1.1), so adding it needs no migration.
 
 ## Content versioning
 

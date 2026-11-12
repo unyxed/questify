@@ -41,6 +41,7 @@ preset = "python-pytest"            # runner preset (sets language + command); m
 language = "python"
 command = ["python", "-m", "pytest", "-q", "--junitxml={results}"]   # {results} is replaced by the output path
 timeout_seconds = 20
+target = "host"                     # optional: host | linux; overrides the course default (ADR 0013)
 edit = ["grow.py"]                  # files the learner edits (shown in the file list)
 
 [[hints]]                           # authored hints, optional; see spec/hints.md
@@ -94,7 +95,7 @@ Short instructions in the author's own words: the goal, the exact behavior the t
 
 ## Workspace
 
-On first open the app copies `starter/` to `~/questify/workspace/<course>/<lesson>/`. The app never overwrites existing workspace files. `reset` (with confirmation) re-copies the starter and records an event.
+On first open the app copies `starter/` to `~/questify/workspace/<course>/<lesson>/` on the lesson's resolved target (for `linux` on Windows, that path is inside the WSL distro's home). The workspace is keyed by `(course, lesson, target)`; changing a lesson's target creates a new workspace after confirmation. The app never overwrites existing workspace files. `reset` (with confirmation) re-copies the starter and records an event. Progress never depends on the target.
 
 ## Test layout rules
 
@@ -128,7 +129,10 @@ On first open the app copies `starter/` to `~/questify/workspace/<course>/<lesso
 | L011 | step `target` and `start/end` are well formed; `chapter` lessons have a video step with `start < end` |
 | L012 | `[[skills]]` ids exist in `skills.toml` or registry; shares sum <= 1.0 |
 | L013 | `traceability.toml` covers every test and every README behavior (code/chapter/project) |
+| L014 | `run.target`, if present, is `host` or `linux`, and only on kinds that have `[run]` (`code`, `project`); `quiz` and `chapter` lessons without `[run]` must not set it |
 
 ## Migration
 
 Bump `format_version` on breaking changes; add `migrate_lesson_vN_to_vN+1` and a fixture of the old version.
+
+Version note: version 1 includes the optional `run.target` field (ADR 0013). Version 1 has no shipped files or loader yet (roadmap M1.1), so adding it needs no migration.

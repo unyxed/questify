@@ -36,6 +36,6 @@ The owner learns best by doing, wants the pull of a game loop, and wants everyth
 - Open the app daily and see XP, streak, heatmap, and the next lesson in one glance.
 - Create a new course from a source, with an approval step, and have every generated lesson pass its own self-check.
 - A long video becomes chapter quests and plays inside the app at full quality.
-- Works on Windows, macOS, and Linux (WSL projects reachable from the Windows host).
+- Works on Windows, macOS, and Linux; lessons that need Linux (CUDA and similar) run in WSL from the same app, with identical progress.
 - The map, tree, pet, and reward effects run at 60 fps on integrated graphics and feel like a game, not a website.
 - The owner can add a new idea (a new lesson kind, a new provider) by adding a module, not by editing five.

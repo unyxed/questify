@@ -21,7 +21,7 @@ Build a desktop app with **Tauri 2**: a Rust host plus a TypeScript front end in
 - Animation and design freedom are far higher than in a terminal.
 - Cost: the Textual-era UI specs and the terminal video lab are retired. The core ideas (formats, events, XP, skills, gates, prompts, tools) carry over.
 - Webview differences matter: WebView2 (Windows), WKWebView (macOS), WebKitGTK (Linux). Video codec support is weakest on Linux and must be verified in the spike (roadmap M0.2).
-- WSL: the app runs on the Windows host; WSL project folders are reached as paths. Verified in the spike, not assumed.
+- WSL: the app runs on the Windows host. Verified in the M0.2 spike; lessons can run inside WSL as an execution target (ADR 0013).
 - Needs Rust toolchain and Node to build; users of the app need neither.
 
 ## Alternatives considered

@@ -39,3 +39,5 @@ Short list with why not.
 | [0010](0010-gui-tauri-workstation.md) | Native GUI workstation built with Tauri | accepted |
 | [0011](0011-typescript-core-rust-host.md) | Pure TypeScript core, thin Rust host | accepted |
 | [0012](0012-agent-shapeable-shell.md) | Agent-shapeable shell with a protected core | accepted |
+| [0013](0013-execution-targets-host-and-linux.md) | Execution targets: host and Linux (WSL) | proposed |
+| [0014](0014-frameless-window-and-theme-modes.md) | Frameless window and light/dark/system themes | accepted |
