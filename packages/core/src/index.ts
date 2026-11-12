@@ -6,5 +6,6 @@ export * as domain from "./domain/index";
 export * as formats from "./formats/index";
 export * as ports from "./ports/index";
 export * as app from "./app/index";
+export * as testing from "./testing/index";
 
 export const CORE_PACKAGE = "@questify/core" as const;

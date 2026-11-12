@@ -46,7 +46,7 @@ Generated lessons must pass G1-G5 in `docs/spec/test-quality.md` before they are
 
 ## Dependencies
 
-- Prefer the platform and stdlib. A new runtime dependency needs a sentence of justification in the commit message.
+- Experience comes first: use well-made, maintained libraries where they make the app look and feel better (icons, command palette, resizable panes, motion) instead of hand-rolling. Elsewhere prefer the platform and stdlib. Every new runtime dependency needs a sentence of justification in the commit message.
 - `core` may import only `zod`, a TOML parser, an XML parser, and small pure utilities. No DOM, no Tauri.
 - Expected runtime deps: `react`, `pixi.js`, `motion`, `codemirror` (v6 packages), `zod`, `smol-toml`, `fast-xml-parser`, `@tauri-apps/api`. Rust: `tauri`, `rusqlite`, `notify`, `serde`, `tokio`. Dev: `vitest`, `fast-check`, `playwright`, `dependency-cruiser`, `eslint`, `prettier`.
 

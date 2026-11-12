@@ -1,5 +1,14 @@
 /**
  * App services that depend on ports only: LessonSession, Progress, Hints, Roadmaps, SkillTree,
- * VideoSession, CourseMaker, Review.
+ * VideoSession, CourseMaker, Review, and the shell configuration loader.
  */
-export {};
+export {
+  ShellConfig,
+  type ResolvedTheme,
+  type Scheme,
+  type SettingsPatch,
+  type ShellConfigDeps,
+  type ShellDefaults,
+  type ShellIssue,
+  type ShellState,
+} from "./shell-config";
