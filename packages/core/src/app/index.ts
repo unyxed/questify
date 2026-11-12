@@ -28,3 +28,4 @@ export {
   type Severity,
   type ValidationReport,
 } from "./validate-course";
+export { runTests, validateRunRequest, RUN_MAX_TIMEOUT_SECONDS } from "./run-tests";

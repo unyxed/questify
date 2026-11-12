@@ -1,0 +1,31 @@
+import type { RawRun } from "../domain/test-report";
+import type { ExecutionTarget } from "./workspace";
+
+/**
+ * One test run, as plain data, so every adapter (Rust host, Node CLI, linux target) behaves the
+ * same and `validate --check` can overlay starter, solution and broken variants without a
+ * workspace. All paths are relative, `/`-separated and safe (`isSafeRepoPath`).
+ */
+export interface RunRequest {
+  /** Argument list, never a shell string. `{results}` is replaced by the results file path. */
+  readonly command: readonly string[];
+  /** The learner's files, copied first. */
+  readonly files: Readonly<Record<string, string>>;
+  /** Visible tests, copied on top: a learner file can never replace a test. */
+  readonly tests: Readonly<Record<string, string>>;
+  /** Hidden tests (submit only), copied on top; they exist only in the temp directory. */
+  readonly hiddenTests: Readonly<Record<string, string>>;
+  /** Extra environment from the preset (for example `PYTHONHASHSEED`), added to the whitelist. */
+  readonly env: Readonly<Record<string, string>>;
+  readonly timeoutSeconds: number;
+  readonly target: ExecutionTarget;
+}
+
+/**
+ * Runs a request in a fresh temp directory with a scrubbed environment, a timeout (killing the
+ * whole process tree) and capped output, then deletes the directory. It returns the raw outcome;
+ * `core` parses the JUnit text. Never rejects for a failing test, only for a run that cannot start.
+ */
+export interface TestRunner {
+  run(request: RunRequest): Promise<RawRun>;
+}

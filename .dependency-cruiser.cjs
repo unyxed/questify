@@ -2,7 +2,7 @@
  * Import contracts (ADR 0002, 0011, 0013; docs/architecture.md). Run with `pnpm deps`.
  * Each rule has a failing fixture in contracts/fixtures; see contracts/contracts.test.ts.
  */
-const CORE_ALLOWED_NPM = "node_modules/(zod|smol-toml|fast-xml-parser)(/|$)";
+const CORE_ALLOWED_NPM = "node_modules/(zod|smol-toml|fast-xml-parser|fast-xml-validator)(/|$)";
 const TEST_FILE = "\\.test\\.tsx?$";
 
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -34,7 +34,8 @@ module.exports = {
     {
       name: "core-allowed-npm-only",
       severity: "error",
-      comment: "core may import only zod, a TOML parser and an XML parser (docs/conventions.md).",
+      comment:
+        "core may import only zod, a TOML parser and an XML parser with its validator (docs/conventions.md).",
       from: { path: "^packages/core/src/", pathNot: TEST_FILE },
       to: {
         dependencyTypes: [

@@ -13,6 +13,7 @@ export {
   type LayoutFile,
   type PaneNode,
 } from "./layout";
+export { parseJunit, type JunitResult } from "./junit";
 export { LessonFileSchema, parseLessonFile, type Hint, type Lesson, type Step } from "./lesson";
 export {
   fileProblem,

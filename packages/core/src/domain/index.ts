@@ -9,6 +9,7 @@ export {
   InvalidColorError,
   LessonLoadError,
   RepoAccessError,
+  RunRequestError,
   SettingsFileUnreadableError,
   ShippedDefaultsInvalidError,
   describeProblem,
@@ -29,3 +30,15 @@ export {
   type ContrastWarning,
   type ThemeColors,
 } from "./theme-contrast";
+export {
+  MESSAGE_MAX_CHARS,
+  classify,
+  visibilityOf,
+  type ParsedCase,
+  type RawRun,
+  type ReportStatus,
+  type TestOutcome,
+  type TestReport,
+  type TestResult,
+  type TestVisibility,
+} from "./test-report";

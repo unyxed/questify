@@ -78,3 +78,11 @@ export class RepoAccessError extends Error {
     this.name = "RepoAccessError";
   }
 }
+
+/** A test run request that cannot be run (bad command, unsafe file path, timeout out of range). */
+export class RunRequestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RunRequestError";
+  }
+}
