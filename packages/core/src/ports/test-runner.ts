@@ -24,7 +24,9 @@ export interface RunRequest {
 /**
  * Runs a request in a fresh temp directory with a scrubbed environment, a timeout (killing the
  * whole process tree) and capped output, then deletes the directory. It returns the raw outcome;
- * `core` parses the JUnit text. Never rejects for a failing test, only for a run that cannot start.
+ * `core` parses the JUnit text. A failing test, a crash or a program that cannot start all resolve
+ * (no results file, reason in the stderr tail); it rejects only for an invalid request or a temp
+ * folder it cannot prepare.
  */
 export interface TestRunner {
   run(request: RunRequest): Promise<RawRun>;

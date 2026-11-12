@@ -16,9 +16,13 @@ tauri-build = { version = "2", features = [] }
 notify = "8.2.2"
 serde = { version = "1.0.229", features = ["derive"] }
 tauri = { version = "2", features = [] }
+tempfile = "3.27.0"
 tracing = "0.1.44"
 tracing-appender = "0.2.5"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt", "registry"] }
 
-[dev-dependencies]
-tempfile = "3.27.0"
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_Security"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"

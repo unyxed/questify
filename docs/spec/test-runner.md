@@ -31,10 +31,10 @@ Hidden tests are never copied to the workspace; they exist only in the temp exec
 
 1. Create a fresh temp directory.
 2. Copy the learner's workspace files, then the tests (visible; hidden for submit) on top. Tests cannot be overwritten by the learner's files.
-3. Build the environment from a whitelist (PATH, temp/system vars required by the OS, language-specific vars from the preset); drop everything else, including API keys.
+3. Build the environment from a whitelist (`PATH`, `PATHEXT`, `SYSTEMROOT`, `SYSTEMDRIVE`, `WINDIR`, `COMSPEC`, `TEMP`, `TMP`, `TMPDIR`, `HOME`, `USERPROFILE`, `LANG`, `LC_ALL`, matched case-insensitively; the same list in both adapters), then the preset's own variables, then `QUESTIFY_RESULTS` and `QUESTIFY_SEED=0`; drop everything else, including API keys.
 4. Run the command as an argument list, `shell=False`, `cwd` = temp dir, with a timeout (`run.timeout_seconds`, default 20, max 120).
-5. On timeout, kill the whole process tree (Windows: use a job object or `taskkill /T /F` equivalent; decide in M2 and document).
-6. Cap captured output (default 64 KB per stream).
+5. On timeout, kill the whole process tree. **Decided in M2.2:** Windows uses a job object with `KILL_ON_JOB_CLOSE` (also kills a grandchild that outlives a normally exited child; chosen over `taskkill /T /F`, which cannot find children once their parent is gone); Unix gives the child its own process group and sends `SIGKILL` to it. Every Windows child is created with `CREATE_NO_WINDOW`. The Node (CLI) adapter uses `taskkill /T /F` / the process group and cannot kill a Windows grandchild that outlives a normally exited child. Known gap: a grandchild spawned in the instant before the child joins the job.
+6. Cap captured output to the last 64 KB per stream (`truncated` is set when anything was cut); a results file over 4 MB is ignored (the run is `crashed`).
 7. Parse the XML; classify; delete the temp dir.
 
 ## Isolation: be honest
@@ -78,3 +78,9 @@ Verify exact flags against the current tool versions when implementing a preset 
 ## UI contract
 
 The lesson screen shows per-test rows (visible tests by name; hidden as `hidden test N`), the first failure message, and a collapsible output tail. Running is async and cancellable; the UI never blocks.
+
+## Port shape and classification (M2.2)
+
+The `TestRunner` port is content-based: a `RunRequest` carries the command (argument list), the learner files, the visible tests, the hidden tests (submit only), the preset env, the timeout (1 to 120 s) and the target. The adapter returns a `RawRun` (exit code, timed-out flag, results text or null, output tails, duration, truncated flag) and `core` (`runTests`) parses the JUnit XML and classifies it. Rules, in order: timed out is `timeout`; no usable XML is `crashed`; any errored test is `error`; any failed test is `failed`; otherwise `passed` only if at least one test passed and the process exited 0. An empty run, an all-skipped run, or a nonzero exit with green tests is `error`, so it can never award XP. A test is `hidden` when its JUnit `file` is, or its dotted `classname` starts with, a hidden test file; anything that cannot be placed counts as visible. The host command is `runner_run`; cancelling a run comes with the quest screen (M2.4).
+
+Both adapters run one contract suite built on plain `node` fixture scripts (`packages/cli/fixtures/runner/`, so no pytest is needed): `packages/cli/src/test-runner.contract.ts` for Node, mirrored case by case in `src-tauri/src/runner/tests.rs`.

@@ -1,1 +1,283 @@
-//! Test runner: spawn with argument lists (no shell), scrubbed env, timeout, output caps (M2.2).
+//! Test runner (host adapter for the core `TestRunner` port, docs/spec/test-runner.md, ADR 0006).
+//! Fresh temp folder (learner files, then tests, then hidden tests on top), argument-list spawn
+//! with no shell, whitelisted environment, timeout that kills the whole process tree, output
+//! capped to its tail, folder removed afterwards. It returns the raw outcome; `core` parses the
+//! JUnit XML. Mirrors `packages/cli/src/node-test-runner.ts`; both run one contract suite
+//! (`packages/cli/src/test-runner.contract.ts`, mirrored in `tests.rs`).
+//!
+//! Honest limits: lesson code runs with the owner's privileges; nothing here blocks network or
+//! files outside the temp folder.
+
+mod tree;
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+
+use crate::courses::safe_rel;
+
+pub const OUTPUT_CAP_BYTES: usize = 64 * 1024;
+pub const RESULTS_MAX_BYTES: u64 = 4 * 1024 * 1024;
+pub const MAX_TIMEOUT_SECONDS: u64 = 120;
+const SEED: &str = "0";
+/// Where results are read from; a request may not write it (it would fake a report).
+const RESULTS_FILE: &str = ".questify-results.xml";
+/// How long to wait for the output readers after the process is gone, in case something that
+/// escaped the kill (for example a daemon) still holds a pipe.
+const READER_GRACE: Duration = Duration::from_secs(2);
+
+/// The only variables a lesson process inherits (matched case-insensitively). Everything else,
+/// API keys included, is dropped. Mirrors `ENV_WHITELIST` in `node-test-runner.ts`.
+pub const ENV_WHITELIST: [&str; 13] = [
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "SYSTEMDRIVE",
+    "WINDIR",
+    "COMSPEC",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "HOME",
+    "USERPROFILE",
+    "LANG",
+    "LC_ALL",
+];
+
+/// One run, as plain data (the core `RunRequest`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunRequest {
+    pub command: Vec<String>,
+    pub files: BTreeMap<String, String>,
+    pub tests: BTreeMap<String, String>,
+    pub hidden_tests: BTreeMap<String, String>,
+    pub env: BTreeMap<String, String>,
+    pub timeout_seconds: u64,
+    pub target: String,
+}
+
+/// What came back (the core `RawRun`); `core` parses the JUnit text.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RawRun {
+    pub exit_code: Option<i32>,
+    pub timed_out: bool,
+    pub junit_xml: Option<String>,
+    pub stdout_tail: String,
+    pub stderr_tail: String,
+    pub duration_ms: u64,
+    pub truncated: bool,
+}
+
+/// Mirrors `validateRunRequest` in core: adapters repeat the checks (defense in depth).
+pub fn validate(request: &RunRequest) -> Result<(), String> {
+    match request.target.as_str() {
+        "host" => {}
+        "linux" => return Err("the linux target is not available yet (milestone M2.5)".into()),
+        other => return Err(format!("unknown execution target: {other}")),
+    }
+    if request.command.is_empty() || request.command.iter().any(String::is_empty) {
+        return Err("the run command must be a non-empty argument list".into());
+    }
+    if request.timeout_seconds < 1 || request.timeout_seconds > MAX_TIMEOUT_SECONDS {
+        return Err(format!(
+            "timeout must be 1 to {MAX_TIMEOUT_SECONDS} seconds"
+        ));
+    }
+    for group in [&request.files, &request.tests, &request.hidden_tests] {
+        for path in group.keys() {
+            if path.is_empty() || !safe_rel(path) || path.eq_ignore_ascii_case(RESULTS_FILE) {
+                return Err(format!("unsafe file path in run request: {path}"));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn write_all(dir: &Path, files: &BTreeMap<String, String>) -> Result<(), String> {
+    for (rel, text) in files {
+        let path = rel.split('/').fold(dir.to_path_buf(), |p, s| p.join(s));
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("cannot write {rel}: {e}"))?;
+        }
+        fs::write(&path, text).map_err(|e| format!("cannot write {rel}: {e}"))?;
+    }
+    Ok(())
+}
+
+fn build_env(extra: &BTreeMap<String, String>, results: &str) -> Vec<(String, String)> {
+    let mut env: Vec<(String, String)> = std::env::vars()
+        .filter(|(k, _)| ENV_WHITELIST.contains(&k.to_ascii_uppercase().as_str()))
+        .collect();
+    env.extend(extra.iter().map(|(k, v)| (k.clone(), v.clone())));
+    env.push(("QUESTIFY_RESULTS".into(), results.into()));
+    env.push(("QUESTIFY_SEED".into(), SEED.into()));
+    env
+}
+
+/// Reads a stream to the end on its own thread, keeping only the last `OUTPUT_CAP_BYTES`.
+fn collect_tail(mut stream: impl Read + Send + 'static) -> thread::JoinHandle<(Vec<u8>, bool)> {
+    thread::spawn(move || {
+        let mut tail: Vec<u8> = Vec::new();
+        let mut cut = false;
+        let mut chunk = [0u8; 8192];
+        while let Ok(n) = stream.read(&mut chunk) {
+            if n == 0 {
+                break;
+            }
+            tail.extend_from_slice(&chunk[..n]);
+            if tail.len() > OUTPUT_CAP_BYTES * 2 {
+                tail.drain(..tail.len() - OUTPUT_CAP_BYTES);
+                cut = true;
+            }
+        }
+        if tail.len() > OUTPUT_CAP_BYTES {
+            tail.drain(..tail.len() - OUTPUT_CAP_BYTES);
+            cut = true;
+        }
+        (tail, cut)
+    })
+}
+
+fn read_results(file: &Path) -> Option<String> {
+    let meta = fs::metadata(file).ok()?;
+    if !meta.is_file() || meta.len() > RESULTS_MAX_BYTES {
+        return None;
+    }
+    fs::read(file)
+        .ok()
+        .map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
+/// Deletes the run folder, retrying briefly (Windows can hold a file for a moment after a kill).
+fn remove_dir(path: &Path) {
+    for _ in 0..10 {
+        if fs::remove_dir_all(path).is_ok() || !path.exists() {
+            return;
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    tracing::warn!(dir = %path.display(), "could not delete the run folder");
+}
+
+/// Runs the request. A failing test is not an error; only an invalid request or a folder that
+/// cannot be prepared is. A program that cannot start comes back as a run with no results, so the
+/// report is `crashed` with the reason in the stderr tail.
+pub fn run(request: &RunRequest) -> Result<RawRun, String> {
+    validate(request)?;
+    let dir = tempfile::Builder::new()
+        .prefix("questify-run-")
+        .tempdir()
+        .map_err(|e| format!("cannot create the run folder: {e}"))?;
+    // The guard deletes the folder (with retries) even if the run panics.
+    let guard = RunDir(dir.keep());
+    run_in(&guard.0, request)
+}
+
+struct RunDir(PathBuf);
+
+impl Drop for RunDir {
+    fn drop(&mut self) {
+        remove_dir(&self.0);
+    }
+}
+
+fn run_in(root: &Path, request: &RunRequest) -> Result<RawRun, String> {
+    write_all(root, &request.files)?;
+    write_all(root, &request.tests)?;
+    write_all(root, &request.hidden_tests)?;
+
+    let results_file = root.join(RESULTS_FILE);
+    let results = results_file.to_string_lossy().into_owned();
+    let mut words = request
+        .command
+        .iter()
+        .map(|a| a.replace("{results}", &results));
+    let program = words.next().ok_or("empty command")?;
+
+    let mut command = Command::new(&program);
+    command
+        .args(words)
+        .current_dir(root)
+        .env_clear()
+        .envs(build_env(&request.env, &results))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    tree::prepare(&mut command);
+
+    let started = Instant::now();
+    let mut child = match command.spawn() {
+        Ok(child) => child,
+        Err(e) => {
+            return Ok(RawRun {
+                exit_code: None,
+                timed_out: false,
+                junit_xml: None,
+                stdout_tail: String::new(),
+                stderr_tail: format!("could not start \"{program}\": {e}"),
+                duration_ms: 0,
+                truncated: false,
+            })
+        }
+    };
+    let tree = tree::Tree::attach(&child);
+    let stdout = child.stdout.take().map(collect_tail);
+    let stderr = child.stderr.take().map(collect_tail);
+
+    let deadline = started + Duration::from_secs(request.timeout_seconds);
+    let mut timed_out = false;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Some(status),
+            Ok(None) if Instant::now() >= deadline => {
+                timed_out = true;
+                tree.kill();
+                break child.wait().ok();
+            }
+            Ok(None) => thread::sleep(Duration::from_millis(10)),
+            Err(_) => break None,
+        }
+    };
+    // Whatever the child left running (a grandchild still holding the pipes) goes now.
+    tree.kill();
+    drop(tree);
+
+    // Bounded wait: if something escaped the kill and still holds a pipe, return what we have.
+    let join = |h: Option<thread::JoinHandle<(Vec<u8>, bool)>>| {
+        let Some(handle) = h else {
+            return Default::default();
+        };
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            let _ = tx.send(handle.join().unwrap_or_default());
+        });
+        rx.recv_timeout(READER_GRACE).unwrap_or_default()
+    };
+    let (out, out_cut) = join(stdout);
+    let (err, err_cut) = join(stderr);
+    Ok(RawRun {
+        exit_code: if timed_out {
+            None
+        } else {
+            status.and_then(|s| s.code())
+        },
+        timed_out,
+        junit_xml: read_results(&results_file),
+        stdout_tail: String::from_utf8_lossy(&out).into_owned(),
+        stderr_tail: String::from_utf8_lossy(&err).into_owned(),
+        duration_ms: started.elapsed().as_millis() as u64,
+        truncated: out_cut || err_cut,
+    })
+}
+
+#[cfg(test)]
+mod tests;

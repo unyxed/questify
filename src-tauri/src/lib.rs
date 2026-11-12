@@ -67,6 +67,7 @@ pub fn run() {
             commands::courses::courses_list_dirs,
             commands::courses::courses_list_files,
             commands::courses::courses_read_text,
+            commands::runner::runner_run,
             commands::workspace::workspace_ensure,
             commands::userspace::userspace_dir,
             commands::userspace::userspace_ensure_defaults,

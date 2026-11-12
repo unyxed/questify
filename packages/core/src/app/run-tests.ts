@@ -6,6 +6,9 @@ import type { RunRequest, TestRunner } from "../ports/test-runner";
 
 export const RUN_MAX_TIMEOUT_SECONDS = 120;
 
+/** The file adapters read results from: a request may not write it (it would fake a report). */
+export const RUN_RESULTS_FILE = ".questify-results.xml";
+
 /** Throws `RunRequestError` for a request no adapter should run. Adapters repeat the path checks. */
 export function validateRunRequest(request: RunRequest): void {
   if (request.command.length === 0 || request.command.some((a) => a === "")) {
@@ -17,7 +20,7 @@ export function validateRunRequest(request: RunRequest): void {
   }
   for (const group of [request.files, request.tests, request.hiddenTests]) {
     for (const path of Object.keys(group)) {
-      if (path === "" || !isSafeRepoPath(path)) {
+      if (path === "" || !isSafeRepoPath(path) || path.toLowerCase() === RUN_RESULTS_FILE) {
         throw new RunRequestError(`unsafe file path in run request: ${path}`);
       }
     }

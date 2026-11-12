@@ -71,6 +71,8 @@ describe("validateRunRequest", () => {
     ["absolute path in tests", { tests: { "/etc/x": "" } }],
     ["device name in hidden tests", { hiddenTests: { "tests/NUL.py": "" } }],
     ["empty path", { files: { "": "" } }],
+    ["a planted results file", { files: { ".questify-results.xml": "<testsuite/>" } }],
+    ["a planted results file, other case", { tests: { ".Questify-Results.XML": "x" } }],
   ])("refuses %s", (_name, patch) => {
     expect(() => {
       validateRunRequest({ ...request, ...patch });

@@ -109,7 +109,7 @@ export function testRunnerContract(name: string, make: () => ports.TestRunner): 
       await sleep(300); // let any in-flight write land
       const size = (await stat(heartbeat)).size;
       expect(size).toBeGreaterThan(0); // the grandchild really ran
-      await sleep(700);
+      await sleep(1000);
       expect((await stat(heartbeat)).size).toBe(size); // ...and is dead now
     }, 20_000);
 
@@ -156,6 +156,7 @@ export function testRunnerContract(name: string, make: () => ports.TestRunner): 
         { tests: { "/abs.js": "x" } },
         { command: [] },
         { timeoutSeconds: 0 },
+        { files: { ".questify-results.xml": "<testsuite/>" } },
       ]) {
         await expect(make().run({ ...base, ...patch })).rejects.toThrow();
       }
