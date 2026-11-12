@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -97,14 +99,6 @@ describe("questify validate", () => {
     expect((await run("frobnicate")).code).toBe(2);
   });
 
-  it("--check exits 2 and says it needs the test runner (M2.3), never a false green", async () => {
-    const r = await run("validate", helloLists, "--check");
-    expect(r.err).toMatch(/--check/);
-    expect(r.err).toMatch(/M2\.3/);
-    expect(r.code).toBe(2);
-    expect(r.out).not.toContain("OK");
-  });
-
   it("prints usage for -h and --help, and rejects unknown flags", async () => {
     for (const flag of ["-h", "--help"]) {
       const r = await run(flag);
@@ -153,5 +147,128 @@ describe("questify validate", () => {
     const before = await snapshot();
     await run("validate", examples);
     expect(await snapshot()).toBe(before);
+  });
+});
+
+// --- self-check (roadmap M2.3) -------------------------------------------------------------
+// Courses here run through the real Node runner with a tiny `node` script as the "tests", so the
+// check works on any machine. The script is the runner contract fixture, pointed at a.py.
+
+const checkJs = readFileSync(
+  path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../fixtures/runner/check.js"),
+  "utf8",
+).replaceAll("answer.txt", "a.py");
+
+/** The sample course, with node tests: starter fails, solution passes, `broken/lazy` is rejected. */
+function checkableCourse(over: Record<string, string> = {}): Record<string, string> {
+  const files: Record<string, string> = { ...testing.sampleCourseFiles() };
+  for (const key of Object.keys(files)) {
+    if (key.endsWith("/lesson.toml")) {
+      files[key] = (files[key] ?? "").replace(
+        'preset = "python-pytest"',
+        'command = ["node", "tests/check.js", "{results}"]',
+      );
+    }
+  }
+  for (const lesson of ["01-grow", "02-shrink"]) {
+    const base = `demo/lessons/${lesson}`;
+    files[`${base}/starter/a.py`] = "nope";
+    files[`${base}/solution/a.py`] = "42";
+    files[`${base}/broken/lazy/a.py`] = "41";
+    files[`${base}/tests/check.js`] = checkJs;
+    files[`${base}/tests_hidden/expected.txt`] = "42";
+  }
+  return { ...files, ...over };
+}
+
+describe("questify validate --check", () => {
+  it("passes a lesson whose starter fails, solution passes and broken variant is rejected", async () => {
+    const root = await writeSample(checkableCourse());
+    const r = await run("validate", path.join(root, "demo"), "--check");
+    expect(r.err).toBe("");
+    expect(r.out).toContain("self-check demo");
+    expect(r.out).toContain("ok   broken/lazy");
+    expect(r.out).toContain("OK demo: self-check 2 lessons");
+    expect(r.code).toBe(0);
+  }, 60_000);
+
+  it("rejects a broken solution that passes, naming the variant (exit 1)", async () => {
+    const root = await writeSample(
+      checkableCourse({ "demo/lessons/01-grow/broken/lazy/a.py": "42" }),
+    );
+    const r = await run("validate", path.join(root, "demo"), "--check");
+    expect(r.out).toContain("FAIL broken/lazy: passes every test");
+    expect(r.out).toContain("S003 lessons/01-grow (broken/lazy)");
+    expect(r.out).toContain('the broken variant "lazy" passes every test');
+    expect(r.out).toContain("FAIL demo: self-check 2 lessons, 1 problem");
+    expect(r.code).toBe(1);
+  }, 60_000);
+
+  it("rejects a starter that already passes and a solution that fails", async () => {
+    const root = await writeSample(
+      checkableCourse({
+        "demo/lessons/01-grow/starter/a.py": "42",
+        "demo/lessons/02-shrink/solution/a.py": "41",
+      }),
+    );
+    const r = await run("validate", path.join(root, "demo"), "--check");
+    expect(r.out).toContain("S001 lessons/01-grow");
+    expect(r.out).toContain("S002 lessons/02-shrink");
+    expect(r.code).toBe(1);
+  }, 60_000);
+
+  it("does not run any code when the structural rules fail", async () => {
+    const files = checkableCourse();
+    delete files["demo/lessons/01-grow/README.md"];
+    const root = await writeSample(files);
+    const r = await run("validate", path.join(root, "demo"), "--check");
+    expect(r.out).toContain("self-check skipped for demo: fix the structural errors first");
+    expect(r.out).not.toContain("self-check demo");
+    expect(r.code).toBe(1);
+  });
+
+  it("checks only the named lesson when given a lesson folder", async () => {
+    const root = await writeSample(checkableCourse());
+    const r = await run("validate", path.join(root, "demo", "lessons", "02-shrink"), "--check");
+    expect(r.out).toContain("lesson 02-shrink");
+    expect(r.out).not.toContain("lesson 01-grow");
+    expect(r.code).toBe(0);
+  }, 60_000);
+
+  it("says plainly that it runs the course's code, and that skipped lessons were skipped", async () => {
+    const files = checkableCourse();
+    files["demo/lessons/02-shrink/lesson.toml"] = (
+      files["demo/lessons/02-shrink/lesson.toml"] ?? ""
+    ).replace("[run]", '[run]\ntarget = "linux"');
+    const root = await writeSample(files);
+    const r = await run("validate", path.join(root, "demo"), "--check");
+    expect(r.out).toContain("running the lessons' tests");
+    expect(r.out).toContain("(skipped: needs the linux target");
+    expect(r.out).toContain("1 skipped");
+    expect(r.code).toBe(0);
+  }, 60_000);
+
+  const hasPytest = spawnSync("python", ["-m", "pytest", "--version"]).status === 0;
+  it.skipIf(!hasPytest)(
+    "passes the real hello-lists example course (needs pytest)",
+    async () => {
+      const r = await run("validate", helloLists, "--check");
+      expect(r.out).toContain("OK hello-lists: self-check 1 lesson");
+      expect(r.code).toBe(0);
+    },
+    120_000,
+  );
+
+  it("is never green when nothing was checked (every lesson skipped)", async () => {
+    const files = checkableCourse();
+    for (const lesson of ["01-grow", "02-shrink"]) {
+      const key = `demo/lessons/${lesson}/lesson.toml`;
+      files[key] = (files[key] ?? "").replace("[run]", '[run]\ntarget = "linux"');
+    }
+    const root = await writeSample(files);
+    const r = await run("validate", path.join(root, "demo"), "--check");
+    expect(r.out).toContain("FAIL demo: nothing was checked (2 lessons skipped)");
+    expect(r.out).not.toContain("OK demo: self-check");
+    expect(r.code).toBe(1);
   });
 });

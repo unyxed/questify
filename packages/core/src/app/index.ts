@@ -29,3 +29,11 @@ export {
   type ValidationReport,
 } from "./validate-course";
 export { runTests, validateRunRequest, RUN_MAX_TIMEOUT_SECONDS } from "./run-tests";
+export {
+  selfCheckCourse,
+  selfCheckLesson,
+  type LessonCheck,
+  type SelfCheckDeps,
+  type SelfCheckReport,
+  type SelfCheckStep,
+} from "./self-check";

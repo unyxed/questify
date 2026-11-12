@@ -39,7 +39,7 @@ Hidden tests are never copied to the workspace; they exist only in the temp exec
 
 ## Isolation: be honest
 
-Lesson code runs with the owner's privileges. This is best-effort isolation: temp dir, scrubbed env, timeout, output caps, no shell (the one exception is the Linux target's login shell inside the distro, argument-safe form only, ADR 0013 point 6). It does not block network or file access outside the temp dir. Rules: only run courses you trust or created; `questify validate --check` should be run on any new course before first use; an optional Docker backend is a future idea (see `ideas.md`).
+Lesson code runs with the owner's privileges. This is best-effort isolation: temp dir, scrubbed env, timeout, output caps, no shell (the one exception is the Linux target's login shell inside the distro, argument-safe form only, ADR 0013 point 6). It does not block network or file access outside the temp dir. Rules: only run courses you trust or created; `questify validate --check` should be run on any new course before first use; an optional Docker backend is a future idea (see `ideas.md`). The test command comes from the lesson (`lesson.toml`), so checking a course runs its author's code: the in-app course maker must ask for consent before running a course it did not write, never auto-run one.
 
 ## Execution targets (ADR 0013)
 
@@ -67,7 +67,7 @@ Each run request carries a resolved `target`: `host` or `linux` (lesson `[run] t
 | `ts-vitest` | `npx vitest run --reporter=junit --outputFile={results}` | requires Node |
 | `cuda-ctest` | like `cpp-ctest`; course sets `requires.gpu = true` and `[run] target = "linux"` | tests skip with a clear message if no GPU |
 
-Verify exact flags against the current tool versions when implementing a preset and add a test that runs the preset against a tiny fixture.
+Verify exact flags against the current tool versions when implementing a preset and add a test that runs the preset against a tiny fixture. Today `core` resolves only `python-pytest` (`domain/presets.ts`); a lesson with another preset and no `run.command` gets S005 ("preset not available yet") from the self-check. The `python-pytest` preset also sets `PYTHONHASHSEED=0`.
 
 ## Determinism
 

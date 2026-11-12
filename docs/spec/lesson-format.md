@@ -114,6 +114,18 @@ On first open the app copies `starter/` to `~/questify/workspace/<course>/<lesso
 4. Two consecutive runs of the solution give identical results.
 5. All tested behavior is mentioned in README.md (checked by the auditor/agent, not mechanically).
 
+Findings (implemented in M2.3, `packages/core/src/app/self-check.ts`; each is an error and names the lesson, and for variants the folder):
+
+| Rule | Condition |
+|---|---|
+| S001 | the starter passes every visible test (requirement 1) |
+| S002 | the solution fails a visible or hidden test (requirement 2; hidden tests are reported as `hidden test N`) |
+| S003 | a `broken/<name>` variant passes every test (requirement 3) |
+| S004 | two solution runs differ in any per-test outcome (requirement 4) |
+| S005 | a run gave no usable answer: timeout, crash, tests that error instead of failing, an unreadable file, a preset that is not available yet (set `run.command`), hidden test files whose tests were never reported, or a `broken/<name>` that changes nothing compared with the starter |
+
+The starter runs with the visible tests only; the solution (starter with `solution/` on top) and each broken variant (starter with `broken/<name>/` on top) run with visible and hidden tests. Visible tests are placed under `tests/`, hidden ones under `tests_hidden/`, in the temp folder. A crash or timeout never counts as "a test failed", so a broken environment cannot make a bad lesson look good. Hidden tests are reported only as `hidden test N`, and crash output that mentions a hidden test or its file is dropped from the messages. If no lesson was checked (all skipped), the command prints "nothing was checked" and exits 1. Lessons without `[run]`, on the `linux` target (until M2.5), or that did not load are skipped, with the reason printed. The structural rules run first and `--check` runs no code when they fail.
+
 ## Validation rules (structural; each needs a failing-fixture test)
 
 | Rule | Condition |
@@ -161,7 +173,7 @@ Unknown keys are rejected. The validator requires at least one behavior (L013); 
 | C001-C004, C006-C008 | fully enforced. C005 ("each lesson validates") has no finding of its own: a course is valid when none of its lessons has an error. |
 | K001 (new) | `skills.toml` exists-and-valid. Unknown skill ids in a lesson are L012; the skill graph (cycles, unknown parents) comes with roadmap M9.1. |
 
-Notes: with no `skills.toml`, any skill a lesson names is an L012 error (the global registry that could also satisfy L012 arrives with roadmap M9.1). Under `pnpm questify`, pnpm reports every failure as exit code 1; call `pnpm --filter @questify/cli exec tsx src/index.ts validate PATH` to see the exact 0/1/2. `--check` exits 2 until the test runner exists (roadmap M2.3) so it can never report a green self-check that did not run. In a folder of courses only subfolders with a `course.toml` are validated.
+Notes: with no `skills.toml`, any skill a lesson names is an L012 error (the global registry that could also satisfy L012 arrives with roadmap M9.1). Under `pnpm questify`, pnpm reports every failure as exit code 1; call `pnpm --filter @questify/cli exec tsx src/index.ts validate PATH` to see the exact 0/1/2. `--check` (M2.3) runs the self-check after the structural rules and exits 1 when either finds a problem. In a folder of courses only subfolders with a `course.toml` are validated.
 
 Open spec question: L007 asks for `run` on code and project lessons only, and L014 says chapter lessons have no `[run]`, but a chapter lesson ends in a passing submit (see "Kind behavior"), which needs something to run. The validator follows the text literally (a chapter lesson may or may not have `[run]`). To decide before the first chapter lesson is built (roadmap M8).
 

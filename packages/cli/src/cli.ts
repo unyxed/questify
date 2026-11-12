@@ -2,6 +2,7 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { app } from "@questify/core";
 import { createNodeCourseRepo } from "./node-course-repo";
+import { createNodeTestRunner } from "./node-test-runner";
 
 export interface CliIo {
   out(line: string): void;
@@ -12,7 +13,9 @@ const USAGE = [
   "usage: questify validate PATH [--check]",
   "",
   "  PATH   a course folder, a lesson folder, or a folder that contains courses",
-  "  --check  also run the self-check (needs the test runner; not available yet: exits 2)",
+  "  --check  also run the self-check: the starter fails, the solution passes, every broken",
+  "           variant is rejected, results are stable (runs the course's own test code here,",
+  "           with your privileges: only check courses you trust or created)",
   "  -h, --help  show this help",
   "",
   "exit codes: 0 ok, 1 problems found, 2 usage or file error",
@@ -132,14 +135,6 @@ export async function runCli(
     return 2;
   }
 
-  if (check) {
-    // A green result for a check that did not run would be a lie, so --check stops here.
-    io.err(
-      "--check (self-check: starter fails, solution passes) needs the test runner, which arrives in roadmap M2.3. Run without --check for the structural rules.",
-    );
-    return 2;
-  }
-
   const target = await resolveTarget(paths[0], cwd);
   if (target === null) {
     io.err(`not a folder: ${paths[0]}`);
@@ -150,11 +145,62 @@ export async function runCli(
     return 2;
   }
 
-  const library = new app.CourseLibrary({ repo: createNodeCourseRepo([target.root]) });
+  const repo = createNodeCourseRepo([target.root]);
+  const library = new app.CourseLibrary({ repo });
+  const runner = createNodeTestRunner();
   let ok = true;
   for (const folder of target.courses) {
     const report = await app.validateCourse(library, folder);
-    ok = printReport(report, target.lessonFolder, io) && ok;
+    const structural = printReport(report, target.lessonFolder, io);
+    ok = structural && ok;
+    if (!check) continue;
+    if (report.errors > 0) {
+      io.out(`  self-check skipped for ${folder}: fix the structural errors first`);
+      continue;
+    }
+    const loaded = await library.loadCourse(folder);
+    const scoped = {
+      ...loaded,
+      lessons: loaded.lessons.filter(
+        (l) => target.lessonFolder === null || l.folder === target.lessonFolder,
+      ),
+    };
+    ok = (await printSelfCheck(scoped, { repo, runner }, io)) && ok;
   }
   return ok ? 0 : 1;
+}
+
+/** Runs and prints the self-check of a course. Returns true when every lesson passed. */
+async function printSelfCheck(
+  course: Parameters<typeof app.selfCheckCourse>[1],
+  deps: app.SelfCheckDeps,
+  io: CliIo,
+): Promise<boolean> {
+  io.out(
+    `self-check ${course.folder}: running the lessons' tests (commands from each lesson.toml) on this machine`,
+  );
+  const result = await app.selfCheckCourse(deps, course, (lesson) => {
+    io.out(
+      `  lesson ${lesson.folder}${lesson.skipped === null ? "" : ` (skipped: ${lesson.skipped})`}`,
+    );
+    for (const step of lesson.steps) {
+      io.out(`    ${step.ok ? "ok  " : "FAIL"} ${step.label}: ${step.detail}`);
+    }
+    for (const f of lesson.findings) {
+      io.out(`    ${f.rule} ${f.file}${f.field === null ? "" : ` (${f.field})`}: ${f.message}`);
+    }
+  });
+  const checked = result.lessons.filter((l) => l.skipped === null).length;
+  const skipped = result.lessons.length - checked;
+  if (checked === 0) {
+    // Nothing ran, so nothing was proven: never a green result.
+    io.out(`FAIL ${course.folder}: nothing was checked (${plural(skipped, "lesson")} skipped)`);
+    return false;
+  }
+  io.out(
+    `${result.errors > 0 ? "FAIL" : "OK"} ${course.folder}: self-check ${plural(checked, "lesson")}` +
+      (skipped > 0 ? `, ${String(skipped)} skipped` : "") +
+      (result.errors > 0 ? `, ${plural(result.errors, "problem")}` : ""),
+  );
+  return result.errors === 0;
 }

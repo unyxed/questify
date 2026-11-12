@@ -22,7 +22,7 @@ One behavior per test. Descriptive names. Arrange/act/assert, no logic in tests.
 | Gate | Check | Who runs it | Pass condition |
 |---|---|---|---|
 | G1 structural | `questify validate`: schema, files present, traceability complete, no empty/trivial tests (AST lint) | tool | zero errors |
-| G2 executable | starter fails visible tests; solution passes all; each broken variant fails at least one; results stable over 3 runs | tool | all hold |
+| G2 executable | starter fails visible tests; solution passes all; each broken variant fails at least one; results stable over 3 runs (M2.3 implements the two identical solution runs of `lesson-format.md`; the third run is deferred) | tool | all hold |
 | G3 mutation | mutate the solution (operator flips, off-by-one, return constants, drop statements); tests must kill the mutants | tool (mutmut, cargo-mutants, Stryker, or a small built-in mutator per language preset) | mutation score >= 0.8 on solution code (preset may lower with justification) |
 | G4 blind solve | fresh agent with README + starter + visible tests only solves it | prompt `blind-solver.md` | solved in <= 5 attempts, no blocking unclear requirement |
 | G5 red team | fresh agent tries to cheat visible tests and to find correct solutions wrongly rejected | prompt `red-team.md` | verdict `pass` (else add suggested hidden tests and rerun) |

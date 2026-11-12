@@ -69,6 +69,8 @@ Never write to the course library when learning. The workspace is the learner's 
 
 **Test runner (M2.2).** `core` runs tests through the `TestRunner` port (`RunRequest` in, `RawRun` out) and `app/runTests` parses JUnit XML (`formats/junit.ts`, `fast-xml-parser` plus `fast-xml-validator`) into a `TestReport` (`domain/test-report.ts`). Adapters only copy files, spawn and report: the Rust host (`src-tauri/src/runner/`, command `runner_run`; Windows job object, `CREATE_NO_WINDOW`) and the Node CLI (`packages/cli/src/node-test-runner.ts`) pass one contract suite. Details and decisions: `spec/test-runner.md`. The desktop adapter (`adapters/tauri-test-runner.ts`) is wired into `bootstrap.ts` by M2.4.
 
+**Self-check (M2.3).** `core/app/self-check.ts` (`selfCheckLesson`, `selfCheckCourse`) checks a lesson through the `CourseRepo` and `TestRunner` ports only: starter fails, solution passes, every broken variant is rejected, results are stable (rules S001 to S005, `spec/lesson-format.md`). `questify validate --check` (CLI, Node adapters) runs it after the structural rules. The in-app course maker and the later quality gates reuse the same service.
+
 ## Key data flows
 
 **Run / submit.** UI intent -> `LessonSession` -> ensures workspace -> builds run request (workspace files + visible tests, plus hidden on submit) -> `TestRunner` port (host copies to a temp dir, runs the lesson command with timeout and caps, returns JUnit XML) -> `core` parses into `TestReport` -> events appended (`TestRunFinished`, `LessonCompleted`) -> projections update (XP, level, streak, heatmap, skills) -> UI re-renders and plays reward effects.

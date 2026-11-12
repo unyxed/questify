@@ -42,3 +42,4 @@ export {
   type TestResult,
   type TestVisibility,
 } from "./test-report";
+export { presetEnv, resolveRunCommand, type RunSettings } from "./presets";
