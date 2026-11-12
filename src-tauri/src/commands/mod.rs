@@ -1,1 +1,3 @@
-//! Thin typed commands: store, fs, runner, ai, media, opener. None registered yet (M0.1).
+//! Thin typed commands: store, fs, runner, ai, media, opener. Registered in `lib.rs`.
+
+pub mod userspace;

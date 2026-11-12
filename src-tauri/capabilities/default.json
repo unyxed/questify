@@ -1,7 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Least privilege: no plugin or custom commands enabled yet.",
+  "description": "Least privilege: event listening and the window controls the custom title bar needs (ADR 0014). App commands are our own typed commands only.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close"
+  ]
 }
