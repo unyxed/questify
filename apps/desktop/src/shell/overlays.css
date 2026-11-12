@@ -1,0 +1,121 @@
+/* ---- Toasts ---- */
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 52px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+}
+.toast {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 10px 10px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-left: 3px solid var(--color-warn);
+  border-radius: var(--radius-md);
+  user-select: text;
+}
+.toast[data-severity="error"] {
+  border-left-color: var(--color-danger);
+}
+.toast[data-severity="error"] > svg {
+  color: var(--color-danger);
+}
+.toast > svg {
+  margin-top: 1px;
+  color: var(--color-warn);
+}
+.toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.toast-text strong {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.toast-text span {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.toast button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-muted);
+}
+.toast button:hover {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* ---- Command bar (cmdk) ---- */
+.cmdk-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--color-bg) 62%, transparent);
+  backdrop-filter: blur(3px);
+}
+.cmdk-content {
+  position: fixed;
+  z-index: 51;
+  top: 16%;
+  left: 50%;
+  width: min(560px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+.cmdk-content [cmdk-input] {
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+}
+.cmdk-content [cmdk-list] {
+  max-height: min(360px, 50vh);
+  overflow: auto;
+  padding: 6px;
+}
+.cmdk-content [cmdk-group-heading] {
+  padding: 8px 10px 4px;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cmdk-content [cmdk-item] {
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+.cmdk-content [cmdk-item][data-selected="true"] {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--color-text);
+}
+.cmdk-content [cmdk-empty] {
+  padding: 18px;
+  color: var(--color-muted);
+  text-align: center;
+}

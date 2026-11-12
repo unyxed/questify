@@ -23,19 +23,21 @@ packages/core/src/
   domain/      models, progression, XP rubric, skills + tiers, roadmap graph/layout/critical path, hint pricing, validators, errors
   formats/     zod schemas + TOML/JUnit parsing for lesson, course, roadmap, skills, chapters, results, events
   ports/       interfaces: UserSpace, EventStore, CourseRepo, Workspace, TestRunner, AIProvider, MediaProbe, Clock, Rng, Opener
-  app/         services: LessonSession, Progress, Hints, Roadmaps, SkillTree, VideoSession, CourseMaker, Review
+  app/         services: ShellConfig (themes, layouts, settings: validate, stage, swap, last good), LessonSession, Progress, Hints, Roadmaps, SkillTree, VideoSession, CourseMaker, Review
+  testing/     in-memory fakes of ports for tests and stories (never wired into the running app)
 apps/desktop/src/
-  shell/       PaneGrid, rail, dock, command bar, routing
+  shell/       title bar, PaneGrid, rail, dock, command bar (cmdk), toasts, view registry, window-controls interface, routing (later)
   screens/     home, quest, video, results, map, tree, library, stats, settings, maker
   views/       components: XPRing, Heatmap, TestList, CodeEditor, ChapterTimeline, VideoPlayer, Toast, badges
   canvas/      PixiJS scenes: MapCanvas, TreeCanvas, PetCanvas, effects
   motion/      tokens, springs, timeline helper, scheduler
-  theme/       tokens (color, type, spacing), reduced-motion
-  userspace/   loaders for themes, layouts, keys, skins; mod host, sandbox RPC, API v1
+  theme/       base styles (no color literals), theme to CSS-variable binding, light/dark/system and reduced-motion
+  userspace/   shipped default files (settings, themes, layouts) and their tests now; keys, skins, mod host, sandbox RPC, API v1 later. The reload pipeline itself is core `app/ShellConfig` over the `UserSpace` port.
   adapters/    TypeScript side of the host ports: thin wrappers over Tauri `invoke` that implement `core` ports; the only code (with bootstrap.ts) allowed to import `@tauri-apps/*`
   bootstrap.ts wiring
 src-tauri/src/
-  commands/    thin typed commands: store, fs, runner (host and Linux target), ai, media, opener (incl. `zed --wsl`), window (minimize, maximize, close, drag only; ADR 0014)
+  commands/    thin typed commands: userspace (config folder), store, fs, runner (host and Linux target), ai, media, opener (incl. `zed --wsl`), window (minimize, maximize, close, drag only; ADR 0014)
+  userspace/   config-folder adapter: confined file names, first-run defaults, atomic writes, folder watcher
   store/       SQLite event log
   runner/      spawn + scrub + timeout + caps
   media/       ffprobe/ffmpeg import pipeline

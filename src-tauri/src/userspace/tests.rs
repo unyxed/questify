@@ -44,6 +44,40 @@ fn rejects_names_that_could_escape_the_folder() {
 }
 
 #[test]
+fn rejects_windows_reserved_device_names_in_any_case() {
+    let base = Path::new("base");
+    for bad in [
+        "con", "CON", "Nul", "aux", "prn", "com1", "COM9", "lpt1", "Lpt9",
+    ] {
+        assert!(
+            file_path(base, Kind::Theme, bad).is_err(),
+            "should reject {bad:?}"
+        );
+    }
+    // Names that merely start with a reserved word are fine.
+    assert!(file_path(base, Kind::Theme, "console").is_ok());
+    assert!(file_path(base, Kind::Theme, "com10").is_ok());
+}
+
+#[test]
+fn ensure_defaults_leaves_no_temp_files() {
+    let dir = tempfile::tempdir().unwrap();
+    ensure_defaults(dir.path(), &defaults()).unwrap();
+    let mut leftovers = Vec::new();
+    for sub in ["themes", "layouts", ""] {
+        for entry in fs::read_dir(dir.path().join(sub)).unwrap().flatten() {
+            if entry.file_name().to_string_lossy().ends_with(".tmp") {
+                leftovers.push(entry.path());
+            }
+        }
+    }
+    assert!(
+        leftovers.is_empty(),
+        "temp files left behind: {leftovers:?}"
+    );
+}
+
+#[test]
 fn maps_kinds_to_the_documented_layout() {
     let base = Path::new("base");
     assert_eq!(

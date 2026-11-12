@@ -17,7 +17,7 @@ Status: spec. Decision record: ADR 0012. Goal: any coding agent can reshape the 
 
 ```
 AGENTS.md          generated on every launch from the live schemas; never stale
-settings.json      UI settings (accent, reduce motion, sound, active layout/theme/skin)
+settings.json      UI settings (today: theme mode, theme per scheme, layout, reduce motion; later: accent, sound, skin)
 keys.json          key bindings
 themes/*.json      token sets
 layouts/*.json     pane trees
@@ -27,6 +27,22 @@ history/           automatic snapshots (last 20) for undo
 ```
 
 All JSON files carry `$schema` (generated from the zod schemas) so editors and agents validate while writing.
+
+## File formats, version 1 (implemented in M0.4)
+
+The zod schemas in `packages/core/src/formats/{settings,theme,layout}.ts` are the source of truth; this is the human summary. Unknown keys are rejected (typos are errors, not silent). `format_version` must be `1`; a newer version is refused with a clear message. A `$schema` key is allowed. Theme and layout names are file names (`[A-Za-z0-9][A-Za-z0-9_-]{0,63}`), never paths, and Windows device names (`con`, `nul`, `com1`, ...) are refused.
+
+**`settings.json`** (every field optional; `{}` is valid): `theme` = `"system"` (default, follows the OS live) | `"light"` | `"dark"`; `themes` = `{ "light": "<theme file>", "dark": "<theme file>" }` (defaults `default-light`, `default-dark`); `layout` = layout file name (default `study`); `reduceMotion` = `"system"` (default) | `"on"` | `"off"`. Accent choice, sound and skin come with later milestones.
+
+**`themes/<name>.json`**: `name`, `scheme` (`"light"` | `"dark"`), `colors` (all required, `#rgb` or `#rrggbb`): `bg`, `surface`, `line`, `text`, `muted`, `accent`, `focus`, `success`, `warn`, `danger`; `font` (`ui`, `mono` CSS font-family lists); `radius` (`sm`, `md`, pixels 0 to 32). Each color becomes a CSS variable `--color-<token>`, plus `--font-ui`, `--font-mono`, `--radius-sm`, `--radius-md`.
+
+**`layouts/<name>.json`**: `name`, `rail` (screen ids, in order), `dock` (widget ids, in order), `root` (a pane tree up to 6 levels deep): `{ "type": "view", "id": ... }`, `{ "type": "tabs", "views": [...], "active"?: ... }`, or `{ "type": "split", "direction": "row" | "column", "children": [2 or more nodes], "sizes"?: [one percentage per child, adding up to 100] }`. Ids must be ones the app knows (views, rail items, dock widgets are listed in `apps/desktop/src/shell/registry.ts`); an unknown or duplicated id is an error. Dividers are draggable and keyboard-operable; double-click resets a divider. Pane sizes are not saved across restarts yet (roadmap M13.2).
+
+**Contrast clamp.** Text and UI colors are checked against `bg` and `surface` (text and muted at least 4.5:1; accent, focus, success, warn, danger at least 3:1). A failing color is shown adjusted (moved toward white or black just far enough) and a warning names the token; the owner's file is never rewritten. Backgrounds are never changed.
+
+**Last good wins.** Each reload reads settings, the chosen theme and the chosen layout. A missing file, invalid JSON, a schema error, or an unknown id keeps the previous good version of that part, reports a plain-language issue (shown as a toast, naming the file), and clears itself when the file is fixed. If the owner's file is broken at startup, the shipped default is used. `settings.json` can be changed from the app (command bar); the app merges into what the owner wrote and refuses to touch a settings file that is not valid JSON.
+
+**Defaults.** The shipped files (`settings.json`, `default-dark`, `default-light`, layouts `study` and `focus`) live in `apps/desktop/src/userspace/defaults/` and are copied to the config folder on first run; existing files are never overwritten.
 
 ## The five layers
 

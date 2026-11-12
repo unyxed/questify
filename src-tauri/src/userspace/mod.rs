@@ -3,7 +3,7 @@
 //! `UserSpace` port: it owns paths, atomic writes and file watching. No business rules here.
 
 use std::fs;
-use std::io::{ErrorKind, Write};
+use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
@@ -30,12 +30,30 @@ pub struct DefaultFile {
     pub content: String,
 }
 
-/// A theme or layout name is a file name, never a path: `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`.
+/// Windows treats these names as devices (`themes/con.json` is the console), whatever the case.
+const RESERVED_NAMES: [&str; 22] = [
+    "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
+    "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+];
+
+/// A theme or layout name is a file name, never a path: `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`,
+/// and not a Windows device name.
 fn valid_name(name: &str) -> bool {
     let mut chars = name.chars();
     matches!(chars.next(), Some(c) if c.is_ascii_alphanumeric())
         && name.len() <= 64
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        && !RESERVED_NAMES.contains(&name.to_ascii_uppercase().as_str())
+}
+
+/// Writes a file by writing a temp file next to it and renaming, so nobody sees a half-written file.
+fn write_atomic(path: &Path, content: &str) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    fs::write(&tmp, content).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, path).map_err(|e| e.to_string())
 }
 
 /// Where a user-space file lives under `base`. Rejects names that could escape the folder.
@@ -83,19 +101,8 @@ pub fn change_from_path(base: &Path, path: &Path) -> Option<Change> {
 pub fn ensure_defaults(base: &Path, files: &[DefaultFile]) -> Result<(), String> {
     for f in files {
         let path = file_path(base, f.kind, &f.name)?;
-        if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        }
-        match fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
-            Ok(mut file) => file
-                .write_all(f.content.as_bytes())
-                .map_err(|e| e.to_string())?,
-            Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
-            Err(e) => return Err(e.to_string()),
+        if !path.exists() {
+            write_atomic(&path, &f.content)?;
         }
     }
     Ok(())
@@ -113,13 +120,7 @@ pub fn read(base: &Path, kind: Kind, name: &str) -> Result<Option<String>, Strin
 /// Replaces a file atomically (write a temp file, then rename), so a watcher or editor never
 /// sees a half-written file.
 pub fn write(base: &Path, kind: Kind, name: &str, content: &str) -> Result<(), String> {
-    let path = file_path(base, kind, name)?;
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, content).map_err(|e| e.to_string())?;
-    fs::rename(&tmp, &path).map_err(|e| e.to_string())
+    write_atomic(&file_path(base, kind, name)?, content)
 }
 
 /// Watches the whole folder and reports every change to a user-space file.

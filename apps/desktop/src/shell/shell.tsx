@@ -6,7 +6,9 @@ import { IssueToasts } from "./issue-toasts";
 import { PaneGrid } from "./pane-grid";
 import { Rail } from "./rail";
 import { TitleBar } from "./title-bar";
-import "./shell.css";
+import "./overlays.css";
+import "./panes.css";
+import "./shell-chrome.css";
 
 /** The workstation: title bar, rail, stage (pane tree from the layout file), dock, command bar. */
 export function Shell() {
