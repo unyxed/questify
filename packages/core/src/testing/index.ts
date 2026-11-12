@@ -3,3 +3,4 @@ export { createInMemoryConfigStore, type InMemoryConfigStore } from "./in-memory
 export { createInMemoryCourseRepo } from "./in-memory-course-repo";
 export { createInMemoryUserSpace, type InMemoryUserSpace } from "./in-memory-user-space";
 export { createRecordingLogger, type LogEntry, type RecordingLogger } from "./recording-logger";
+export { SAMPLE_COURSE, lessonToml, sampleCourseFiles, type Files } from "./sample-course";

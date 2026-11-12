@@ -21,3 +21,10 @@ export {
   type LoadedCourse,
   type LoadedLesson,
 } from "./course-library";
+export {
+  validateCourse,
+  validateLoadedCourse,
+  type Finding,
+  type Severity,
+  type ValidationReport,
+} from "./validate-course";

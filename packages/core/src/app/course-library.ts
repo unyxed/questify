@@ -10,6 +10,7 @@ import { parseCourseFile, type Course } from "../formats/course";
 import { parseLessonFile, type Lesson } from "../formats/lesson";
 import type { ParseResult } from "../formats/parse";
 import { parseSkillsFile, type SkillsFile } from "../formats/skills";
+import { parseTraceabilityFile, type Traceability } from "../formats/traceability";
 import type { CourseRepo } from "../ports/course-repo";
 
 export interface LessonFiles {
@@ -29,6 +30,8 @@ export interface LoadedLesson {
   readonly readme: string | null;
   readonly files: LessonFiles;
   readonly hasTraceability: boolean;
+  /** The parsed traceability.toml; null when absent or invalid (see `problems`). */
+  readonly traceability: Traceability | null;
   readonly problems: readonly Problem[];
 }
 
@@ -179,6 +182,7 @@ export class CourseLibrary {
         readme: null,
         files: EMPTY_FILES,
         hasTraceability: false,
+        traceability: null,
         problems: [{ file: base, field: null, message: `"${folder}" is not a valid folder name` }],
       };
     }
@@ -204,6 +208,12 @@ export class CourseLibrary {
       ),
     ]);
 
+    let traceability: Traceability | null = null;
+    if (trace !== null) {
+      const parsedTrace = parseTraceabilityFile(trace);
+      if (parsedTrace.ok) traceability = parsedTrace.value;
+      else problems.push(...problemsOf(`${base}/traceability.toml`, parsedTrace));
+    }
     let lesson: Lesson | null = null;
     if (text === null) {
       if (!lessonUnreadable) {
@@ -220,6 +230,7 @@ export class CourseLibrary {
       readme,
       files: { starter, solution, tests, testsHidden, broken },
       hasTraceability: trace !== null,
+      traceability,
       problems,
     };
   }

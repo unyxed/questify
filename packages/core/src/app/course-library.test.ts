@@ -60,7 +60,7 @@ const good: Record<string, string> = {
   "demo/lessons/01-grow/tests/test_a.py": "def test(): pass\n",
   "demo/lessons/01-grow/tests_hidden/test_h.py": "def test(): pass\n",
   "demo/lessons/01-grow/broken/lazy/a.py": "x = 0\n",
-  "demo/lessons/01-grow/traceability.toml": "# map\n",
+  "demo/lessons/01-grow/traceability.toml": "format_version = 1\n",
   "demo/lessons/02-shrink/lesson.toml": lesson("shrink"),
 };
 

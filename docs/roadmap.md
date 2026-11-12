@@ -16,7 +16,7 @@ Legend: `[ ]` todo, `[x]` done.
 
 - [x] **M1.1 Schemas.** zod models for Lesson, Course, Source, Step, Hint, Skill, Chapter with `format_version`, including the optional execution `target` (`host` | `linux`) on course and lesson (ADR 0013). *Done when:* the example course loads in a test.
 - [x] **M1.2 Loader.** `CourseRepo` port, host file adapter, and a Node adapter for the CLI. *Done when:* a malformed lesson raises a typed error with file path and field.
-- [ ] **M1.3 Validator + CLI.** Structural rules L001-L013; `pnpm questify validate PATH`. *Done when:* the example course prints OK and each rule has a failing-fixture test.
+- [x] **M1.3 Validator + CLI.** Structural rules L001-L014, C001-C008 and K001; `pnpm questify validate PATH`. Deferred by design: the XP band of L004 (M3.3), matching test names and README behaviors for L013 (M10.3), the skill graph (M9.1); see `spec/lesson-format.md` "Validator status". *Done when:* the example course prints OK and each rule has a failing-fixture test.
 - [ ] **M1.4 Library screen.** Courses and lessons list with status. *Done when:* the example course appears and Enter opens a placeholder quest.
 
 ## M2 - Run real tests ([test-runner](spec/test-runner.md))

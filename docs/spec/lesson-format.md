@@ -133,9 +133,41 @@ On first open the app copies `starter/` to `~/questify/workspace/<course>/<lesso
 | L013 | `traceability.toml` covers every test and every README behavior (code/chapter/project) |
 | L014 | `run.target`, if present, is `host` or `linux`, and only on kinds that have `[run]` (`code`, `project`); `quiz` and `chapter` lessons without `[run]` must not set it |
 
+## traceability.toml (format_version 1)
+
+Written next to `lesson.toml` for code, chapter and project lessons (rules in `test-quality.md`). Shape, checked by `packages/core/src/formats/traceability.ts`:
+
+```toml
+format_version = 1
+
+[[behaviors]]
+id = "B1"                                   # unique in the file
+text = "Returns a new list with x appended."  # a behavior the README states
+source = "python-docs: 5.1 More on Lists"   # pointer into a course source
+tests = ["test_returns_list", "test_other_values"]   # at least one test name
+```
+
+Unknown keys are rejected. The validator requires at least one behavior (L013); that every test and every README behavior is covered comes with roadmap M10.3.
+
+## Validator status (roadmap M1.3)
+
+`pnpm questify validate PATH` (PATH: a course folder, a lesson folder, or a folder of courses) runs these rules through `validateCourse` (`packages/core/src/app/validate-course.ts`). Exit codes: 0 ok, 1 problems found, 2 usage or file error. Each rule has a failing-fixture test (`validate-course.test.ts`).
+
+| Rule | Status |
+|---|---|
+| L001-L003, L005-L012, L014 | fully enforced. L003 means: `README.md` for every kind; `starter/`, `solution/`, `tests/` (not empty) and `traceability.toml` for code, chapter and project lessons. |
+| L004 | difficulty, positive XP and the rationale are enforced; the **XP band** (difficulty x minutes) comes with roadmap M3.3. |
+| L013 | the file must parse (`behaviors` with `id`, `text`, `source`, at least one `tests` entry, unique ids) and list at least one behavior; **matching the names against the real tests and the README** comes with roadmap M10.3 (it needs per-language test parsing). |
+| C001-C004, C006-C008 | fully enforced. C005 ("each lesson validates") has no finding of its own: a course is valid when none of its lessons has an error. |
+| K001 (new) | `skills.toml` exists-and-valid. Unknown skill ids in a lesson are L012; the skill graph (cycles, unknown parents) comes with roadmap M9.1. |
+
+Notes: with no `skills.toml`, any skill a lesson names is an L012 error (the global registry that could also satisfy L012 arrives with roadmap M9.1). Under `pnpm questify`, pnpm reports every failure as exit code 1; call `pnpm --filter @questify/cli exec tsx src/index.ts validate PATH` to see the exact 0/1/2. `--check` exits 2 until the test runner exists (roadmap M2.3) so it can never report a green self-check that did not run. In a folder of courses only subfolders with a `course.toml` are validated.
+
+Open spec question: L007 asks for `run` on code and project lessons only, and L014 says chapter lessons have no `[run]`, but a chapter lesson ends in a passing submit (see "Kind behavior"), which needs something to run. The validator follows the text literally (a chapter lesson may or may not have `[run]`). To decide before the first chapter lesson is built (roadmap M8).
+
 ## Schema versus validator
 
-The zod schemas (`packages/core/src/formats/{lesson,course,skills,chapters}.ts`, M1.1) enforce the shape of **one file**: required fields, types, enums, ranges, id formats, and rules that look only inside that file (hint tier 1 to 3, `start < end` in one step, skill share above 0 and at most 1). Unknown keys are rejected. The validator (M1.3) enforces everything that looks **across files or at the disk**: XP bands, unique ids, `ref` and skill ids that exist, files that exist, hint text rules, per-skill share sums, and the L and C rule IDs above. Defaults the schema fills in: `sources`, `hints`, `skills` and `steps` default to empty, and `run.timeout_seconds` to 20.
+The zod schemas (`packages/core/src/formats/{lesson,course,skills,chapters}.ts`, M1.1) enforce the shape of **one file**: required fields, types, enums, ranges, id formats, and rules that look only inside that file (hint tier 1 to 3, `start < end` in one step, skill share above 0 and at most 1). Unknown keys are rejected. The validator (M1.3, see "Validator status" above for what is deferred) enforces everything that looks **across files or at the disk**: unique ids, `ref` and skill ids that exist, files that exist, hint text rules, per-skill share sums, and the L and C rule IDs above. The XP band is deferred to roadmap M3.3. Defaults the schema fills in: `sources`, `hints`, `skills` and `steps` default to empty, and `run.timeout_seconds` to 20.
 
 Some L and C rules are already caught by the schema because they are about one file's shape (L002 and C007 id and version format, L004 difficulty and positive XP, L005 provenance values, L009 tier range, C003 required source fields, C006 `check` as an argument list). The validator reports those under their rule IDs by wrapping the schema errors, so M1.3's failing-fixture tests exercise them through the same parsers.
 
