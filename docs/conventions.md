@@ -6,6 +6,9 @@
 - TypeScript strict everywhere. Lint/format: ESLint + Prettier (or Biome if chosen in an ADR). Rust: `cargo fmt`, `cargo clippy -D warnings`.
 - Tests: vitest (+ fast-check for properties) for `core` and views; Playwright against the built Tauri/web layer for key flows; `cargo test` for the host. Architecture: dependency-cruiser contracts encoding the layer rules (ADR 0011).
 - Pin Tauri, React, and PixiJS to compatible ranges; update deliberately.
+- Documented exceptions to the app-code rules: the CLI (`packages/cli`) writes to stdout because that is its interface, so `no-console` is off there; dev scripts under `scripts/` may use `console`/`process.stdout`, and `scripts/check-env.mjs` runs the fixed literal `pnpm --version` through a shell on Windows only (pnpm is a `.cmd` shim there). None of this is app runtime code.
+- TypeScript is pinned to 6.0.x (`~6.0.3`): TypeScript 7 has no stable JavaScript compiler API yet, and typescript-eslint (supports `<6.1.0`) and dependency-cruiser need it. Revisit when both support 7.
+- Self-contained: the project must build and run for someone else (a friend) without global tools beyond the stated prerequisites (Node, pnpm, Rust, the OS build tools). All dev tools (eslint, prettier, dependency-cruiser, vitest, tsx, the Tauri CLI) are project-local dev dependencies run through `pnpm`; versions are pinned (`.node-version`, `engines`, `packageManager`, `rust-toolchain.toml`) and `pnpm check:env` checks them. Anyone who only runs the app needs nothing installed (ADR 0010); runtime helpers such as ffmpeg should eventually ship with the app (see `ideas.md`).
 
 ## Code
 

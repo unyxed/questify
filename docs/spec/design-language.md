@@ -49,6 +49,10 @@ Everything in the shell (tokens, pane layout, rail, dock, keys, pet skin) is dat
 - Grid: 4 px base, 8 px rhythm. Radii small (4-8 px). 1 px hairlines; depth from layer color, not shadows.
 - Icons: one consistent line set. Pixel art is reserved for the pet and small reward glyphs.
 
+## One place
+
+Everything happens in the one window. Where a lesson runs (Windows or a Linux distro, ADR 0013) is a small badge on the lesson, never a mode the owner switches into. `Continue` on Home resumes the last lesson wherever it runs: the app starts what it needs, shows status inline, and lands on the same quest screen. No terminals, no console windows flashing, no separate app windows per environment; the only second window is the optional "Open in Zed". Failures say what to do next (Settings > Health), in plain words.
+
 ## Gamification principles
 
 - Rewards are **informational first**: XP breakdown shows why; levels and tiers show what unlocks.

@@ -61,6 +61,12 @@ Agents: never build from this file unless the idea has been moved to `Planned` a
 - Touches: lesson-format
 - Size: M
 
+### Ship ffmpeg/ffprobe with the app
+- Why: self-contained feel; a friend installs the app and video import just works, no PATH setup
+- Touches: video-playback spec, M8.1 (import pipeline), M14.2 (installers), Tauri sidecar config
+- Size: M
+- Notes: bundle an LGPL build as a Tauri sidecar (check codec licensing, H.264 encoder choice) and keep "use system ffmpeg" as an override. Needs an ADR before M8.
+
 ## Planned
 
 ### Built-in quest editor: Vim mode and animated cursor

@@ -14,6 +14,8 @@ Hexagonal ("ports and adapters") layout with a strict dependency rule, enforced 
 
 Rules: `desktop -> core`; `core` imports nothing from `desktop` or Tauri; adapters implement `core` ports. Composition happens in one place: `apps/desktop/src/bootstrap.ts` wires Tauri-backed adapters into services. Tests wire in-memory fakes instead.
 
+Inside `core` the order is one-way: `domain` imports nothing from the other layers; `ports` and `formats` may import `domain`; `app` may import `domain`, `ports` and `formats`. `apps/desktop` and `packages/cli` import `@questify/core` only through its public entry point (never its internal files), and screens, views and canvases never import `adapters/`. All of this is enforced by `.dependency-cruiser.cjs` and proven by the fixtures in `contracts/` (`pnpm deps`, `pnpm test:contracts`); `packages/core` is also lint-checked for DOM, I/O, clock and randomness use.
+
 ## Repository layout
 
 ```
@@ -30,6 +32,7 @@ apps/desktop/src/
   motion/      tokens, springs, timeline helper, scheduler
   theme/       tokens (color, type, spacing), reduced-motion
   userspace/   loaders for themes, layouts, keys, skins; mod host, sandbox RPC, API v1
+  adapters/    TypeScript side of the host ports: thin wrappers over Tauri `invoke` that implement `core` ports; the only code (with bootstrap.ts) allowed to import `@tauri-apps/*`
   bootstrap.ts wiring
 src-tauri/src/
   commands/    thin typed commands: store, fs, runner (host and Linux target), ai, media, opener (incl. `zed --wsl`), window (minimize, maximize, close, drag only; ADR 0014)
