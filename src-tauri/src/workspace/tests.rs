@@ -176,3 +176,133 @@ fn concurrent_first_opens_both_succeed_and_leave_one_workspace() {
         .collect();
     assert_eq!(names, ["01"]);
 }
+
+// --- reading, writing and watching (M2.4) -------------------------------------------------
+
+fn opened() -> (Fixture, PathBuf) {
+    let f = fixture();
+    ensure(&f.roots, &f.space, "alpha", "01", "host").unwrap();
+    let dir = files::dir(&f.space, "alpha", "01", "host").unwrap();
+    (f, dir)
+}
+
+#[test]
+fn reads_a_workspace_file_and_returns_none_for_a_missing_one_or_a_folder() {
+    let (_f, dir) = opened();
+    assert_eq!(
+        files::read_file(&dir, "x.py").unwrap().as_deref(),
+        Some("x")
+    );
+    assert_eq!(
+        files::read_file(&dir, "sub/y.py").unwrap().as_deref(),
+        Some("y")
+    );
+    assert_eq!(files::read_file(&dir, "nope.py").unwrap(), None);
+    assert_eq!(files::read_file(&dir, "sub").unwrap(), None);
+}
+
+#[test]
+fn writes_replace_a_file_and_create_new_ones_without_leaving_temp_files() {
+    let (_f, dir) = opened();
+    files::write_file(&dir, "x.py", "changed").unwrap();
+    files::write_file(&dir, "new/deep.py", "fresh").unwrap();
+    assert_eq!(
+        files::read_file(&dir, "x.py").unwrap().as_deref(),
+        Some("changed")
+    );
+    assert_eq!(
+        files::read_file(&dir, "new/deep.py").unwrap().as_deref(),
+        Some("fresh")
+    );
+    let listing = list(&dir);
+    assert!(listing.iter().all(|n| !n.ends_with(".tmp")), "{listing:?}");
+}
+
+#[test]
+fn file_access_refuses_unsafe_paths_and_missing_workspaces() {
+    let (f, dir) = opened();
+    for bad in [
+        "",
+        "..",
+        "../x.py",
+        "/etc/passwd",
+        "a\\b",
+        "C:/x",
+        "CON",
+        "x.",
+    ] {
+        assert!(files::read_file(&dir, bad).is_err(), "read {bad}");
+        assert!(files::write_file(&dir, bad, "x").is_err(), "write {bad}");
+    }
+    assert!(files::dir(&f.space, "alpha", "99", "host").is_err());
+    assert!(files::dir(&f.space, "..", "01", "host").is_err());
+    assert!(files::dir(&f.space, "alpha", "01", "linux").is_err());
+}
+
+#[test]
+fn refuses_files_over_one_megabyte_and_non_utf8_text() {
+    let (_f, dir) = opened();
+    assert!(files::write_file(&dir, "big.txt", &"x".repeat(1_000_001)).is_err());
+    fs::write(dir.join("big.txt"), "x".repeat(1_000_001)).unwrap();
+    assert!(files::read_file(&dir, "big.txt").is_err());
+    fs::write(dir.join("bin.dat"), [0xff, 0xfe, 0x00]).unwrap();
+    assert!(files::read_file(&dir, "bin.dat").is_err());
+}
+
+#[test]
+fn a_link_inside_the_workspace_cannot_reach_outside_it() {
+    let (_f, dir) = opened();
+    let outside = tempfile::tempdir().unwrap();
+    write(outside.path(), "secret.txt", "secret");
+    let link = dir.join("leak");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(outside.path(), &link).unwrap();
+    #[cfg(windows)]
+    if std::os::windows::fs::symlink_dir(outside.path(), &link).is_err() {
+        return; // creating symlinks needs a privilege this machine may not grant
+    }
+    assert!(files::read_file(&dir, "leak/secret.txt").is_err());
+    assert!(files::write_file(&dir, "leak/new.txt", "x").is_err());
+    assert!(!outside.path().join("new.txt").exists());
+}
+
+fn next_change(rx: &std::sync::mpsc::Receiver<files::Change>, want: &str) -> bool {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while let Some(left) = deadline.checked_duration_since(std::time::Instant::now()) {
+        match rx.recv_timeout(left) {
+            Ok(c) if c.path == want => return true,
+            Ok(_) => {}
+            Err(_) => return false,
+        }
+    }
+    false
+}
+
+#[test]
+fn watching_reports_an_outside_edit_and_our_own_write_but_never_temp_files() {
+    let (_f, dir) = opened();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let _watcher = files::watch(&dir, move |c| {
+        let _ = tx.send(c);
+    })
+    .unwrap();
+    // An edit from another program (Zed):
+    fs::write(dir.join("x.py"), "edited elsewhere").unwrap();
+    assert!(
+        next_change(&rx, "x.py"),
+        "no change reported for the outside edit"
+    );
+    // Our own atomic write: reported for the file, never for `x.py.tmp`.
+    files::write_file(&dir, "sub/y.py", "ours").unwrap();
+    let mut saw_tmp = false;
+    let mut saw_file = false;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !saw_file && std::time::Instant::now() < deadline {
+        if let Ok(c) = rx.recv_timeout(std::time::Duration::from_millis(200)) {
+            saw_tmp |= c.path.ends_with(".tmp");
+            saw_file |= c.path == "sub/y.py";
+        }
+    }
+    assert!(saw_file, "no change reported for our own write");
+    assert!(!saw_tmp, "a temp file was reported");
+}

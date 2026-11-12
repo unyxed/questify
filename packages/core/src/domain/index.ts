@@ -9,6 +9,7 @@ export {
   InvalidColorError,
   LessonLoadError,
   RepoAccessError,
+  RunCancelledError,
   RunRequestError,
   SettingsFileUnreadableError,
   ShippedDefaultsInvalidError,

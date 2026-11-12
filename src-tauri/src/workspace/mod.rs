@@ -10,6 +10,8 @@
 //!
 //! The mirrored tests live in `tests.rs` and run on every OS in the CI matrix.
 
+pub mod files;
+
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};

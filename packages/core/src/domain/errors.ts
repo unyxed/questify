@@ -86,3 +86,11 @@ export class RunRequestError extends Error {
     this.name = "RunRequestError";
   }
 }
+
+/** A test run was cancelled by the user before it finished. Not a failure: no report exists. */
+export class RunCancelledError extends Error {
+  constructor() {
+    super("the test run was cancelled");
+    this.name = "RunCancelledError";
+  }
+}

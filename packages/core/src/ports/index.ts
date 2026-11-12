@@ -12,5 +12,12 @@ export type {
   UserSpaceKind,
   UserSpaceListener,
 } from "./user-space";
-export type { EnsuredWorkspace, ExecutionTarget, Workspace, WorkspaceKey } from "./workspace";
-export type { RunRequest, TestRunner } from "./test-runner";
+export type { Opener } from "./opener";
+export type {
+  EnsuredWorkspace,
+  ExecutionTarget,
+  Workspace,
+  WorkspaceChange,
+  WorkspaceKey,
+} from "./workspace";
+export type { CancelSignal, RunRequest, TestRunner } from "./test-runner";

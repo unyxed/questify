@@ -37,3 +37,9 @@ export {
   type SelfCheckReport,
   type SelfCheckStep,
 } from "./self-check";
+export {
+  LessonSession,
+  type LessonSessionDeps,
+  type QuestRef,
+  type RunKind,
+} from "./lesson-session";

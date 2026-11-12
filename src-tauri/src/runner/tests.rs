@@ -234,3 +234,40 @@ fn refuses_an_unsafe_request_before_running_anything() {
 fn reports_a_duration() {
     assert!(run(&with_script("crash.js")).unwrap().duration_ms > 0);
 }
+
+#[test]
+fn cancelling_kills_the_whole_tree_and_reports_cancelled() {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let heartbeat = std::env::temp_dir().join(format!(
+        "questify-heartbeat-cancel-{}-{nanos}",
+        std::process::id()
+    ));
+    let mut request = with_script("tree.js");
+    request.timeout_seconds = 30;
+    request
+        .env
+        .insert("HEARTBEAT".into(), heartbeat.to_string_lossy().into_owned());
+    let cancel = AtomicBool::new(false);
+    let started = Instant::now();
+    let outcome = thread::scope(|s| {
+        let run = s.spawn(|| run_cancellable(&request, &cancel));
+        thread::sleep(Duration::from_millis(1200));
+        cancel.store(true, Ordering::SeqCst);
+        run.join().unwrap()
+    });
+    assert_eq!(outcome.unwrap_err(), CANCELLED);
+    assert!(started.elapsed() < Duration::from_secs(10));
+    thread::sleep(Duration::from_millis(300));
+    let size = fs::metadata(&heartbeat).unwrap().len();
+    assert!(size > 0, "the grandchild never ran");
+    thread::sleep(Duration::from_millis(1000));
+    assert_eq!(
+        fs::metadata(&heartbeat).unwrap().len(),
+        size,
+        "grandchild still alive"
+    );
+    let _ = fs::remove_file(&heartbeat);
+}

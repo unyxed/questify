@@ -1,0 +1,58 @@
+//! Opening things in other programs (host adapter for the core `Opener` port). Today: Zed, for a
+//! lesson workspace folder. The program is started with an argument list (no shell) and left
+//! running; on Windows no console window appears.
+
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+/// Starts `program <dir>` and returns without waiting for it. A missing program gives a message
+/// the owner can act on instead of a raw OS error.
+pub fn open_with(program: &str, dir: &Path) -> Result<(), String> {
+    let mut command = Command::new(program);
+    command
+        .arg(dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    match command.spawn() {
+        Ok(mut child) => {
+            // Reap it in the background so a short-lived launcher never becomes a zombie.
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+            Ok(())
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(format!(
+            "{program} was not found. Install it and make sure `{program}` is on your PATH."
+        )),
+        Err(e) => Err(format!("could not start {program}: {e}")),
+    }
+}
+
+/// Opens a folder in Zed (`zed <folder>`).
+pub fn open_in_zed(dir: &Path) -> Result<(), String> {
+    open_with("zed", dir)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_missing_program_gives_a_friendly_message() {
+        let err = open_with("questify-no-such-program-xyz", Path::new(".")).unwrap_err();
+        assert!(err.contains("was not found"), "{err}");
+        assert!(err.contains("PATH"), "{err}");
+    }
+
+    #[test]
+    fn an_existing_program_is_started_without_waiting_for_it() {
+        // `node <folder>` exits with an error right away; we only prove a start without a wait.
+        assert!(open_with("node", Path::new(".")).is_ok());
+    }
+}

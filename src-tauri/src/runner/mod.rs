@@ -15,6 +15,7 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -172,6 +173,15 @@ fn remove_dir(path: &Path) {
 /// cannot be prepared is. A program that cannot start comes back as a run with no results, so the
 /// report is `crashed` with the reason in the stderr tail.
 pub fn run(request: &RunRequest) -> Result<RawRun, String> {
+    run_cancellable(request, &AtomicBool::new(false))
+}
+
+/// The error text of a run that was cancelled (the adapter maps it to a typed error).
+pub const CANCELLED: &str = "cancelled";
+
+/// Like `run`, but stops early (killing the whole tree, deleting the folder) as soon as `cancel`
+/// is set, and then returns `Err(CANCELLED)`.
+pub fn run_cancellable(request: &RunRequest, cancel: &AtomicBool) -> Result<RawRun, String> {
     validate(request)?;
     let dir = tempfile::Builder::new()
         .prefix("questify-run-")
@@ -179,7 +189,7 @@ pub fn run(request: &RunRequest) -> Result<RawRun, String> {
         .map_err(|e| format!("cannot create the run folder: {e}"))?;
     // The guard deletes the folder (with retries) even if the run panics.
     let guard = RunDir(dir.keep());
-    run_in(&guard.0, request)
+    run_in(&guard.0, request, cancel)
 }
 
 struct RunDir(PathBuf);
@@ -190,7 +200,7 @@ impl Drop for RunDir {
     }
 }
 
-fn run_in(root: &Path, request: &RunRequest) -> Result<RawRun, String> {
+fn run_in(root: &Path, request: &RunRequest, cancel: &AtomicBool) -> Result<RawRun, String> {
     write_all(root, &request.files)?;
     write_all(root, &request.tests)?;
     write_all(root, &request.hidden_tests)?;
@@ -235,7 +245,13 @@ fn run_in(root: &Path, request: &RunRequest) -> Result<RawRun, String> {
 
     let deadline = started + Duration::from_secs(request.timeout_seconds);
     let mut timed_out = false;
+    let mut cancelled = false;
     let status = loop {
+        if cancel.load(Ordering::SeqCst) {
+            cancelled = true;
+            tree.kill();
+            break child.wait().ok();
+        }
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
             Ok(None) if Instant::now() >= deadline => {
@@ -264,6 +280,9 @@ fn run_in(root: &Path, request: &RunRequest) -> Result<RawRun, String> {
     };
     let (out, out_cut) = join(stdout);
     let (err, err_cut) = join(stderr);
+    if cancelled {
+        return Err(CANCELLED.to_string());
+    }
     Ok(RawRun {
         exit_code: if timed_out {
             None

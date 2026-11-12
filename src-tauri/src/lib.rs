@@ -7,6 +7,7 @@ pub mod courses;
 pub mod fsutil;
 pub mod logging;
 pub mod media;
+pub mod opener;
 pub mod paths;
 pub mod runner;
 pub mod store;
@@ -68,7 +69,13 @@ pub fn run() {
             commands::courses::courses_list_files,
             commands::courses::courses_read_text,
             commands::runner::runner_run,
+            commands::runner::runner_cancel,
             commands::workspace::workspace_ensure,
+            commands::workspace::workspace_read,
+            commands::workspace::workspace_write,
+            commands::workspace::workspace_watch,
+            commands::workspace::workspace_unwatch,
+            commands::workspace::workspace_open_in_zed,
             commands::userspace::userspace_dir,
             commands::userspace::userspace_ensure_defaults,
             commands::userspace::userspace_read,

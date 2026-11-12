@@ -2,7 +2,7 @@ import { RunRequestError } from "../domain/errors";
 import { isSafeRepoPath } from "../domain/repo-path";
 import { classify, type TestReport } from "../domain/test-report";
 import { parseJunit } from "../formats/junit";
-import type { RunRequest, TestRunner } from "../ports/test-runner";
+import type { CancelSignal, RunRequest, TestRunner } from "../ports/test-runner";
 
 export const RUN_MAX_TIMEOUT_SECONDS = 120;
 
@@ -28,9 +28,13 @@ export function validateRunRequest(request: RunRequest): void {
 }
 
 /** Runs the request on the port and parses the JUnit text into a `TestReport`. */
-export async function runTests(runner: TestRunner, request: RunRequest): Promise<TestReport> {
+export async function runTests(
+  runner: TestRunner,
+  request: RunRequest,
+  signal?: CancelSignal,
+): Promise<TestReport> {
   validateRunRequest(request);
-  const raw = await runner.run(request);
+  const raw = await runner.run(request, signal);
   const hidden = Object.keys(request.hiddenTests);
   if (raw.junitXml === null) return classify(raw, null, hidden);
   const parsed = parseJunit(raw.junitXml);

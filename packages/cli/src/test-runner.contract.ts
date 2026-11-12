@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { app, type ports } from "@questify/core";
+import { app, domain, testing, type ports } from "@questify/core";
 import { describe, expect, it } from "vitest";
 
 const FIXTURES = path.join(import.meta.dirname, "..", "fixtures", "runner");
@@ -112,6 +112,36 @@ export function testRunnerContract(name: string, make: () => ports.TestRunner): 
       await sleep(1000);
       expect((await stat(heartbeat)).size).toBe(size); // ...and is dead now
     }, 20_000);
+
+    it("cancelling kills the whole process tree, rejects as cancelled and cleans up", async () => {
+      const heartbeat = path.join(
+        tmpdir(),
+        `questify-heartbeat-cancel-${String(process.pid)}-${String(Date.now())}`,
+      );
+      const source = testing.createCancelSource();
+      const pending = make().run(
+        withScript("tree.js", { timeoutSeconds: 30, env: { HEARTBEAT: heartbeat } }),
+        source.signal,
+      );
+      await sleep(1200);
+      const started = Date.now();
+      source.cancel();
+      await expect(pending).rejects.toBeInstanceOf(domain.RunCancelledError);
+      expect(Date.now() - started).toBeLessThan(10_000);
+      await sleep(300);
+      const size = (await stat(heartbeat)).size;
+      expect(size).toBeGreaterThan(0);
+      await sleep(1000);
+      expect((await stat(heartbeat)).size).toBe(size);
+    }, 30_000);
+
+    it("a signal that is already aborted never starts anything", async () => {
+      const source = testing.createCancelSource();
+      source.cancel();
+      await expect(make().run(base, source.signal)).rejects.toBeInstanceOf(
+        domain.RunCancelledError,
+      );
+    });
 
     it("caps output to the tail of each stream and says so", async () => {
       const raw = await make().run(withScript("flood.js"));

@@ -2,6 +2,15 @@ import type { RawRun } from "../domain/test-report";
 import type { ExecutionTarget } from "./workspace";
 
 /**
+ * The part of an `AbortSignal` that core needs (core has no DOM types; a real `AbortSignal`
+ * satisfies this structurally).
+ */
+export interface CancelSignal {
+  readonly aborted: boolean;
+  addEventListener(type: "abort", listener: () => void): void;
+}
+
+/**
  * One test run, as plain data, so every adapter (Rust host, Node CLI, linux target) behaves the
  * same and `validate --check` can overlay starter, solution and broken variants without a
  * workspace. All paths are relative, `/`-separated and safe (`isSafeRepoPath`).
@@ -29,5 +38,9 @@ export interface RunRequest {
  * folder it cannot prepare.
  */
 export interface TestRunner {
-  run(request: RunRequest): Promise<RawRun>;
+  /**
+   * Aborting the signal kills the whole process tree, removes the temp folder and rejects with
+   * `RunCancelledError`.
+   */
+  run(request: RunRequest, signal?: CancelSignal): Promise<RawRun>;
 }

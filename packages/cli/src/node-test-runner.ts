@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { app, type domain, type ports } from "@questify/core";
+import { app, domain, type ports } from "@questify/core";
 
 /** Output kept per stream (the tail), and the largest results file read. Mirrors the Rust host. */
 export const OUTPUT_CAP_BYTES = 64 * 1024;
@@ -119,8 +119,9 @@ async function readResults(file: string): Promise<string | null> {
  */
 export function createNodeTestRunner(): ports.TestRunner {
   return {
-    async run(request): Promise<domain.RawRun> {
+    async run(request, signal): Promise<domain.RawRun> {
       app.validateRunRequest(request);
+      if (signal?.aborted) throw new domain.RunCancelledError();
       const dir = await mkdtemp(path.join(tmpdir(), "questify-run-"));
       try {
         await writeAll(dir, request.files);
@@ -135,6 +136,7 @@ export function createNodeTestRunner(): ports.TestRunner {
         const out = tailCollector(OUTPUT_CAP_BYTES);
         const err = tailCollector(OUTPUT_CAP_BYTES);
         let timedOut = false;
+        const flags = { cancelled: false };
         const failure: { startError: string | null } = { startError: null };
 
         const exitCode = await new Promise<number | null>((resolve) => {
@@ -155,16 +157,24 @@ export function createNodeTestRunner(): ports.TestRunner {
             resolve(code);
           };
           let drain: NodeJS.Timeout | undefined;
-          const timer = setTimeout(() => {
-            timedOut = true;
+          // Timeout and cancel both kill the whole tree; a stuck pipe must not hold the run, so
+          // after the kill we give it a moment and then stop waiting.
+          const stop = () => {
             if (child.pid !== undefined) void killTree(child.pid);
-            // A stuck pipe must not hold the run: give the kill a moment, then stop waiting.
-            drain = setTimeout(() => {
+            drain ??= setTimeout(() => {
               child.stdout.destroy();
               child.stderr.destroy();
               finish(null);
             }, 2000);
+          };
+          const timer = setTimeout(() => {
+            timedOut = true;
+            stop();
           }, request.timeoutSeconds * 1000);
+          signal?.addEventListener("abort", () => {
+            flags.cancelled = true;
+            stop();
+          });
           child.stdout.on("data", (c: Buffer) => {
             out.push(c);
           });
@@ -184,10 +194,11 @@ export function createNodeTestRunner(): ports.TestRunner {
             }, 1000).unref();
           });
           child.on("close", (code) => {
-            finish(timedOut ? null : code);
+            finish(timedOut || flags.cancelled ? null : code);
           });
         });
 
+        if (flags.cancelled) throw new domain.RunCancelledError();
         const stdout = out.result();
         const stderr = err.result();
         const junitXml = await readResults(resultsFile);
