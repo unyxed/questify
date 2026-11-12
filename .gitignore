@@ -3,6 +3,9 @@ dist/
 build/
 target/
 src-tauri/gen/
+# desktop-only app: generated mobile icon sets from `tauri icon`
+src-tauri/icons/android/
+src-tauri/icons/ios/
 coverage/
 playwright-report/
 test-results/

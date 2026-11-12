@@ -1,0 +1,20 @@
+{
+  "name": "questify",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Personal offline learning game (Tauri workstation).",
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "tauri": "tauri",
+    "questify": "pnpm --filter @questify/cli exec tsx src/index.ts",
+    "dev": "pnpm --filter @questify/desktop dev",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "echo \"lint: not configured until M0.3\"",
+    "deps": "echo \"deps: not configured until M0.3\""
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.12.4",
+    "typescript": "^7.0.2"
+  }
+}
