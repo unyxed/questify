@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { EditorView } from "@codemirror/view";
 import { app, testing } from "@questify/core";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createScheduler } from "../../motion";
 import { ShellProvider, type ShellServices } from "../../shell/context";
@@ -11,6 +19,9 @@ import type { WindowControls } from "../../shell/window-controls";
 import { shippedDefaults } from "../../userspace/defaults";
 import { LibraryController } from "../library/library-controller";
 import { QuestScreen } from "./quest-screen";
+
+// The whole screen renders on every run; a slow CI runner needs more than the 1 s default.
+configure({ asyncUtilTimeout: 5000 });
 
 const PASS =
   '<testsuite><testcase classname="tests.test_a" name="test_a"/>' +

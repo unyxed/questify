@@ -122,6 +122,9 @@ pub fn watch(
 ) -> Result<RecommendedWatcher, String> {
     fs::create_dir_all(base).map_err(|e| e.to_string())?;
     let root = base.to_path_buf();
+    // Some platforms (macOS FSEvents) report real paths even when `base` goes through a symlink
+    // (/var -> /private/var), so a change must match either spelling of the folder.
+    let real_root = base.canonicalize().unwrap_or_else(|_| root.clone());
     let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
         let Ok(event) = res else { return };
         if !matches!(
@@ -131,7 +134,9 @@ pub fn watch(
             return;
         }
         for path in &event.paths {
-            if let Some(change) = change_from_path(&root, path) {
+            if let Some(change) =
+                change_from_path(&root, path).or_else(|| change_from_path(&real_root, path))
+            {
                 on_change(change);
             }
         }
