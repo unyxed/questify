@@ -1,10 +1,12 @@
 import { ShippedDefaultsInvalidError, SettingsFileUnreadableError } from "../domain/errors";
-import { clampThemeContrast, type ThemeColors } from "../domain/theme-contrast";
 import { layoutIssues, parseLayoutFile, type KnownIds, type LayoutFile } from "../formats/layout";
 import type { ParseResult } from "../formats/parse";
 import { parseSettingsFile, type Settings } from "../formats/settings";
 import { parseThemeFile, type ThemeFile } from "../formats/theme";
 import type { DefaultFile, UserSpace, UserSpaceKind } from "../ports/user-space";
+import { resolveTheme, type ResolvedTheme } from "./resolve-theme";
+
+export type { ResolvedTheme } from "./resolve-theme";
 
 export type Scheme = "light" | "dark";
 
@@ -20,15 +22,6 @@ export interface ShellIssue {
   readonly file: string;
   readonly severity: "error" | "warning";
   readonly message: string;
-}
-
-export interface ResolvedTheme {
-  readonly name: string;
-  readonly scheme: Scheme;
-  /** Colors after the contrast clamp: what the UI must paint with. */
-  readonly colors: ThemeColors;
-  readonly font: ThemeFile["font"];
-  readonly radius: ThemeFile["radius"];
 }
 
 export interface ShellState {
@@ -48,7 +41,7 @@ export interface ShellConfigDeps {
 }
 
 export type SettingsPatch = Partial<
-  Pick<Settings, "theme" | "themes" | "layout" | "reduceMotion">
+  Pick<Settings, "theme" | "themes" | "layout" | "reduceMotion" | "glass">
 > & {
   /** Merged into the editor settings key by key, so turning Vim on keeps the caret choice. */
   readonly editor?: Partial<Settings["editor"]>;
@@ -71,24 +64,6 @@ const fileLabel = (kind: UserSpaceKind, name: string) =>
 function mustParse<T>(file: string, result: ParseResult<T>): T {
   if (!result.ok) throw new ShippedDefaultsInvalidError(file, result.errors);
   return result.value;
-}
-
-function resolveTheme(name: string, file: ThemeFile): { theme: ResolvedTheme; warnings: string[] } {
-  const clamped = clampThemeContrast(file.colors);
-  return {
-    theme: {
-      name,
-      scheme: file.scheme,
-      colors: clamped.colors,
-      font: file.font,
-      radius: file.radius,
-    },
-    warnings: clamped.warnings.map(
-      (w) =>
-        `${w.token} has contrast ${w.ratio.toFixed(1)}:1 on ${w.against}, below ${String(w.required)}:1; ` +
-        `showing an adjusted color (the file is unchanged)`,
-    ),
-  };
 }
 
 /**
@@ -244,7 +219,12 @@ export class ShellConfig {
         const resolved = resolveTheme(themeName, parsed.value);
         theme = resolved.theme;
         this.#themeLoaded = true;
-        for (const message of resolved.warnings) {
+        // Glass warnings are about a feature the user may have switched off: only show them while it is on.
+        const shown =
+          settings.glass === "off"
+            ? resolved.warnings
+            : [...resolved.warnings, ...resolved.glassWarnings];
+        for (const message of shown) {
           issues.push({ file: fileLabel("theme", themeName), severity: "warning", message });
         }
       } else {

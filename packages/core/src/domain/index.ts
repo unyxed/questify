@@ -31,8 +31,24 @@ export {
   type ColorToken,
   type ContrastRule,
   type ContrastWarning,
+  type SurfaceToken,
   type ThemeColors,
 } from "./theme-contrast";
+export {
+  GLASS_TEXT_MIN_CONTRAST,
+  defaultHeat,
+  defaultStates,
+  deriveSurfaces,
+  raiseGlassTint,
+  resolveThemeExtras,
+  type BackdropInput,
+  type GlassInput,
+  type HeatRamp,
+  type ResolvedGlass,
+  type ThemeExtras,
+  type ThemeExtrasInput,
+  type ThemeStates,
+} from "./theme-tokens";
 export {
   MESSAGE_MAX_CHARS,
   classify,

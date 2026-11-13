@@ -16,10 +16,19 @@ export interface ThemeColors {
 
 export type ColorToken = keyof ThemeColors;
 
+/** The backgrounds text is checked against; `surface2` and `surface3` only when a theme provides them. */
+export type SurfaceToken = "bg" | "surface" | "surface2" | "surface3";
+
 export interface ContrastRule {
   readonly fg: ColorToken;
   readonly bg: "bg" | "surface";
   /** Minimum WCAG contrast: 4.5 for text, 3 for non-text UI such as focus rings and icons. */
+  readonly min: number;
+}
+
+interface ExtraSurfaceRule {
+  readonly fg: ColorToken;
+  readonly bg: "surface2" | "surface3";
   readonly min: number;
 }
 
@@ -38,11 +47,21 @@ export const CONTRAST_RULES: readonly ContrastRule[] = [
   { fg: "danger", bg: "bg", min: 3 },
 ];
 
+/** Text must also stay readable on surface steps a theme provides itself (ADR 0015). */
+const EXTRA_SURFACE_RULES: readonly ExtraSurfaceRule[] = [
+  { fg: "text", bg: "surface2", min: 4.5 },
+  { fg: "text", bg: "surface3", min: 4.5 },
+  { fg: "muted", bg: "surface2", min: 4.5 },
+  { fg: "muted", bg: "surface3", min: 4.5 },
+];
+
 export interface ContrastWarning {
   readonly token: ColorToken;
-  readonly against: "bg" | "surface";
+  readonly against: SurfaceToken;
   readonly ratio: number;
   readonly required: number;
+  /** True when the adjusted color still fails because the palette contradicts itself (for example light text on a light surface step). */
+  readonly unresolved?: boolean;
 }
 
 /** Moves `fg` toward white or black (whichever contrasts more with `bg`) just far enough to pass. */
@@ -64,27 +83,68 @@ function reachContrast(fg: string, bg: string, min: number): string {
  * Returns the theme colors with every foreground raised to the contrast rules, plus one warning per
  * rule that had to be fixed. Backgrounds and compliant tokens are never changed.
  */
-export function clampThemeContrast(colors: ThemeColors): {
+export function clampThemeContrast(
+  colors: ThemeColors,
+  /** Surface steps the theme gave itself; derived steps are fitted to the colors instead (deriveSurfaces). */
+  givenSurfaces?: {
+    readonly surface2?: string | undefined;
+    readonly surface3?: string | undefined;
+  },
+): {
   readonly colors: ThemeColors;
   readonly warnings: readonly ContrastWarning[];
 } {
   const out: { -readonly [K in ColorToken]: string } = { ...colors };
+  // Background lookup: the ten theme colors plus the extra surface steps when given.
+  const backgrounds: Record<SurfaceToken, string | undefined> = {
+    bg: colors.bg,
+    surface: colors.surface,
+    surface2: givenSurfaces?.surface2,
+    surface3: givenSurfaces?.surface3,
+  };
+  const rules: readonly (ContrastRule | ExtraSurfaceRule)[] = [
+    ...CONTRAST_RULES,
+    ...EXTRA_SURFACE_RULES, // skipped below for a surface that was not given
+  ];
   const warnings: ContrastWarning[] = [];
   const reported = new Set<string>();
   for (let pass = 0; pass < 3; pass++) {
     let changed = false;
-    for (const rule of CONTRAST_RULES) {
-      const ratio = contrastRatio(out[rule.fg], out[rule.bg]);
+    for (const rule of rules) {
+      const background = backgrounds[rule.bg];
+      if (background === undefined) continue;
+      const ratio = contrastRatio(out[rule.fg], background);
       if (ratio >= rule.min) continue;
       const key = `${rule.fg}/${rule.bg}`;
       if (!reported.has(key)) {
         reported.add(key);
         warnings.push({ token: rule.fg, against: rule.bg, ratio, required: rule.min });
       }
-      out[rule.fg] = reachContrast(out[rule.fg], out[rule.bg], rule.min);
+      out[rule.fg] = reachContrast(out[rule.fg], background, rule.min);
       changed = true;
     }
     if (!changed) break;
   }
-  return { colors: out, warnings };
+
+  // A palette can contradict itself (light text cannot be readable on both a dark background and a
+  // light surface step). Whatever still fails after the passes is reported as unresolved.
+  const stillFailing = new Map<string, number>();
+  for (const rule of rules) {
+    const background = backgrounds[rule.bg];
+    if (background === undefined) continue;
+    const ratio = contrastRatio(out[rule.fg], background);
+    if (ratio < rule.min) stillFailing.set(`${rule.fg}/${rule.bg}`, ratio);
+  }
+  const final: ContrastWarning[] = warnings.map((w) => {
+    const ratio = stillFailing.get(`${w.token}/${w.against}`);
+    return ratio === undefined ? w : { ...w, unresolved: true };
+  });
+  for (const rule of rules) {
+    const key = `${rule.fg}/${rule.bg}`;
+    const ratio = stillFailing.get(key);
+    if (ratio !== undefined && !reported.has(key)) {
+      final.push({ token: rule.fg, against: rule.bg, ratio, required: rule.min, unresolved: true });
+    }
+  }
+  return { colors: out, warnings: final };
 }

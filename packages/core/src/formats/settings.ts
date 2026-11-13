@@ -24,6 +24,8 @@ export const SettingsSchema = z.strictObject({
     .default({ light: "default-light", dark: "default-dark" }),
   layout: fileNameSchema.default("study"),
   reduceMotion: z.enum(["system", "on", "off"]).default("system"),
+  /** Liquid glass (ADR 0015): `auto` lets the theme decide (and the OS reduced-transparency preference win), `off` is always flat. */
+  glass: z.enum(["auto", "off"]).default("auto"),
   /** The built-in quest editor (docs/spec/ui-screens.md). Added in M2.4; optional with defaults. */
   editor: z
     .strictObject({

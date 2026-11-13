@@ -15,13 +15,13 @@ The risk is a theme system with no end. Rules: a token enters the format only if
 
    | Token | Consumer | Default when absent |
    |---|---|---|
-   | `colors.surface2`, `colors.surface3` | panes, cards, dock (design-language: 3 surface steps) | `surface` mixed 6% and 12% toward `text` |
+   | `colors.surface2`, `colors.surface3` | panes, cards, dock (design-language: 3 surface steps) | `surface` mixed up to 6% and 12% toward `text`, reduced as far as needed to keep text and muted text at AA (so a derived step never warns) |
    | `heat` (5 colors, level 0 to 4) | heatmap, M4.1 | level 0 = `line`; levels 1 to 4 = `surface` mixed 25/50/75/100% toward `accent` |
    | `states` (`locked`, `available`, `in_progress`, `done`) | map nodes, M6 (and course status) | `muted`, `accent`, `warn`, `success` |
    | `font.display` | Home level and XP numbers, headings | `font.ui` |
    | `radius.lg` | cards, dialogs | `radius.md` + 4 (at most 32) |
    | `glass` (`blur`, `saturate`, `tint`, `edge`, `shadow`) | raised surfaces when glass is on | glass is off when the group is absent |
-   | `backdrop.gradient` (2 to 4 colors, angle) | the window background behind glass | none (flat `bg`) |
+   | `backdrop.gradient` (2 to 4 colors, angle) | the window background behind glass; shown only while glass is on | none (flat `bg`) |
 
    Density, free-form CSS, arbitrary shadows, and fonts per component were considered and have no consumer yet: they stay in `ideas.md`.
 3. **Liquid glass is an opt-in, token-driven exception to "no shadows".** Blur, a lit edge and a soft shadow exist only through the `glass` group and only on raised surfaces (title bar, rail, dock, command bar, cards, toasts). Rules:

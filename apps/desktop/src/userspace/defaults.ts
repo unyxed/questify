@@ -3,6 +3,8 @@ import configToml from "./defaults/config.toml?raw";
 import settings from "./defaults/settings.json?raw";
 import darkTheme from "./defaults/themes/default-dark.json?raw";
 import lightTheme from "./defaults/themes/default-light.json?raw";
+import glassDarkTheme from "./defaults/themes/glass-dark.json?raw";
+import glassLightTheme from "./defaults/themes/glass-light.json?raw";
 import focusLayout from "./defaults/layouts/focus.json?raw";
 import studyLayout from "./defaults/layouts/study.json?raw";
 
@@ -15,7 +17,12 @@ export const shippedConfigToml: string = configToml;
  */
 export const shippedDefaults: app.ShellDefaults = {
   settings,
-  themes: { "default-dark": darkTheme, "default-light": lightTheme },
+  themes: {
+    "default-dark": darkTheme,
+    "default-light": lightTheme,
+    "glass-dark": glassDarkTheme,
+    "glass-light": glassLightTheme,
+  },
   layouts: { study: studyLayout, focus: focusLayout },
 };
 

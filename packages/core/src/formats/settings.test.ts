@@ -12,9 +12,15 @@ describe("parseSettingsFile", () => {
         themes: { light: "default-light", dark: "default-dark" },
         layout: "study",
         reduceMotion: "system",
+        glass: "auto",
         editor: { vim: false, animatedCaret: true },
       });
     }
+  });
+
+  it("reads the glass setting and refuses other values", () => {
+    expect(parseSettingsFile(JSON.stringify({ glass: "off" })).ok).toBe(true);
+    expect(parseSettingsFile(JSON.stringify({ glass: "on" })).ok).toBe(false);
   });
 
   it("keeps explicit choices", () => {

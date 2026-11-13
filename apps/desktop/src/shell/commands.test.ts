@@ -47,6 +47,20 @@ describe("buildCommands", () => {
     expect(patches).toEqual([{ editor: { vim: true } }, { editor: { animatedCaret: false } }]);
   });
 
+  it("switches between the default look and liquid glass, and the glass setting", async () => {
+    const { patches, run } = setup();
+    await run("theme.glass");
+    await run("theme.default");
+    await run("glass.off");
+    await run("glass.auto");
+    expect(patches).toEqual([
+      { themes: { light: "glass-light", dark: "glass-dark" } },
+      { themes: { light: "default-light", dark: "default-dark" } },
+      { glass: "off" },
+      { glass: "auto" },
+    ]);
+  });
+
   it("switches layouts by name", async () => {
     const { patches, run } = setup();
     await run("layout.focus");

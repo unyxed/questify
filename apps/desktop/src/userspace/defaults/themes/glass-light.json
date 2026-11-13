@@ -1,0 +1,24 @@
+{
+  "format_version": 2,
+  "name": "Liquid glass light",
+  "scheme": "light",
+  "colors": {
+    "bg": "#e9ecfb",
+    "surface": "#ffffff",
+    "line": "#c9cfee",
+    "text": "#16183a",
+    "muted": "#4b5280",
+    "accent": "#3d5afe",
+    "focus": "#3d5afe",
+    "success": "#17855c",
+    "warn": "#8a5a00",
+    "danger": "#c4364a"
+  },
+  "font": {
+    "ui": "\"Inter Variable\", system-ui, sans-serif",
+    "mono": "\"JetBrains Mono Variable\", ui-monospace, Consolas, monospace"
+  },
+  "radius": { "sm": 6, "md": 12, "lg": 18 },
+  "glass": { "blur": 24, "saturate": 160, "tint": 0.6, "edge": 0.6, "shadow": 0.3 },
+  "backdrop": { "gradient": { "stops": ["#cfd9ff", "#f3d8ff", "#cdeeff"], "angle": 135 } }
+}

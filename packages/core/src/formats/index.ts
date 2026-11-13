@@ -30,7 +30,7 @@ export {
   type Settings,
 } from "./settings";
 export { SkillsFileSchema, parseSkillsFile, type Skill, type SkillsFile } from "./skills";
-export { ThemeFileSchema, parseThemeFile, type ThemeFile } from "./theme";
+export { ThemeFileSchema, ThemeFileV1Schema, parseThemeFile, type ThemeFile } from "./theme";
 export { TraceabilityFileSchema, parseTraceabilityFile, type Traceability } from "./traceability";
 export { parseTomlWith } from "./toml";
 export {

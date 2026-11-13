@@ -1,0 +1,24 @@
+{
+  "format_version": 2,
+  "name": "Liquid glass dark",
+  "scheme": "dark",
+  "colors": {
+    "bg": "#0a0c18",
+    "surface": "#141833",
+    "line": "#2b3160",
+    "text": "#f1f3ff",
+    "muted": "#a9b0d4",
+    "accent": "#8aa4ff",
+    "focus": "#a9bcff",
+    "success": "#5fd8a4",
+    "warn": "#f0c15a",
+    "danger": "#ff7d8d"
+  },
+  "font": {
+    "ui": "\"Inter Variable\", system-ui, sans-serif",
+    "mono": "\"JetBrains Mono Variable\", ui-monospace, Consolas, monospace"
+  },
+  "radius": { "sm": 6, "md": 12, "lg": 18 },
+  "glass": { "blur": 26, "saturate": 170, "tint": 0.62, "edge": 0.5, "shadow": 0.5 },
+  "backdrop": { "gradient": { "stops": ["#1d2a6b", "#4a1d7a", "#0f4c75"], "angle": 135 } }
+}
