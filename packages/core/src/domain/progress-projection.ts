@@ -9,8 +9,10 @@ export interface LessonStatus {
   readonly status: "new" | "in_progress" | "completed";
   /** Submits so far (passing or not). */
   readonly attempts: number;
-  /** Failed submits so far; only meaningful before completion, where `computeAward` reads it. */
+  /** Failed submits before the first pass (it stops counting once the lesson is completed). */
   readonly failedSubmits: number;
+  /** XP the first completion awarded (0 until completed); hint penalties are not subtracted here. */
+  readonly xpAwarded: number;
   readonly hintsUsed: number;
   readonly revealed: boolean;
 }
@@ -43,6 +45,7 @@ const NEW_LESSON: LessonStatus = {
   status: "new",
   attempts: 0,
   failedSubmits: 0,
+  xpAwarded: 0,
   hintsUsed: 0,
   revealed: false,
 };
@@ -117,7 +120,9 @@ export function projectProgress(
         if (event.payload.kind === "submit") {
           touch(state, key, {
             attempts: before.attempts + 1,
-            failedSubmits: before.failedSubmits + (event.payload.outcome === "passed" ? 0 : 1),
+            failedSubmits:
+              before.failedSubmits +
+              (event.payload.outcome === "passed" || before.status === "completed" ? 0 : 1),
           });
         } else {
           touch(state, key, {});
@@ -130,7 +135,11 @@ export function projectProgress(
           const day = context.dayOf(event.at);
           state.activity.set(day, (state.activity.get(day) ?? 0) + 1);
         }
-        state.lessons.set(key, { ...before, status: "completed" });
+        state.lessons.set(key, {
+          ...before,
+          status: "completed",
+          xpAwarded: before.status === "completed" ? before.xpAwarded : event.payload.awardXp,
+        });
         break;
       case "HintRequested": {
         const day = context.dayOf(event.at);

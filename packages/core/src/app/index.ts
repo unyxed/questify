@@ -51,3 +51,13 @@ export {
   type ProgressDeps,
   type RunOutcome,
 } from "./progress";
+export {
+  REVEAL_STRUGGLE,
+  WEAKEST_LIMIT,
+  computeStats,
+  struggleOf,
+  type CourseProgress,
+  type Stats,
+  type StatsTotals,
+  type WeakLesson,
+} from "./stats";

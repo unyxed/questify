@@ -25,7 +25,6 @@ export interface OpenLesson {
 export const COMING_SOON: Readonly<Record<string, { blurb: string; arrives: string }>> = {
   map: { blurb: "Your roadmap as a place you move through.", arrives: "M6" },
   tree: { blurb: "The skills you are building, as a tree.", arrives: "M9" },
-  stats: { blurb: "Totals, streaks and where you are weakest.", arrives: "M4.2" },
   settings: { blurb: "Provider, editor, theme and folders.", arrives: "M5.6" },
 };
 

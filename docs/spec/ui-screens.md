@@ -52,6 +52,8 @@ Desktop app (Tauri). Layout and look: `design-language.md`. Minimum window 1100x
 
 **Stats.** Totals, longest streak, XP per week, per-course progress, weakest lessons, provenance mix.
 
+*Built in M4.2:* level and XP, lessons completed (of those in the library), current and best streak, active days, submits and failed submits, hints and revealed solutions, a progress bar per course (completed of total, XP earned), and the five hardest lessons with the reason (failed submits, hints, solution revealed); clicking one opens it. XP per week and the provenance mix are not built yet.
+
 **Settings.** Provider selection and check, editor (embedded or Zed), theme and accent, reduce motion, sound, auto-run on save, day rollover hour, library and workspace paths, video options. Applies immediately where possible.
 
 **Course maker.** Source intake, outline review with approve/edit, drafting progress, gate results table, save. See `course-maker.md`.

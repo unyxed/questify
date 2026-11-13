@@ -27,6 +27,7 @@ The app must stay fast while it grows. Performance is tested like behavior: each
 | Progress | projection scaling 10k -> 100k | x9 | < x30 |
 | Progress | record a passing submit (2 events, re-projected) on a 100k-event history | 54 ms | 250 ms |
 | Theme | resolve a glass theme (clamp, derive surfaces, raise the tint over a bright 4-color backdrop) | 0.1 ms | 2 ms |
+| Stats | totals, per-course progress and weakest lessons for 2800 lessons | 0.8 ms | 8 ms |
 | Heatmap | build the model for 5 years (260 weeks, 1820 cells) | 0.4 ms | 2 ms |
 | Heatmap | scaling 26 -> 260 weeks | x9 | < x30 |
 | Bundle | JavaScript raw / gzip | 1.20 MB / 381 kB | 1.5 MB / 480 kB |
