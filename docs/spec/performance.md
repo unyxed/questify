@@ -5,6 +5,7 @@ The app must stay fast while it grows. Performance is tested like behavior: each
 ## How it works
 
 - `pnpm perf` builds the desktop bundle, runs `packages/perf` (vitest, files `*.perf.ts`, one at a time) and the Rust `perf_*` tests in release mode.
+- Rust timing tests (`perf_*`) are `#[ignore]`d in a plain `cargo test` (a debug build on a busy CI disk makes them flaky) and run by `pnpm perf` in release mode, one at a time.
 - Every test prints `[perf] name: measured (budget N)` so CI logs keep a history.
 - A budget is a ceiling ~5-10x above the measured baseline (CI machines are noisy). `PERF_FACTOR=3` scales time budgets for a slow machine. Never loosen a budget to make a run pass; fix the code, or write down why the baseline legitimately moved.
 - Scaling tests compare 10x input against a time ratio (linear is 10x; the test allows 30x), which catches accidental O(n^2) without depending on machine speed.

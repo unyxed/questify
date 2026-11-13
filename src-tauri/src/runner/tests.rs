@@ -276,6 +276,7 @@ fn cancelling_kills_the_whole_tree_and_reports_cancelled() {
 /// read results) must stay far below the "few seconds of tool overhead" in the vision. The budget
 /// is ~10x the measured baseline so a slow CI runner does not flake; `PERF_FACTOR` scales it.
 #[test]
+#[ignore = "timing test: run by `pnpm perf` (release build, one test at a time)"]
 fn perf_trivial_run_overhead() {
     let factor: f64 = std::env::var("PERF_FACTOR")
         .ok()

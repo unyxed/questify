@@ -149,6 +149,7 @@ fn factor() -> f64 {
 }
 
 #[test]
+#[ignore = "timing test: run by `pnpm perf` (release build, one test at a time)"]
 fn perf_append_one_event() {
     let dir = tempfile::tempdir().unwrap();
     let store = EventStore::open(&dir.path().join("events.sqlite3")).unwrap();
@@ -173,6 +174,7 @@ fn perf_append_one_event() {
 }
 
 #[test]
+#[ignore = "timing test: run by `pnpm perf` (release build, one test at a time)"]
 fn perf_open_and_replay_100k_events() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("events.sqlite3");
