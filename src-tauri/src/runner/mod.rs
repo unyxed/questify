@@ -34,9 +34,10 @@ const RESULTS_FILE: &str = ".questify-results.xml";
 /// escaped the kill (for example a daemon) still holds a pipe.
 const READER_GRACE: Duration = Duration::from_secs(2);
 
+/// Windows needs LOCALAPPDATA/APPDATA/PROGRAMDATA to find the user's Python install (without them `python` resolves wrongly).
 /// The only variables a lesson process inherits (matched case-insensitively). Everything else,
 /// API keys included, is dropped. Mirrors `ENV_WHITELIST` in `node-test-runner.ts`.
-pub const ENV_WHITELIST: [&str; 13] = [
+pub const ENV_WHITELIST: [&str; 16] = [
     "PATH",
     "PATHEXT",
     "SYSTEMROOT",
@@ -48,6 +49,9 @@ pub const ENV_WHITELIST: [&str; 13] = [
     "TMPDIR",
     "HOME",
     "USERPROFILE",
+    "LOCALAPPDATA",
+    "APPDATA",
+    "PROGRAMDATA",
     "LANG",
     "LC_ALL",
 ];

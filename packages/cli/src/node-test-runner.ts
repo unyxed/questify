@@ -24,6 +24,9 @@ export const ENV_WHITELIST: readonly string[] = [
   "TMPDIR",
   "HOME",
   "USERPROFILE",
+  "LOCALAPPDATA",
+  "APPDATA",
+  "PROGRAMDATA",
   "LANG",
   "LC_ALL",
 ];
