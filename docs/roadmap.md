@@ -30,7 +30,7 @@ Legend: `[ ]` todo, `[x]` done.
 ## M3 - Progress, XP, levels ([progression](spec/progression.md))
 
 - [x] **M3.1 Event log.** SQLite in the host, append-only, schema versioning. *Done when:* events survive restart and a test replays them, within the budgets in `spec/performance.md`. _Status: proven by Rust tests (restart, append-only triggers, newer-file refusal, migrations), the shared EventStore contract suite, EventLog tests and replay properties; budgets measured in `pnpm perf`. The store is not wired into the UI until M3.4._
-- [ ] **M3.2 Projections.** Pure functions for XP, level, streak, lesson status. *Done when:* property tests pass (XP monotonic without penalties, streak never negative) and the fold-100k-events budget in `spec/performance.md` holds.
+- [x] **M3.2 Projections.** Pure functions for XP, level, streak, lesson status. *Done when:* property tests pass (XP monotonic without penalties, streak never negative) and the fold-100k-events budget in `spec/performance.md` holds. _Status: day, level, award, penalty, streak and snapshot functions in `core/domain` with property, golden and edge tests (rollover, DST, future-dated events); 100k events project in 34 ms. Rest days (M4.3), the heatmap (M4.1) and review activity (M12) are not part of this step._
 - [ ] **M3.3 XP rubric validator.** Difficulty x minutes bands, rationale required. *Done when:* out-of-band XP fails L004.
 - [ ] **M3.4 Submit awards XP + Home.** Passing submit appends `LessonCompleted`; XP ring, level, streak, next quest on Home. *Done when:* restarting shows the same numbers.
 

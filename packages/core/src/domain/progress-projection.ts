@@ -1,0 +1,158 @@
+import type { Day } from "./days";
+import type { ProgressEvent } from "./progress-events";
+import { hintPenalty, levelAt, levelThreshold } from "./progression";
+import { replay } from "./replay";
+import { summarizeStreak, type StreakSummary } from "./streak";
+
+export interface LessonStatus {
+  /** `new` (never touched), `in_progress` (opened, run, hinted or revealed), `completed`. */
+  readonly status: "new" | "in_progress" | "completed";
+  /** Submits so far (passing or not). */
+  readonly attempts: number;
+  /** Failed submits so far; only meaningful before completion, where `computeAward` reads it. */
+  readonly failedSubmits: number;
+  readonly hintsUsed: number;
+  readonly revealed: boolean;
+}
+
+export interface ProjectionContext {
+  /** Names the learner's day for an instant (see `makeDayOf`). */
+  readonly dayOf: (isoUtc: string) => Day;
+  /** The current instant as ISO UTC (ends in `Z`), from the injected Clock. Events after it are ignored. */
+  readonly now: string;
+}
+
+export interface ProgressSnapshot {
+  /** Total XP: first-time awards minus hint penalties. */
+  readonly xp: number;
+  readonly level: number;
+  /** XP at which the current level started (a hint can never take XP below this). */
+  readonly levelFloorXp: number;
+  /** XP needed for the next level. */
+  readonly nextLevelXp: number;
+  readonly streak: StreakSummary;
+  /** Per lesson, keyed by `lessonKey`; read it with `lessonStatus`. */
+  readonly lessons: ReadonlyMap<string, LessonStatus>;
+  /** Events skipped, so the caller can log them. */
+  readonly ignored: { readonly future: number; readonly invalidTime: number };
+}
+
+const NEW_LESSON: LessonStatus = {
+  status: "new",
+  attempts: 0,
+  failedSubmits: 0,
+  hintsUsed: 0,
+  revealed: false,
+};
+
+/** Unambiguous map key for a lesson (ids are not guaranteed to avoid any separator). */
+export function lessonKey(courseId: string, lessonId: string): string {
+  return `${String(courseId.length)}:${courseId}${lessonId}`;
+}
+
+/** Status of one lesson; `new` when the log has never mentioned it. */
+export function lessonStatus(
+  snapshot: ProgressSnapshot,
+  courseId: string,
+  lessonId: string,
+): LessonStatus {
+  return snapshot.lessons.get(lessonKey(courseId, lessonId)) ?? NEW_LESSON;
+}
+
+/** The working state of one pass over the log. Mutated in place: a local accumulator, never shared. */
+interface Accumulator {
+  xp: number;
+  readonly lessons: Map<string, LessonStatus>;
+  readonly activeDays: Set<Day>;
+  readonly penaltyByDay: Map<Day, number>;
+  future: number;
+  invalidTime: number;
+}
+
+function touch(acc: Accumulator, key: string, change: Partial<LessonStatus>): void {
+  const before = acc.lessons.get(key) ?? NEW_LESSON;
+  const status = before.status === "completed" ? "completed" : "in_progress";
+  acc.lessons.set(key, { ...before, status, ...change });
+}
+
+/**
+ * Every progress view in one pass over the event log, oldest first (ADR 0004): XP and level with
+ * hint penalties, the streak, and the status of each lesson. Pure: the same events, day function
+ * and `now` always give the same snapshot.
+ */
+export function projectProgress(
+  events: Iterable<ProgressEvent>,
+  context: ProjectionContext,
+): ProgressSnapshot {
+  const nowMs = Date.parse(context.now);
+  if (Number.isNaN(nowMs)) throw new RangeError(`now is not a time: ${context.now}`);
+  const initial: Accumulator = {
+    xp: 0,
+    lessons: new Map(),
+    activeDays: new Set(),
+    penaltyByDay: new Map(),
+    future: 0,
+    invalidTime: 0,
+  };
+
+  const acc = replay(events, initial, (state, event) => {
+    const at = Date.parse(event.at);
+    if (Number.isNaN(at)) {
+      state.invalidTime++;
+      return state;
+    }
+    if (at > nowMs) {
+      state.future++;
+      return state;
+    }
+    const key = lessonKey(event.payload.courseId, event.payload.lessonId);
+    const before = state.lessons.get(key) ?? NEW_LESSON;
+    switch (event.type) {
+      case "LessonOpened":
+        touch(state, key, {});
+        break;
+      case "TestRunFinished":
+        if (event.payload.kind === "submit") {
+          touch(state, key, {
+            attempts: before.attempts + 1,
+            failedSubmits: before.failedSubmits + (event.payload.outcome === "passed" ? 0 : 1),
+          });
+        } else {
+          touch(state, key, {});
+        }
+        break;
+      case "LessonCompleted":
+        // Only the first completion earns XP; the recorded award is exact (re-rating never rewrites history).
+        if (before.status !== "completed") state.xp += event.payload.awardXp;
+        state.activeDays.add(context.dayOf(event.at));
+        state.lessons.set(key, { ...before, status: "completed" });
+        break;
+      case "HintRequested": {
+        const day = context.dayOf(event.at);
+        const spentToday = state.penaltyByDay.get(day) ?? 0;
+        const penalty = hintPenalty({ cost: event.payload.costXp, xp: state.xp, spentToday });
+        state.xp -= penalty;
+        state.penaltyByDay.set(day, spentToday + penalty);
+        touch(state, key, { hintsUsed: before.hintsUsed + 1 });
+        break;
+      }
+      case "SolutionRevealed":
+        touch(state, key, { revealed: true });
+        break;
+      case "HintDelivered":
+        break;
+    }
+    return state;
+  });
+
+  const level = levelAt(acc.xp);
+  return {
+    xp: acc.xp,
+    level,
+    levelFloorXp: levelThreshold(level),
+    nextLevelXp: levelThreshold(level + 1),
+    streak: summarizeStreak(acc.activeDays, context.dayOf(context.now)),
+    lessons: acc.lessons,
+    ignored: { future: acc.future, invalidTime: acc.invalidTime },
+  };
+}

@@ -51,6 +51,18 @@ Grid of days, columns are weeks (like a contribution graph), default last 26 wee
 
 Pure rules over events returning unlock events. Not in v1.
 
+## Implementation notes (M3.2)
+
+Pure functions in `packages/core/src/domain/` (`progression.ts`, `days.ts`, `streak.ts`, `progress-projection.ts`); `projectProgress(events, {dayOf, now})` does one pass over the log and returns XP, level, floor and next threshold, streak (current and longest) and per-lesson status. Decisions the sections above leave open:
+
+- **Time zone.** `core` has no clock or zone. The UI edge supplies a UTC-offset function per instant; `makeDayOf(offset, rolloverHour)` turns it into the day function (the offset is asked per instant, so DST needs no special case). Days are `YYYY-MM-DD` strings compared as whole-day numbers, never by subtracting instants.
+- **Penalty at the floor.** A hint's penalty is `min(cost, xp - levelFloor, dailyCap - spentToday)`, never negative: it is reduced to what fits, so a level can never be lost. The daily cap counts per learner day.
+- **Awards.** `computeAward` is the rule above (first two failed submits free, 10% each after, floor 50%, +20% of base with no hints and no reveal, 0 if revealed). The result is recorded in `LessonCompleted.awardXp`; the projection only sums recorded awards, first completion per lesson only.
+- **Lesson status.** `attempts` counts submits; `failedSubmits` counts failed ones (the input to `computeAward`). Any event on a lesson makes it `in_progress` until it is completed.
+- **Streak.** Active days come from `LessonCompleted` only (`ReviewCompleted` arrives with M12). Rest-day freezes are M4.3 and slot in as an extra input to `summarizeStreak`.
+- **Level-up.** The derived `LevelUp` view event is not emitted by the projection; M3.4 compares the snapshot before and after a submit.
+- **Bad events.** Events dated after `now` and events whose time cannot be read are skipped and counted in `ignored`, so the caller can log them.
+
 ## Required tests
 
 - Property: XP is monotonic when no penalties exist; level is non-decreasing over event order with penalties (floor rule).

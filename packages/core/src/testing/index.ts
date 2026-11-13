@@ -10,3 +10,4 @@ export { createRecordingLogger, type LogEntry, type RecordingLogger } from "./re
 export { SAMPLE_COURSE, lessonToml, sampleCourseFiles, type Files } from "./sample-course";
 export { createFixedClock, type FixedClock } from "./fixed-clock";
 export { createInMemoryEventStore } from "./in-memory-event-store";
+export * as progressEvents from "./progress-events";

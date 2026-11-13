@@ -46,3 +46,31 @@ export {
 } from "./test-report";
 export { presetEnv, resolveRunCommand, type RunSettings } from "./presets";
 export { replay } from "./replay";
+export {
+  DEFAULT_ROLLOVER_HOUR,
+  dayFromNumber,
+  dayNumber,
+  makeDayOf,
+  type Day,
+  type OffsetMinutes,
+} from "./days";
+export {
+  AWARD_FLOOR,
+  DAILY_HINT_PENALTY_CAP,
+  computeAward,
+  hintPenalty,
+  levelAt,
+  levelThreshold,
+  type AwardInput,
+  type HintPenaltyInput,
+} from "./progression";
+export { summarizeStreak, type StreakSummary } from "./streak";
+export type { ProgressEvent } from "./progress-events";
+export {
+  lessonKey,
+  lessonStatus,
+  projectProgress,
+  type LessonStatus,
+  type ProgressSnapshot,
+  type ProjectionContext,
+} from "./progress-projection";
