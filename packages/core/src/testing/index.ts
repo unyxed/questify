@@ -8,3 +8,5 @@ export { createScriptedTestRunner, type ScriptedTestRunner } from "./scripted-te
 export { createInMemoryUserSpace, type InMemoryUserSpace } from "./in-memory-user-space";
 export { createRecordingLogger, type LogEntry, type RecordingLogger } from "./recording-logger";
 export { SAMPLE_COURSE, lessonToml, sampleCourseFiles, type Files } from "./sample-course";
+export { createFixedClock, type FixedClock } from "./fixed-clock";
+export { createInMemoryEventStore } from "./in-memory-event-store";

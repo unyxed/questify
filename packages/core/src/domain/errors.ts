@@ -94,3 +94,14 @@ export class RunCancelledError extends Error {
     this.name = "RunCancelledError";
   }
 }
+
+/** The app tried to record an event that does not match its schema: a programming error. */
+export class InvalidEventError extends Error {
+  constructor(
+    readonly eventType: string,
+    readonly problem: string,
+  ) {
+    super(`Cannot record ${eventType}: ${problem}`);
+    this.name = "InvalidEventError";
+  }
+}

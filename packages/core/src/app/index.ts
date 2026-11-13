@@ -43,3 +43,4 @@ export {
   type QuestRef,
   type RunKind,
 } from "./lesson-session";
+export { EventLog, type EventLogDeps, type LoadedEvents } from "./event-log";

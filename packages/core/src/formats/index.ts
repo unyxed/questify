@@ -33,3 +33,13 @@ export { SkillsFileSchema, parseSkillsFile, type Skill, type SkillsFile } from "
 export { ThemeFileSchema, parseThemeFile, type ThemeFile } from "./theme";
 export { TraceabilityFileSchema, parseTraceabilityFile, type Traceability } from "./traceability";
 export { parseTomlWith } from "./toml";
+export {
+  EVENT_PAYLOADS,
+  EVENT_SCHEMA_VERSION,
+  isEventType,
+  parseStoredEvent,
+  type DomainEvent,
+  type EventType,
+  type KnownEvent,
+  type ParsedEvent,
+} from "./events";

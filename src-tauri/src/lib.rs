@@ -54,6 +54,12 @@ pub fn run() {
             app.manage(commands::userspace::UserSpaceState::new(
                 paths.user_space_dir.clone(),
             ));
+            let events = store::EventStore::open(&paths.data_dir.join("events.sqlite3"))
+                .map(std::sync::Arc::new);
+            if let Err(reason) = &events {
+                tracing::error!(%reason, "event log unavailable");
+            }
+            app.manage(commands::store::StoreState(events));
             app.manage(paths);
             Ok(())
         })
@@ -70,6 +76,8 @@ pub fn run() {
             commands::courses::courses_read_text,
             commands::runner::runner_run,
             commands::runner::runner_cancel,
+            commands::store::store_append,
+            commands::store::store_read,
             commands::workspace::workspace_ensure,
             commands::workspace::workspace_read,
             commands::workspace::workspace_write,

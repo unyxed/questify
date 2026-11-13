@@ -7,6 +7,7 @@ export {
   CourseLoadError,
   CourseNotFoundError,
   InvalidColorError,
+  InvalidEventError,
   LessonLoadError,
   RepoAccessError,
   RunCancelledError,
@@ -44,3 +45,4 @@ export {
   type TestVisibility,
 } from "./test-report";
 export { presetEnv, resolveRunCommand, type RunSettings } from "./presets";
+export { replay } from "./replay";

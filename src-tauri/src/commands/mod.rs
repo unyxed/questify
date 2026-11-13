@@ -4,5 +4,6 @@
 pub mod app;
 pub mod courses;
 pub mod runner;
+pub mod store;
 pub mod userspace;
 pub mod workspace;

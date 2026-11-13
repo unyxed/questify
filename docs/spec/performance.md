@@ -19,6 +19,10 @@ The app must stay fast while it grows. Performance is tested like behavior: each
 | Course load | 500 lessons through the port (in-memory repo) | 1.5 s | 5 s |
 | Runner | trivial lesson run, Node adapter | 41 ms | 500 ms |
 | Runner | trivial lesson run, Rust adapter | 46 ms | 500 ms |
+| Event log | append one event (Rust, SQLite, durable) | 0.9 ms | 5 ms |
+| Event log | open + read 100k events (Rust) | 57 ms | 1000 ms |
+| Event log | parse, validate and fold 100k events (core) | 23 ms | 300 ms |
+| Event log | load scaling 10k -> 100k | x12 | < x30 |
 | Bundle | JavaScript raw / gzip | 1.20 MB / 381 kB | 1.5 MB / 480 kB |
 | Bundle | CSS raw | 21 kB | 40 kB |
 
@@ -28,7 +32,6 @@ Known finding: the in-memory repo re-sorts all keys per listing, so loading is q
 
 | Milestone | Budget |
 |---|---|
-| M3.1 event log | append 1 event < 5 ms; open + replay 100k events < 1 s; file size per event bounded |
 | M3.2 projections | fold 100k events < 200 ms; incremental update for one event < 1 ms |
 | M3.4 Home | cold start to first meaningful paint of Home measured in the built app |
 | M4.1 heatmap | 5 years of days renders < 16 ms per frame |
@@ -36,6 +39,8 @@ Known finding: the in-memory repo re-sorts all keys per listing, so loading is q
 | M7.1 scheduler | an idle app runs zero loops (assert no pending timers/rAF) |
 | M8 video | seek/chapter switch latency measured, no dropped UI frames while playing |
 | M14 | installer size, cold start time, idle memory recorded per OS |
+
+Event size is bounded by the 64 kB payload cap in the host (`spec/event-log.md`); real events are a few hundred bytes.
 
 ## Principles
 

@@ -1,10 +1,10 @@
 # Progression: XP, levels, streaks, heatmap
 
-Everything here is a pure function of the event log (ADR 0004). Numbers are defaults in `domain/progression.py` and may move to config later; changing them is safe because projections are recomputed from events.
+Everything here is a pure function of the event log (ADR 0004). Numbers are defaults in `packages/core/src/domain/` (progression, M3.2) and may move to config later; changing them is safe because projections are recomputed from events.
 
 ## Events (v1)
 
-`LessonOpened`, `ChapterWatched(course_id, lesson_id, from, to)`, `SkillTierReached` (derived), `TestRunFinished(kind, outcome, course_id, lesson_id, failed_count)`, `LessonCompleted(course_id, lesson_id, course_version, award_xp)`, `HintRequested(tier, cost_xp)`, `HintDelivered(tier, source)`, `SolutionRevealed`, `WorkspaceReset`, `NodeMarked(node_id, state)`, `ReviewCompleted`, `TeachBackGraded`, `CourseCreated`. Events are immutable; add fields, never change meaning.
+`LessonOpened`, `ChapterWatched(course_id, lesson_id, from, to)`, `SkillTierReached` (derived), `TestRunFinished(kind, outcome, course_id, lesson_id, failed_count)`, `LessonCompleted(course_id, lesson_id, course_version, award_xp)`, `HintRequested(tier, cost_xp)`, `HintDelivered(tier, source)`, `SolutionRevealed`, `WorkspaceReset`, `NodeMarked(node_id, state)`, `ReviewCompleted`, `TeachBackGraded`, `CourseCreated`. Events are immutable; add fields, never change meaning. This list gives names only: payload fields are camelCase on disk (`courseId`, `lessonId`, `failedCount`, `awardXp`, `costXp`), and the exact shapes live in `spec/event-log.md`.
 
 ## XP awards
 
@@ -12,7 +12,7 @@ Everything here is a pure function of the event log (ADR 0004). Numbers are defa
 - Failed submits before the first pass: after 2 failed submits, each further failed submit reduces the award by 10%, to a floor of 50% of base.
 - No-hint bonus: +20% of base if the lesson was completed with zero hints and no solution reveal.
 - Revealed solution: lesson can still be completed for 0 XP (kept for streak purposes and roadmap progress).
-- Re-completing a lesson gives no XP. Review battles (M9) award separate, smaller XP.
+- Re-completing a lesson gives no XP. Review battles (M12) award separate, smaller XP.
 - There are no fixed-XP read/watch lessons. A chapter lesson's XP comes from its rubric `xp` (lesson-format.md) and is earned by the practice, never by watching alone. A chapter with no practice may be self-attested for at most 5 XP.
 - XP is dynamic: each lesson's base XP is set by the course-making agent from difficulty and time, and validated against bands. `LessonCompleted.award_xp` records the exact amount awarded, so later re-rating never rewrites history.
 - Each award is split across skills by lesson `share`; `SkillXPGained(skill_id, xp)` is a derived projection (skill-tree.md).

@@ -1,6 +1,6 @@
 /**
  * Ports: interfaces implemented by adapters (Rust host, Node CLI) and by test fakes.
- * Planned: EventStore, AIProvider, MediaProbe, Clock, Rng, Opener.
+ * Planned: AIProvider, MediaProbe, Rng.
  */
 export type { ConfigStore } from "./config-store";
 export type { CourseRepo } from "./course-repo";
@@ -21,3 +21,5 @@ export type {
   WorkspaceKey,
 } from "./workspace";
 export type { CancelSignal, RunRequest, TestRunner } from "./test-runner";
+export type { Clock } from "./clock";
+export type { EventStore, NewEvent, StoredEvent } from "./event-store";

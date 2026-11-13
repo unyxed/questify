@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "deps": "depcruise packages apps --config .dependency-cruiser.cjs",
     "check:env": "node scripts/check-env.mjs",
-    "perf": "pnpm --filter @questify/desktop build && pnpm --filter @questify/perf perf && cargo test --manifest-path src-tauri/Cargo.toml --release perf_ -- --nocapture"
+    "perf": "pnpm --filter @questify/desktop build && pnpm --filter @questify/perf perf && cargo test --manifest-path src-tauri/Cargo.toml --release perf_ -- --nocapture --test-threads=1"
   },
   "engines": {
     "node": ">=22",
