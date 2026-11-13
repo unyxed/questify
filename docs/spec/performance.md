@@ -20,7 +20,7 @@ The app must stay fast while it grows. Performance is tested like behavior: each
 | Course load | 500 lessons through the port (in-memory repo) | 1.5 s | 5 s |
 | Runner | trivial lesson run, Node adapter | 41 ms | 500 ms |
 | Runner | trivial lesson run, Rust adapter | 46 ms | 500 ms |
-| Event log | append one event (Rust, SQLite, durable) | 0.9 ms | 5 ms |
+| Event log | append one event (Rust, SQLite, durable; waits for the disk) | 0.9 ms (about 26 ms on a shared CI disk) | 20 ms (x3 in CI) |
 | Event log | open + read 100k events (Rust) | 57 ms | 1000 ms |
 | Event log | parse, validate and fold 100k events (core) | 23 ms | 300 ms |
 | Event log | load scaling 10k -> 100k | x12 | < x30 |
