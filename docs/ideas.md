@@ -19,6 +19,12 @@ Agents: never build from this file unless the idea has been moved to `Planned` a
 
 ## Inbox
 
+### Refresh the day at midnight
+- Why: the streak and dock only recompute on Home mount or on a new event, so after midnight they stay stale on other screens until then
+- Touches: core/app/Progress, shell (a day-change timer must go through the shared scheduler)
+- Size: S
+- Notes: M3.4 review, finding 7.
+
 ### Achievements and badges
 - Why: milestone moments beyond XP (first perfect submit, 7-day streak, no-hint chapter)
 - Touches: progression spec, pet reactions, dashboard

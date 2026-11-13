@@ -1,4 +1,4 @@
-import type { app } from "@questify/core";
+import type { app, domain } from "@questify/core";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import type { Scheduler } from "../motion";
 import type { LibraryController } from "../screens/library/library-controller";
@@ -13,6 +13,8 @@ export interface ShellServices {
   readonly toasts: ToastStore;
   /** Opens a lesson workspace, saves its files, runs its tests, opens it in Zed (M2.4). */
   readonly lessonSession: app.LessonSession;
+  /** XP, level, streak and lesson status from the event log; records finished runs (M3.4). */
+  readonly progress: app.Progress;
   /** The one animation loop of the window (idle means no loop). */
   readonly scheduler: Scheduler;
 }
@@ -43,4 +45,10 @@ export function useShellState(): app.ShellState {
 export function useToasts(): readonly Toast[] {
   const { toasts } = useServices();
   return useSyncExternalStore(toasts.subscribe, () => toasts.toasts);
+}
+
+/** The current progress projection. Re-renders when a run changes it. */
+export function useProgress(): domain.ProgressSnapshot {
+  const { progress } = useServices();
+  return useSyncExternalStore(progress.subscribe, () => progress.snapshot);
 }

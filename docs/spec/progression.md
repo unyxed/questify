@@ -61,6 +61,7 @@ Pure functions in `packages/core/src/domain/` (`progression.ts`, `days.ts`, `str
 - **Lesson status.** `attempts` counts submits; `failedSubmits` counts failed ones (the input to `computeAward`). Any event on a lesson makes it `in_progress` until it is completed.
 - **Streak.** Active days come from `LessonCompleted` only (`ReviewCompleted` arrives with M12). Rest-day freezes are M4.3 and slot in as an extra input to `summarizeStreak`.
 - **Level-up.** The derived `LevelUp` view event is not emitted by the projection; M3.4 compares the snapshot before and after a submit.
+- **Timeouts and crashes.** A submit whose run timed out or crashed is not a pass, so it counts as a failed submit (it can reduce the award). If that proves unfair, the change is one line in `Progress.recordRun`.
 - **Bad events.** Events dated after `now` and events whose time cannot be read are skipped and counted in `ignored`, so the caller can log them.
 
 ## Required tests

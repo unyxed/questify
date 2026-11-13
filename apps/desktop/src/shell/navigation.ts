@@ -23,7 +23,6 @@ export interface OpenLesson {
 
 /** What a not-yet-built screen says about itself. */
 export const COMING_SOON: Readonly<Record<string, { blurb: string; arrives: string }>> = {
-  home: { blurb: "Today at a glance: XP, streak and the quest to continue.", arrives: "M3.4" },
   map: { blurb: "Your roadmap as a place you move through.", arrives: "M6" },
   tree: { blurb: "The skills you are building, as a tree.", arrives: "M9" },
   stats: { blurb: "Totals, streaks and where you are weakest.", arrives: "M4.2" },

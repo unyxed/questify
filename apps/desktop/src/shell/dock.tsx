@@ -1,28 +1,39 @@
 import { Flame, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
-import { useShellState } from "./context";
+import { homeNumbers } from "../screens/home/home-model";
+import { XpRing as Ring } from "../views/xp-ring/xp-ring";
+import { useProgress, useShellState } from "./context";
 
 const isMac = typeof navigator !== "undefined" && /mac/i.test(navigator.userAgent);
 
 function XpRing() {
-  const r = 11;
-  const c = 2 * Math.PI * r;
+  const n = homeNumbers(useProgress());
   return (
     <div className="dock-item" title="XP">
-      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-        <circle cx="15" cy="15" r={r} className="ring-track" />
-        <circle
-          cx="15"
-          cy="15"
-          r={r}
-          className="ring-fill"
-          strokeDasharray={c}
-          strokeDashoffset={c}
-          transform="rotate(-90 15 15)"
-        />
-      </svg>
-      <span className="dock-value">0 XP</span>
+      <Ring fraction={n.levelFraction} />
+      <span className="dock-value">{n.xp} XP</span>
     </div>
+  );
+}
+
+function LevelItem() {
+  const n = homeNumbers(useProgress());
+  return (
+    <Item title="Level">
+      <span className="dock-value">Lv {n.level}</span>
+    </Item>
+  );
+}
+
+function StreakItem() {
+  const n = homeNumbers(useProgress());
+  return (
+    <Item title="Streak">
+      <Flame size={16} strokeWidth={1.6} aria-hidden="true" />
+      <span className="dock-value">
+        {n.streak} {n.streak === 1 ? "day" : "days"}
+      </span>
+    </Item>
   );
 }
 
@@ -34,24 +45,15 @@ function Item(props: { title: string; children: ReactNode }) {
   );
 }
 
-/** Bottom HUD. Values are placeholders until progress (M3) exists; the layout decides what shows. */
+/** Bottom HUD with live progress numbers; the layout decides what shows. */
 function Widget({ id }: { id: string }) {
   switch (id) {
     case "xpRing":
       return <XpRing />;
     case "level":
-      return (
-        <Item title="Level">
-          <span className="dock-value">Lv 1</span>
-        </Item>
-      );
+      return <LevelItem />;
     case "streak":
-      return (
-        <Item title="Streak">
-          <Flame size={16} strokeWidth={1.6} aria-hidden="true" />
-          <span className="dock-value">0 days</span>
-        </Item>
-      );
+      return <StreakItem />;
     case "quest":
       return (
         <Item title="Today's quest">

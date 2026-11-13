@@ -155,7 +155,6 @@
 .ring-track,
 .ring-fill {
   fill: none;
-  stroke-width: 3;
 }
 .ring-track {
   stroke: var(--color-line);

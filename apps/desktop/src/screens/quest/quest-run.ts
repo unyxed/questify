@@ -3,7 +3,15 @@ import { domain, type app } from "@questify/core";
 export type RunState =
   | { readonly kind: "idle" }
   | { readonly kind: "running"; readonly run: app.RunKind }
-  | { readonly kind: "done"; readonly run: app.RunKind; readonly report: domain.TestReport }
+  | {
+      readonly kind: "done";
+      readonly run: app.RunKind;
+      readonly report: domain.TestReport;
+      /** What the run changed in progress; null when nothing is tracked (or saving it failed). */
+      readonly outcome: app.RunOutcome | null;
+      /** Why progress could not be saved, if it could not. The test results are still shown. */
+      readonly progressError: string | null;
+    }
   | { readonly kind: "cancelled"; readonly run: app.RunKind }
   | { readonly kind: "failed"; readonly run: app.RunKind; readonly message: string };
 
@@ -15,6 +23,9 @@ export interface QuestRunDeps {
    * files that could not be written because they conflict with an outside edit.
    */
   readonly saveAll: () => Promise<readonly string[]>;
+  /** Records the finished run as progress (XP, attempts). Absent in tests that do not track it. */
+  readonly record?:
+    ((run: app.RunKind, report: domain.TestReport) => Promise<app.RunOutcome>) | undefined;
 }
 
 /**
@@ -60,7 +71,14 @@ export class QuestRun {
         return;
       }
       const report = await this.#deps.session.run(this.#deps.ref, run, abort.signal);
-      this.#set({ kind: "done", run, report });
+      let outcome: app.RunOutcome | null = null;
+      let progressError: string | null = null;
+      try {
+        outcome = (await this.#deps.record?.(run, report)) ?? null;
+      } catch (error) {
+        progressError = error instanceof Error ? error.message : "Progress could not be saved.";
+      }
+      this.#set({ kind: "done", run, report, outcome, progressError });
     } catch (error) {
       if (error instanceof domain.RunCancelledError) {
         this.#set({ kind: "cancelled", run });

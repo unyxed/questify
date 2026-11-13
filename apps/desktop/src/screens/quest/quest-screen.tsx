@@ -15,7 +15,11 @@ import "./quest.css";
 
 type Loaded =
   | { readonly state: "loading" }
-  | { readonly state: "ready"; readonly lesson: app.LoadedLesson }
+  | {
+      readonly state: "ready";
+      readonly lesson: app.LoadedLesson;
+      readonly courseVersion: string | null;
+    }
   | { readonly state: "failed"; readonly message: string };
 
 function Chips({ lesson }: { lesson: app.LoadedLesson }) {
@@ -102,7 +106,7 @@ export function QuestScreen(props: {
   onBack: () => void;
 }) {
   const { controller, open, onBack } = props;
-  const { lessonSession, scheduler, toasts } = useServices();
+  const { lessonSession, progress, scheduler, toasts } = useServices();
   const { layout, layoutName, settings } = useShellState();
   const reduceMotion = useReduceMotion();
   const [loaded, setLoaded] = useState<{ key: string; value: Loaded } | null>(null);
@@ -110,10 +114,12 @@ export function QuestScreen(props: {
 
   useEffect(() => {
     let alive = true;
-    controller.library
-      .loadLesson(open.course, open.lesson)
+    Promise.all([
+      controller.library.loadLesson(open.course, open.lesson),
+      controller.library.courseVersion(open.course),
+    ])
       .then(
-        (lesson): Loaded => ({ state: "ready", lesson }),
+        ([lesson, courseVersion]): Loaded => ({ state: "ready", lesson, courseVersion }),
         (error: unknown): Loaded => ({
           state: "failed",
           message: error instanceof Error ? error.message : "The lesson could not be opened.",
@@ -130,7 +136,8 @@ export function QuestScreen(props: {
 
   const current: Loaded = loaded?.key === key ? loaded.value : { state: "loading" };
   const lesson = current.state === "ready" ? current.lesson : null;
-  const quest = useQuest(lessonSession, open.course, lesson);
+  const courseVersion = current.state === "ready" ? current.courseVersion : null;
+  const quest = useQuest(lessonSession, progress, open.course, lesson, courseVersion);
   const ready = quest.state === "ready" ? quest : null;
 
   const openInZed = useCallback(() => {

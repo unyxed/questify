@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { HomeScreen } from "../screens/home/home-screen";
 import { LibraryScreen } from "../screens/library/library-screen";
 import { QuestScreen } from "../screens/quest/quest-screen";
 import { CommandBar } from "./command-bar";
@@ -20,15 +21,15 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * The workstation: title bar, rail, the current screen, dock, command bar. Until Home exists
- * (roadmap M3.4) the app opens on the Library, the one screen with real content. The Library stays
- * mounted (hidden) while another screen shows, so it keeps its place and its loaded lessons.
+ * The workstation: title bar, rail, the current screen, dock, command bar. The app opens on Home.
+ * The Library stays mounted (hidden) while another screen shows, so it keeps its place and its
+ * loaded lessons.
  */
 export function Shell() {
   const { libraryController } = useServices();
   const { layout } = useShellState();
   const [commandsOpen, setCommandsOpen] = useState(false);
-  const [screen, setScreen] = useState<ScreenId>("library");
+  const [screen, setScreen] = useState<ScreenId>("home");
   const [openLesson, setOpenLesson] = useState<OpenLesson | null>(null);
   const reloadLibrary = useCallback(() => {
     libraryController.refresh();
@@ -57,6 +58,20 @@ export function Shell() {
     switch (screen) {
       case "library":
         return null;
+      case "home":
+        return (
+          <HomeScreen
+            controller={libraryController}
+            active={!commandsOpen}
+            onContinue={(course, lesson) => {
+              setOpenLesson({ course, lesson });
+              setScreen("quest");
+            }}
+            onLibrary={() => {
+              setScreen("library");
+            }}
+          />
+        );
       case "quest":
         return openLesson === null ? (
           <section className="pane screen-placeholder" aria-label="Quest">

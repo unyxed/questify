@@ -21,8 +21,10 @@ export type QuestSetup =
  */
 export function useQuest(
   session: app.LessonSession,
+  progress: app.Progress,
   course: string,
   lesson: app.LoadedLesson | null,
+  courseVersion: string | null,
 ): QuestSetup {
   const [setup, setSetup] = useState<{ key: string; value: QuestSetup } | null>(null);
   const key = lesson === null ? "" : `${course}/${lesson.folder}`;
@@ -32,13 +34,30 @@ export function useQuest(
     const paths = lesson.lesson?.run?.edit ?? [];
     const ref: app.QuestRef = { course, lesson };
     const files = new QuestFiles({ session, ref, paths });
-    const run = new QuestRun({ session, ref, saveAll: () => files.saveAll() });
+    const meta = lesson.lesson;
+    const progressRef: app.LessonProgressRef | null =
+      meta === null || courseVersion === null
+        ? null
+        : { courseId: course, lessonId: meta.id, courseVersion, baseXp: meta.xp };
+    const run = new QuestRun({
+      session,
+      ref,
+      saveAll: () => files.saveAll(),
+      record:
+        progressRef === null
+          ? undefined
+          : (kind, report) => progress.recordRun(progressRef, kind, report),
+    });
     const life = { alive: true };
     let unwatch: (() => void) | null = null;
 
     void (async () => {
       try {
         await session.open(ref);
+        if (progressRef !== null) {
+          // Best effort: a failed "opened" record must not stop the learner from working.
+          progress.lessonOpened(progressRef).catch(() => undefined);
+        }
         await files.load();
         const stop = await session.watch(ref, (change) => {
           void files.onChanged(change.path);
@@ -66,7 +85,7 @@ export function useQuest(
       unwatch?.();
       files.dispose();
     };
-  }, [session, course, lesson, key]);
+  }, [session, progress, course, lesson, courseVersion, key]);
 
   return setup?.key === key ? setup.value : { state: "preparing" };
 }

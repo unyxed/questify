@@ -145,6 +145,11 @@ export class CourseLibrary {
     return loaded;
   }
 
+  /** The `version` from course.toml, or null if the course cannot be read (see `listCourses` for why). */
+  async courseVersion(folder: string): Promise<string | null> {
+    return (await this.#readCourse(folder)).course?.version ?? null;
+  }
+
   async #listing(folder: string): Promise<CourseListing> {
     const { course, problems } = await this.#readCourse(folder);
     const lessonCount =

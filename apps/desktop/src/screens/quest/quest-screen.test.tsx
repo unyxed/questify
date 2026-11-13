@@ -1,115 +1,21 @@
 // @vitest-environment jsdom
-import { EditorView } from "@codemirror/view";
 import { app, testing } from "@questify/core";
+import { act, cleanup, configure, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
-  act,
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createScheduler } from "../../motion";
-import { ShellProvider, type ShellServices } from "../../shell/context";
-import { known } from "../../shell/registry";
-import { ToastStore } from "../../shell/toast-store";
-import type { WindowControls } from "../../shell/window-controls";
-import { shippedDefaults } from "../../userspace/defaults";
-import { LibraryController } from "../library/library-controller";
-import { QuestScreen } from "./quest-screen";
+  FAIL,
+  PASS,
+  editorView,
+  installDomStubs,
+  press,
+  ready,
+  setup,
+} from "./quest-screen.test-kit";
 
 // The whole screen renders on every run; a slow CI runner needs more than the 1 s default.
 configure({ asyncUtilTimeout: 5000 });
-
-const PASS =
-  '<testsuite><testcase classname="tests.test_a" name="test_a"/>' +
-  '<testcase classname="tests_hidden.test_h" name="test_h"/></testsuite>';
-const FAIL =
-  '<testsuite><testcase classname="tests.test_a" name="test_a"><failure message="expected 2 got 1"/></testcase>' +
-  '<testcase classname="tests_hidden.test_h" name="test_h"><failure message="SECRET"/></testcase></testsuite>';
-
-beforeAll(() => {
-  // jsdom has no layout, observers or media queries; the screen and CodeMirror only need these to exist.
-  const rect = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 };
-  Range.prototype.getBoundingClientRect = () => ({ ...rect, toJSON: () => rect });
-  Range.prototype.getClientRects = () => ({
-    length: 0,
-    item: () => null,
-    [Symbol.iterator]: [][Symbol.iterator],
-  });
-  class NoopObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  vi.stubGlobal("ResizeObserver", NoopObserver);
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-});
+beforeAll(installDomStubs);
 afterEach(cleanup);
-
-const noWindow: WindowControls = {
-  minimize: () => Promise.resolve(),
-  toggleMaximize: () => Promise.resolve(),
-  close: () => Promise.resolve(),
-  isMaximized: () => Promise.resolve(false),
-  onMaximizedChange: () => Promise.resolve(() => undefined),
-};
-
-async function setup(
-  answer: Parameters<typeof testing.createScriptedTestRunner>[0] = () => ({ junitXml: PASS }),
-  options: { settings?: Record<string, unknown>; zedError?: string } = {},
-) {
-  const repo = testing.createInMemoryCourseRepo(testing.sampleCourseFiles());
-  const library = new app.CourseLibrary({ repo });
-  const controller = new LibraryController(library, Promise.resolve(), () => []);
-  const workspace = testing.createInMemoryWorkspace(repo);
-  const runner = testing.createScriptedTestRunner(answer);
-  const opener = testing.createRecordingOpener(options.zedError);
-  const lessonSession = new app.LessonSession({ repo, workspace, runner, opener });
-  const space = testing.createInMemoryUserSpace();
-  if (options.settings) space.files.set("settings/settings", JSON.stringify(options.settings));
-  const shell = new app.ShellConfig({ userSpace: space, defaults: shippedDefaults, known });
-  await shell.start("dark");
-  const toasts = new ToastStore();
-  const services: ShellServices = {
-    shell,
-    libraryController: controller,
-    windowControls: noWindow,
-    toasts,
-    lessonSession,
-    scheduler: createScheduler({ request: () => 1, cancel: () => undefined }),
-  };
-  const onBack = vi.fn();
-  render(
-    <ShellProvider services={services}>
-      <QuestScreen
-        controller={controller}
-        open={{ course: "demo", lesson: "01-grow" }}
-        onBack={onBack}
-      />
-    </ShellProvider>,
-  );
-  const key = { course: "demo", lesson: "01-grow", target: "host" as const };
-  return { workspace, runner, opener, toasts, onBack, key, lessonSession };
-}
-
-const editorView = (): EditorView => {
-  const dom = document.querySelector<HTMLElement>(".cm-editor");
-  const view = dom === null ? null : EditorView.findFromDOM(dom);
-  if (view === null) throw new Error("the editor is not on screen yet");
-  return view;
-};
-const ready = () => screen.findByRole("tablist", { name: "Files" });
-const press = (init: KeyboardEventInit) => {
-  fireEvent.keyDown(document.body, init);
-};
 
 describe("QuestScreen", () => {
   it("shows the lesson as formatted text, with links and images as plain text", async () => {

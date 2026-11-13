@@ -105,3 +105,17 @@ export class InvalidEventError extends Error {
     this.name = "InvalidEventError";
   }
 }
+
+/**
+ * Progress could not be read from the event log, so nothing was recorded. Recording on top of an
+ * unread history could award a lesson twice, so the app refuses until the log can be read.
+ */
+export class ProgressUnavailableError extends Error {
+  constructor(reason: string, options?: { cause?: unknown }) {
+    super(
+      `Your progress could not be read (${reason}), so nothing was recorded. Close and reopen the app; your history is not lost.`,
+      options,
+    );
+    this.name = "ProgressUnavailableError";
+  }
+}

@@ -220,3 +220,32 @@ fn an_unreadable_payload_row_does_not_hide_the_rest() {
     assert_eq!(all[1].payload, serde_json::Value::Null);
     assert_eq!(all[2].payload, json!({"n": 3}));
 }
+
+/// The wire shape between the TypeScript adapter (`adapters/tauri-event-store.ts`) and the
+/// commands: camelCase keys, `type` for the event type. A rename on either side must fail here.
+#[test]
+fn the_wire_format_matches_what_the_typescript_adapter_sends_and_expects() {
+    let sent = json!({
+        "at": "2026-11-13T08:00:00.000Z",
+        "type": "LessonCompleted",
+        "schemaVersion": 1,
+        "payload": {"courseId": "c", "lessonId": "l", "courseVersion": "0.1.0", "awardXp": 24}
+    });
+    let event: NewEvent = serde_json::from_value(sent).unwrap();
+    assert_eq!(event.kind, "LessonCompleted");
+    assert_eq!(event.schema_version, 1);
+
+    let store = EventStore::in_memory().unwrap();
+    let stored = store.append(&event).unwrap();
+    let back = serde_json::to_value(&stored).unwrap();
+    assert_eq!(
+        back,
+        json!({
+            "id": 1,
+            "at": "2026-11-13T08:00:00.000Z",
+            "type": "LessonCompleted",
+            "schemaVersion": 1,
+            "payload": {"courseId": "c", "lessonId": "l", "courseVersion": "0.1.0", "awardXp": 24}
+        })
+    );
+}

@@ -3,7 +3,7 @@
  * Each rule has a failing fixture in contracts/fixtures; see contracts/contracts.test.ts.
  */
 const CORE_ALLOWED_NPM = "node_modules/(zod|smol-toml|fast-xml-parser)(/|$)";
-const TEST_FILE = "\\.test\\.tsx?$";
+const TEST_FILE = "\\.test(-kit)?\\.tsx?$";
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {

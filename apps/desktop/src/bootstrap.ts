@@ -1,7 +1,9 @@
 import { app } from "@questify/core";
 import { createElement, type ReactElement } from "react";
+import { createLocalDayOf, createSystemClock } from "./adapters/system-clock";
 import { createTauriConfigStore } from "./adapters/tauri-config-store";
 import { createTauriCourseRepo } from "./adapters/tauri-course-repo";
+import { createTauriEventStore } from "./adapters/tauri-event-store";
 import { createTauriLogger } from "./adapters/tauri-logger";
 import { createTauriOpener } from "./adapters/tauri-opener";
 import { createTauriTestRunner } from "./adapters/tauri-test-runner";
@@ -97,6 +99,24 @@ export function bootstrap(): ReactElement {
     });
   });
 
+  // Progress: the event log (SQLite in the host) is read once at start; screens show it live.
+  const clock = createSystemClock();
+  const progress = new app.Progress({
+    log: new app.EventLog({ store: createTauriEventStore(), clock, logger }),
+    clock,
+    dayOf: createLocalDayOf(),
+    logger,
+  });
+  progress.load().catch((error: unknown) => {
+    const detail = error instanceof Error ? error.message : "unknown error";
+    logger.error(`could not read your progress: ${detail}`);
+    toasts.push({
+      severity: "error",
+      title: "Could not load your progress",
+      message: `${detail}. XP and streak start from zero until this is fixed; nothing was deleted.`,
+    });
+  });
+
   const services: ShellServices = {
     shell,
     libraryController: new LibraryController(
@@ -112,6 +132,7 @@ export function bootstrap(): ReactElement {
       runner: createTauriTestRunner(),
       opener: createTauriOpener(),
     }),
+    progress,
     scheduler: createScheduler(),
   };
   return createElement(ShellProvider, { services, children: createElement(Shell) });

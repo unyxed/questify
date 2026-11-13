@@ -25,6 +25,7 @@ The app must stay fast while it grows. Performance is tested like behavior: each
 | Event log | load scaling 10k -> 100k | x12 | < x30 |
 | Progress | project (XP, level, streak, lesson status) 100k events | 34 ms | 200 ms |
 | Progress | projection scaling 10k -> 100k | x9 | < x30 |
+| Progress | record a passing submit (2 events, re-projected) on a 100k-event history | 54 ms | 250 ms |
 | Bundle | JavaScript raw / gzip | 1.20 MB / 381 kB | 1.5 MB / 480 kB |
 | Bundle | CSS raw | 21 kB | 40 kB |
 
@@ -34,7 +35,6 @@ Known finding: the in-memory repo re-sorts all keys per listing, so loading is q
 
 | Milestone | Budget |
 |---|---|
-| M3.4 incremental update | applying one new event to the snapshot < 1 ms (M3.2 only has the full fold; M3.4 decides whether it needs an incremental path) |
 | M3.4 Home | cold start to first meaningful paint of Home measured in the built app |
 | M4.1 heatmap | 5 years of days renders < 16 ms per frame |
 | M6.3 map | 500 nodes + edges, pan/zoom stays < 16.7 ms p95 frame time (headless benchmark) |

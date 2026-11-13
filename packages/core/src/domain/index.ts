@@ -8,6 +8,7 @@ export {
   CourseNotFoundError,
   InvalidColorError,
   InvalidEventError,
+  ProgressUnavailableError,
   LessonLoadError,
   RepoAccessError,
   RunCancelledError,

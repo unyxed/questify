@@ -44,3 +44,10 @@ export {
   type RunKind,
 } from "./lesson-session";
 export { EventLog, type EventLogDeps, type LoadedEvents } from "./event-log";
+export {
+  Progress,
+  type AwardBreakdown,
+  type LessonProgressRef,
+  type ProgressDeps,
+  type RunOutcome,
+} from "./progress";
