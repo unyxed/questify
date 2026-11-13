@@ -55,7 +55,12 @@ export interface WeakLesson {
 
 export interface Stats {
   readonly totals: StatsTotals;
-  readonly streak: { readonly current: number; readonly longest: number };
+  readonly streak: {
+    readonly current: number;
+    readonly longest: number;
+    /** Rest-day freezes still available in the last 30 days. */
+    readonly freezesLeft: number;
+  };
   readonly courses: readonly CourseProgress[];
   /** The lessons that cost the most effort, hardest first (only lessons with a struggle above 0). */
   readonly weakest: readonly WeakLesson[];
@@ -158,7 +163,11 @@ export function computeStats(
       hintsUsed,
       solutionsRevealed,
     },
-    streak: { current: snapshot.streak.current, longest: snapshot.streak.longest },
+    streak: {
+      current: snapshot.streak.current,
+      longest: snapshot.streak.longest,
+      freezesLeft: snapshot.streak.freezesLeft,
+    },
     courses: courseRows,
     weakest: weak.slice(0, Math.max(0, weakestLimit)),
   };

@@ -17,7 +17,7 @@ export function weeksThatFit(
   return Math.min(MAX_WEEKS, Math.max(MIN_WEEKS, fit));
 }
 
-/** First day of the week for a locale: 0 for Sunday, otherwise Monday (the ISO default). */
+/** First day of the week for a locale: 0 for Sunday, otherwise Monday (the ISO default; Saturday-first locales also get Monday). */
 export function weekStartFor(locale?: string): 0 | 1 {
   try {
     const tag = locale ?? (typeof navigator === "undefined" ? "en" : navigator.language);

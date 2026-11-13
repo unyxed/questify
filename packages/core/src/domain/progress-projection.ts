@@ -13,7 +13,9 @@ export interface LessonStatus {
   readonly failedSubmits: number;
   /** XP the first completion awarded (0 until completed); hint penalties are not subtracted here. */
   readonly xpAwarded: number;
+  /** Hints requested before the lesson was completed (later hints still cost XP but are not counted here). */
   readonly hintsUsed: number;
+  /** The solution was revealed before the lesson was completed. */
   readonly revealed: boolean;
 }
 
@@ -35,7 +37,7 @@ export interface ProgressSnapshot {
   readonly streak: StreakSummary;
   /** Per lesson, keyed by `lessonKey`; read it with `lessonStatus`. */
   readonly lessons: ReadonlyMap<string, LessonStatus>;
-  /** Lessons completed per learner day; its keys are the active days (streak and heatmap read it). */
+  /** First completions per learner day; its keys are the active days (streak and heatmap read it). */
   readonly activity: ReadonlyMap<Day, number>;
   /** Events skipped, so the caller can log them. */
   readonly ignored: { readonly future: number; readonly invalidTime: number };
@@ -130,8 +132,8 @@ export function projectProgress(
         break;
       case "LessonCompleted":
         // Only the first completion earns XP; the recorded award is exact (re-rating never rewrites history).
-        if (before.status !== "completed") state.xp += event.payload.awardXp;
-        {
+        if (before.status !== "completed") {
+          state.xp += event.payload.awardXp;
           const day = context.dayOf(event.at);
           state.activity.set(day, (state.activity.get(day) ?? 0) + 1);
         }
@@ -147,11 +149,14 @@ export function projectProgress(
         const penalty = hintPenalty({ cost: event.payload.costXp, xp: state.xp, spentToday });
         state.xp -= penalty;
         state.penaltyByDay.set(day, spentToday + penalty);
-        touch(state, key, { hintsUsed: before.hintsUsed + 1 });
+        // The XP cost above applies at any time; the counter feeds struggle, so it stops at completion.
+        touch(state, key, {
+          hintsUsed: before.status === "completed" ? before.hintsUsed : before.hintsUsed + 1,
+        });
         break;
       }
       case "SolutionRevealed":
-        touch(state, key, { revealed: true });
+        touch(state, key, { revealed: before.status === "completed" ? before.revealed : true });
         break;
       case "HintDelivered":
         break;

@@ -63,10 +63,9 @@ function weekdayOf(dayNo: number): number {
  * today are left empty, so the grid stays rectangular without showing the future.
  */
 export function buildHeatmap(input: HeatmapInput): HeatmapModel {
-  const weekCount = Math.min(
-    HEATMAP_MAX_WEEKS,
-    Math.max(1, Math.floor(input.weeks ?? HEATMAP_DEFAULT_WEEKS)),
-  );
+  const wanted =
+    input.weeks !== undefined && Number.isFinite(input.weeks) ? input.weeks : HEATMAP_DEFAULT_WEEKS;
+  const weekCount = Math.min(HEATMAP_MAX_WEEKS, Math.max(1, Math.floor(wanted)));
   const weekStart = input.weekStart ?? 1;
   const todayNo = dayNumber(input.today);
   const row = (n: number) => (weekdayOf(n) - weekStart + 7) % 7;

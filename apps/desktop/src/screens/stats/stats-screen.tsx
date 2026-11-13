@@ -1,8 +1,8 @@
 import { app } from "@questify/core";
-import { Flame } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { useMemo } from "react";
 import { useProgress } from "../../shell/context";
-import { useHomeCourses } from "../home/use-home";
+import { useLoadedCourses } from "../use-loaded-courses";
 import type { LibraryController } from "../library/library-controller";
 import "./stats.css";
 
@@ -36,7 +36,7 @@ export function StatsScreen(props: {
 }) {
   const { controller, onOpenLesson } = props;
   const snapshot = useProgress();
-  const courses = useHomeCourses(controller);
+  const courses = useLoadedCourses(controller);
   const stats = useMemo(
     () => app.computeStats(courses.state === "ready" ? courses.courses : [], snapshot),
     [courses, snapshot],
@@ -52,12 +52,16 @@ export function StatsScreen(props: {
         <Card
           label="Lessons completed"
           value={String(totals.lessonsCompleted)}
-          note={`of ${String(totals.lessonsInLibrary)} in the library`}
+          note={
+            totals.lessonsCompleted <= totals.lessonsInLibrary
+              ? `of ${String(totals.lessonsInLibrary)} in the library`
+              : `${String(totals.lessonsInLibrary)} in the library now`
+          }
         />
         <Card
           label="Streak"
           value={`${String(stats.streak.current)} ${stats.streak.current === 1 ? "day" : "days"}`}
-          note={`best ${String(stats.streak.longest)}`}
+          note={`best ${String(stats.streak.longest)} · ${String(stats.streak.freezesLeft)} rest ${stats.streak.freezesLeft === 1 ? "day" : "days"} left`}
         />
         <Card label="Active days" value={String(totals.activeDays)} />
         <Card
@@ -74,7 +78,7 @@ export function StatsScreen(props: {
 
       <section className="stats-block" aria-label="Courses">
         <h2>
-          <Flame size={14} strokeWidth={1.6} aria-hidden="true" /> Courses
+          <BookOpen size={14} strokeWidth={1.6} aria-hidden="true" /> Courses
         </h2>
         {courses.state === "loading" ? (
           <p className="stats-muted">Reading the library…</p>
@@ -83,7 +87,11 @@ export function StatsScreen(props: {
         ) : (
           <ul className="course-rows">
             {stats.courses.map((c) => {
-              const percent = Math.round(c.fraction * 100);
+              // Never show 100% for an unfinished course (199 of 200 must not read as complete).
+              const percent =
+                c.completed === c.total
+                  ? Math.round(c.fraction * 100)
+                  : Math.floor(c.fraction * 100);
               return (
                 <li key={c.folder} className="course-row">
                   <div className="course-row-head">

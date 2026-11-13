@@ -1,3 +1,4 @@
+import { domain } from "@questify/core";
 import { Flame, Play } from "lucide-react";
 import { useEffect } from "react";
 import { useProgress, useServices } from "../../shell/context";
@@ -5,7 +6,7 @@ import { XpRing } from "../../views/xp-ring/xp-ring";
 import type { LibraryController } from "../library/library-controller";
 import { ActivityPanel } from "./activity-panel";
 import { homeNumbers, nextQuest } from "./home-model";
-import { useHomeCourses } from "./use-home";
+import { useLoadedCourses } from "../use-loaded-courses";
 import "./home.css";
 
 function isTyping(target: EventTarget | null): boolean {
@@ -27,7 +28,7 @@ export function HomeScreen(props: {
   const { controller, active, onContinue, onLibrary } = props;
   const { progress } = useServices();
   const snapshot = useProgress();
-  const courses = useHomeCourses(controller);
+  const courses = useLoadedCourses(controller);
   const numbers = homeNumbers(snapshot);
   const quest = courses.state === "ready" ? nextQuest(courses.courses, snapshot) : null;
 
@@ -79,10 +80,20 @@ export function HomeScreen(props: {
                 : ""}
             </dd>
           </div>
+          <div>
+            <dt>Rest days</dt>
+            <dd title="A rest day keeps your streak when you miss a single day">
+              {numbers.restDaysLeft} of {domain.DEFAULT_FREEZE_RULES.freezes} left
+            </dd>
+          </div>
         </dl>
       </div>
 
-      <ActivityPanel activity={snapshot.activity} today={progress.today()} />
+      <ActivityPanel
+        activity={snapshot.activity}
+        today={progress.today()}
+        restDays={snapshot.streak.restDays}
+      />
 
       <div className="home-continue">
         {courses.state === "loading" ? (

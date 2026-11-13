@@ -92,7 +92,7 @@ describe("StatsScreen", () => {
     expect(within(card("Lessons completed")).getByText("3")).toBeTruthy();
     expect(within(card("Lessons completed")).getByText("of 4 in the library")).toBeTruthy();
     expect(within(card("Streak")).getByText("2 days")).toBeTruthy();
-    expect(within(card("Streak")).getByText("best 2")).toBeTruthy();
+    expect(within(card("Streak")).getByText("best 2 · 2 rest days left")).toBeTruthy();
     expect(within(card("Active days")).getByText("2")).toBeTruthy();
     expect(within(card("Submits")).getByText("5")).toBeTruthy();
     expect(within(card("Submits")).getByText("3 failed before a pass")).toBeTruthy();

@@ -1,18 +1,18 @@
 import type { app } from "@questify/core";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { LibraryController } from "../library/library-controller";
+import type { LibraryController } from "./library/library-controller";
 
-export type HomeCourses =
+export type LoadedCourses =
   | { readonly state: "loading" }
   | { readonly state: "ready"; readonly courses: readonly app.LoadedCourse[] };
 
 /**
- * The courses Home needs to pick the next quest. Waits for the library folders to be known and
+ * The loaded courses the Home and Stats screens read. Waits for the library folders to be known and
  * reads again whenever the library is reloaded; courses that cannot be loaded are left out.
  */
-export function useHomeCourses(controller: LibraryController): HomeCourses {
+export function useLoadedCourses(controller: LibraryController): LoadedCourses {
   const version = useSyncExternalStore(controller.subscribe, () => controller.version);
-  const [result, setResult] = useState<HomeCourses>({ state: "loading" });
+  const [result, setResult] = useState<LoadedCourses>({ state: "loading" });
 
   useEffect(() => {
     const life = { alive: true };

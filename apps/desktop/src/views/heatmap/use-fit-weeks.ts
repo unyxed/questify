@@ -17,7 +17,6 @@ export function useFitWeeks(ref: RefObject<HTMLElement | null>): number {
         return next === before ? before : next;
       });
     };
-    measure(el.clientWidth);
     const observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width;
       if (width !== undefined) measure(width);

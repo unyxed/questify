@@ -3,7 +3,7 @@ import { formatDay } from "./heatmap-layout";
 import "./heatmap.css";
 
 function describe(day: domain.HeatmapDay): string {
-  const when = formatDay(day.day);
+  const when = day.isToday ? `${formatDay(day.day)} (today)` : formatDay(day.day);
   if (day.isRest) return `${when} · rest day (streak kept)`;
   if (day.count === 0) return `${when} · no lessons`;
   return `${when} · ${String(day.count)} ${day.count === 1 ? "lesson" : "lessons"}`;

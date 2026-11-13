@@ -8,6 +8,8 @@ export interface HomeNumbers {
   readonly xpToNextLevel: number;
   readonly streak: number;
   readonly longestStreak: number;
+  /** Rest-day freezes still available (of the 2 per rolling 30 days). */
+  readonly restDaysLeft: number;
 }
 
 /** The numbers Home and the dock show, from one progress snapshot. */
@@ -20,6 +22,7 @@ export function homeNumbers(snapshot: domain.ProgressSnapshot): HomeNumbers {
     xpToNextLevel: Math.max(0, snapshot.nextLevelXp - snapshot.xp),
     streak: snapshot.streak.current,
     longestStreak: snapshot.streak.longest,
+    restDaysLeft: snapshot.streak.freezesLeft,
   };
 }
 

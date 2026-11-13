@@ -75,7 +75,7 @@ describe("computeStats: a hand-computed fixture", () => {
 
   it("streak", async () => {
     const stats = computeStats(await loadAll(), project(history));
-    expect(stats.streak).toEqual({ current: 2, longest: 2 });
+    expect(stats.streak).toEqual({ current: 2, longest: 2, freezesLeft: 2 });
   });
 
   it("per-course progress", async () => {

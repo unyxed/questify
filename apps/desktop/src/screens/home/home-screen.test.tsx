@@ -131,4 +131,17 @@ describe("HomeScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: /Open the Library/ }));
     expect(onLibrary).toHaveBeenCalled();
   });
+
+  it("a single missed day is a rest day: the streak holds, one of two rest days is used, the heatmap marks it", async () => {
+    const clock = testing.createFixedClock("2026-11-09T10:00:00.000Z");
+    const store = testing.createInMemoryEventStore();
+    const progress = makeProgress(store, clock);
+    await progress.recordRun(GROW, "submit", PASS); // Mon 9th
+    clock.set("2026-11-11T10:00:00.000Z"); // Wed 11th: the 10th was missed
+    await progress.recordRun({ ...GROW, lessonId: "shrink" }, "submit", PASS);
+    mount(progress);
+    expect(await screen.findByText("2 days")).toBeTruthy(); // 9th and 11th, the 10th bridged
+    expect(screen.getByText("1 of 2 left")).toBeTruthy();
+    expect(document.querySelectorAll('[data-rest="true"]')).toHaveLength(1);
+  });
 });

@@ -81,7 +81,12 @@ export {
   type AwardInput,
   type HintPenaltyInput,
 } from "./progression";
-export { summarizeStreak, type StreakSummary } from "./streak";
+export {
+  DEFAULT_FREEZE_RULES,
+  summarizeStreak,
+  type FreezeRules,
+  type StreakSummary,
+} from "./streak";
 export type { ProgressEvent } from "./progress-events";
 export {
   lessonKey,

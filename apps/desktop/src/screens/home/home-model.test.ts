@@ -23,6 +23,7 @@ describe("homeNumbers", () => {
       xpToNextLevel: 100,
       streak: 0,
       longestStreak: 0,
+      restDaysLeft: 2,
     });
   });
 

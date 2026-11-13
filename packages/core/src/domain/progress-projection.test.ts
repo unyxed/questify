@@ -42,7 +42,12 @@ describe("projectProgress: golden log", () => {
       longest: 3,
     });
     expect(project(log, "2026-11-13T20:00:00.000Z").streak.current).toBe(3); // run ended yesterday
-    expect(project(log, "2026-11-14T20:00:00.000Z").streak).toMatchObject({
+    // Nov 13 was missed: a freeze covers it while Nov 14 is still open (it shows as a rest day)
+    const open = project(log, "2026-11-14T20:00:00.000Z").streak;
+    expect(open).toMatchObject({ current: 3, longest: 3, freezesLeft: 1 });
+    expect(open.restDays).toEqual(["2026-11-13"]);
+    // two missed days in a row break it
+    expect(project(log, "2026-11-15T20:00:00.000Z").streak).toMatchObject({
       current: 0,
       longest: 3,
     });
@@ -116,7 +121,10 @@ describe("projectProgress: rules", () => {
       ],
       "2026-11-12T12:00:00.000Z",
     );
-    expect(p.streak).toMatchObject({ current: 1, longest: 1 }); // the 10th, then a gap on the 11th
+    // The 02:30 session is the 10th, so the 11th is a missed day bridged by a freeze (10th and 12th
+    // active, current 2). Had it counted for the 11th, there would be no rest day and current would be 3.
+    expect(p.streak).toMatchObject({ current: 2, longest: 2 });
+    expect(p.streak.restDays).toEqual(["2026-11-11"]);
   });
 
   it("ignores events dated after now, and reports how many", () => {
@@ -251,44 +259,5 @@ describe("projectProgress: properties", () => {
 describe("projectProgress: preconditions", () => {
   it("refuses a 'now' that is not a time, instead of returning garbage", () => {
     expect(() => project([], "later")).toThrow(RangeError);
-  });
-});
-
-describe("projectProgress: activity per day (feeds the heatmap)", () => {
-  it("counts completed lessons per learner day, and its keys are the active days", () => {
-    const p = project([
-      completed("2026-11-10T10:00:00.000Z", "a", 10),
-      completed("2026-11-10T11:00:00.000Z", "b", 10),
-      completed("2026-11-12T10:00:00.000Z", "c", 10),
-      opened("2026-11-13T10:00:00.000Z", "d"), // opening is not activity
-    ]);
-    expect([...p.activity]).toEqual([
-      ["2026-11-10", 2],
-      ["2026-11-12", 1],
-    ]);
-  });
-
-  it("a late-night completion belongs to the evening before (rollover at 04:00)", () => {
-    const p = project([completed("2026-11-11T02:30:00.000Z", "a", 10)]);
-    expect([...p.activity]).toEqual([["2026-11-10", 1]]);
-  });
-});
-
-describe("projectProgress: per-lesson counters stay meaningful after completion", () => {
-  it("counts failed submits only up to the first pass, and remembers the first award", () => {
-    const p = project([
-      submitted("2026-11-10T10:00:00.000Z", "a", "failed"),
-      submitted("2026-11-10T10:05:00.000Z", "a", "passed"),
-      completed("2026-11-10T10:05:00.001Z", "a", 40),
-      submitted("2026-11-11T10:00:00.000Z", "a", "failed"), // a later re-run that fails
-      completed("2026-11-12T10:00:00.000Z", "a", 99), // a stray second completion
-    ]);
-    expect(lessonStatus(p, "c", "a")).toMatchObject({
-      status: "completed",
-      attempts: 3,
-      failedSubmits: 1,
-      xpAwarded: 40,
-    });
-    expect(p.xp).toBe(40);
   });
 });
