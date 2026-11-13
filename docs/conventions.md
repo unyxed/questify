@@ -27,6 +27,7 @@
 - Host: integration tests against the real thing (temp SQLite file, real subprocess on a tiny script). The Node and Rust runner adapters share one contract suite.
 - UI: component stories plus visual tests for key screens at two window sizes; flows via Playwright. Snapshots are reviewed, not blindly updated.
 - Courses: every course in `examples/` and the owner's library must pass `questify validate` including the self-check.
+- Performance budgets are tests (`pnpm perf`, `docs/spec/performance.md`); each milestone adds the budgets listed there.
 - No test touches the network or the owner's real data directories.
 
 ## Platforms and CI

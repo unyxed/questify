@@ -271,3 +271,31 @@ fn cancelling_kills_the_whole_tree_and_reports_cancelled() {
     );
     let _ = fs::remove_file(&heartbeat);
 }
+
+/// Performance budget (docs/spec/performance.md): a trivial run (temp dir, spawn, job object,
+/// read results) must stay far below the "few seconds of tool overhead" in the vision. The budget
+/// is ~10x the measured baseline so a slow CI runner does not flake; `PERF_FACTOR` scales it.
+#[test]
+fn perf_trivial_run_overhead() {
+    let factor: f64 = std::env::var("PERF_FACTOR")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1.0);
+    let request = base("nope");
+    run(&request).unwrap(); // warm-up
+    let mut samples: Vec<f64> = (0..7)
+        .map(|_| {
+            let t0 = std::time::Instant::now();
+            run(&request).unwrap();
+            t0.elapsed().as_secs_f64() * 1000.0
+        })
+        .collect();
+    samples.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let median = samples[samples.len() / 2];
+    let budget = 500.0 * factor;
+    println!("[perf] trivial run (rust adapter): {median:.1} ms (budget {budget:.0} ms)");
+    assert!(
+        median < budget,
+        "median {median:.1} ms over budget {budget} ms"
+    );
+}

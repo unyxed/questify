@@ -29,8 +29,8 @@ Legend: `[ ]` todo, `[x]` done.
 
 ## M3 - Progress, XP, levels ([progression](spec/progression.md))
 
-- [ ] **M3.1 Event log.** SQLite in the host, append-only, schema versioning. *Done when:* events survive restart and a test replays them.
-- [ ] **M3.2 Projections.** Pure functions for XP, level, streak, lesson status. *Done when:* property tests pass (XP monotonic without penalties, streak never negative).
+- [ ] **M3.1 Event log.** SQLite in the host, append-only, schema versioning. *Done when:* events survive restart and a test replays them, within the budgets in `spec/performance.md`.
+- [ ] **M3.2 Projections.** Pure functions for XP, level, streak, lesson status. *Done when:* property tests pass (XP monotonic without penalties, streak never negative) and the fold-100k-events budget in `spec/performance.md` holds.
 - [ ] **M3.3 XP rubric validator.** Difficulty x minutes bands, rationale required. *Done when:* out-of-band XP fails L004.
 - [ ] **M3.4 Submit awards XP + Home.** Passing submit appends `LessonCompleted`; XP ring, level, streak, next quest on Home. *Done when:* restarting shows the same numbers.
 
