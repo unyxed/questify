@@ -41,3 +41,4 @@ Short list with why not.
 | [0012](0012-agent-shapeable-shell.md) | Agent-shapeable shell with a protected core | accepted |
 | [0013](0013-execution-targets-host-and-linux.md) | Execution targets: host and Linux (WSL) | accepted |
 | [0014](0014-frameless-window-and-theme-modes.md) | Frameless window and light/dark/system themes | accepted |
+| [0015](0015-theme-format-v2-and-liquid-glass.md) | Theme format v2 and the liquid glass option | accepted |

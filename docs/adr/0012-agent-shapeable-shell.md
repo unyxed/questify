@@ -4,7 +4,7 @@ Status: accepted
 Date: 2026-11-12
 
 ## Context
-The owner wants questify to be reshaped by an agent on request (new layout, theme, widgets, features) without risking the core mechanisms (progress, XP, tests, quality gates). Herdr's desktop app works this way: its layout, sidebar, keys, and themes are plain files an agent can edit, with live reload.
+The app should be reshapeable by an agent on request (new layout, theme, widgets, features) without risking the core mechanisms (progress, XP, tests, quality gates). Some desktop apps work this way: layout, sidebar, keys and themes are plain files an agent can edit, with live reload.
 
 ## Decision
 Split the app into a **protected core** (compiled into the app) and a **user space** (files in the OS config dir `questify-app/`). Everything visual and most behavior of the shell is data or sandboxed code in user space:

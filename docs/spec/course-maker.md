@@ -19,13 +19,13 @@ Turns human-made sources into a playable course: the teaching comes from the sou
 
 ## Video sources
 
-A video (or a course that is mainly one long video) goes through `video-chaptering.md` first: probe, transcript, candidates, agent chaptering, snap, validate. Each chapter becomes a `chapter` lesson (watch a bounded segment in the terminal, then practice). The owner supplies or points to the video; questify never downloads it.
+A video (or a course that is mainly one long video) goes through `video-chaptering.md` first: probe, transcript, candidates, agent chaptering, snap, validate. Each chapter becomes a `chapter` lesson (watch a bounded segment in the terminal, then practice). The user supplies or points to the video; questify never downloads it.
 
 ## Stages
 
-1. **Intake.** Inputs: one or more sources (folder of Markdown/text, PDF path, URL list, playlist list with owner's notes), learner goal, language/toolchain, time budget. Each source gets `title`, `location`, `license` (ask; default `unknown`), `provenance`, `retrieved_on`. The maker reads only what the owner provides or points to; it does not crawl sites.
+1. **Intake.** Inputs: one or more sources (folder of Markdown/text, PDF path, URL list, playlist list with user's notes), learner goal, language/toolchain, time budget. Each source gets `title`, `location`, `license` (ask; default `unknown`), `provenance`, `retrieved_on`. The maker reads only what the user provides or points to; it does not crawl sites.
 2. **Outline.** The agent reads the source's structure and proposes `outline.toml`: chapters and lessons, each with `concept`, `source_ref` (section/page/timestamp), `kind`, exercise idea, estimated minutes, prerequisites.
-3. **Approval gate.** The owner reviews, edits, reorders, deletes. Nothing is drafted before approval. Approval is recorded.
+3. **Approval gate.** The user reviews, edits, reorders, deletes. Nothing is drafted before approval. Approval is recorded.
 4. **Draft lessons** one at a time using the prompt for the lesson's practice mode, producing the folder in `lesson-format.md`: README (own words), starter, visible tests, hidden tests, solution, 2-4 `broken/` variants, `traceability.toml`, authored hints (tiers 1-3), provenance labels, **difficulty, estimated minutes, XP with rationale** (rubric in lesson-format.md), and skill tags (`prompts/skills-extraction.md`).
 5. **Quality gates** (mandatory): G1-G5 from `test-quality.md` (structural, executable self-check, mutation, blind solve, red team). G6 human pilot review applies to the first lesson of every course. Failing lessons are not saved to the library; they remain in `.maker/drafts/` with the failure report. The agent may retry up to N times (default 3) with the failure report as context.
 6. **Audit.** Run `questify validate` on the course, build `skills.toml`, and check the skill graph (cycles, unknown parents). The lesson-auditor agent checks "instructions state every tested behavior" and "one concept per lesson".
@@ -63,12 +63,12 @@ The gates in `test-quality.md` are the enforcement; this list is the intent.
 
 - Never copy long passages of third-party text. Excerpt limit: one short passage per section, under 25 words, unless the license explicitly allows copying (then record the license and copy as allowed).
 - `license = "unknown"` forbids excerpts beyond a short phrase and warns on validate.
-- Never scrape or automate paid platforms. If the owner has a source file they are entitled to use, they provide it.
+- Never scrape or automate paid platforms. If the user has a source file they are entitled to use, they provide it.
 - Label provenance honestly. Mislabeling is a bug.
 
 ## Roadmaps
 
-The maker can also draft a roadmap from a goal and the owner's library (`roadmap-format.md`); same approval and validation rules.
+The maker can also draft a roadmap from a goal and the user's library (`roadmap-format.md`); same approval and validation rules.
 
 ## Interfaces
 

@@ -25,4 +25,4 @@ Skills are the reusable abilities a learner gains. They accumulate across course
 
 - No vanity skills ("completed course X"). A skill must be demonstrable by code the learner wrote.
 - Do not create a new skill when an existing one fits within the same ability.
-- If two registry skills overlap, do not merge them yourself; list them under `open_questions` for the owner.
+- If two registry skills overlap, do not merge them yourself; list them under `open_questions` for the user.

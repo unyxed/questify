@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ParseResult } from "./parse";
 import { parseTomlWith } from "./toml";
 
-/** A WSL distro name such as `archlinux` or `Ubuntu-22.04`; never a path. */
+/** A WSL distro name such as `Ubuntu-22.04` or `Debian`; never a path. */
 const distroName = z
   .string()
   .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/, "must be a distro name like Ubuntu-22.04");

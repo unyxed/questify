@@ -22,7 +22,7 @@ import { createIssueLogger } from "./userspace/log-format";
 
 /**
  * Composition root: the only place where host adapters are wired into core services.
- * The shipped default theme is painted synchronously (no flash); the owner's files load right after.
+ * The shipped default theme is painted synchronously (no flash); the user's files load right after.
  */
 export function bootstrap(): ReactElement {
   const toasts = new ToastStore();
@@ -77,7 +77,7 @@ export function bootstrap(): ReactElement {
     );
   });
 
-  // Look and layout: themes, layouts and settings from the owner's files.
+  // Look and layout: themes, layouts and settings from the user's files.
   const shell = new app.ShellConfig({
     userSpace: createTauriUserSpace(),
     defaults: shippedDefaults,

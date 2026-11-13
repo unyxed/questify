@@ -20,4 +20,4 @@ roots = []
 # Lessons that run on the Linux target (WSL on Windows) use this distro.
 # Leave it out to use your default WSL distro. Example: distro = "Ubuntu-22.04"
 [targets.linux]
-# distro = "archlinux"
+# distro = "Ubuntu-24.04"

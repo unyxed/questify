@@ -6,7 +6,7 @@ import lightTheme from "./defaults/themes/default-light.json?raw";
 import focusLayout from "./defaults/layouts/focus.json?raw";
 import studyLayout from "./defaults/layouts/study.json?raw";
 
-/** The commented config.toml written on first run (never over the owner's file). */
+/** The commented config.toml written on first run (never over the user's file). */
 export const shippedConfigToml: string = configToml;
 
 /**
@@ -19,7 +19,7 @@ export const shippedDefaults: app.ShellDefaults = {
   layouts: { study: studyLayout, focus: focusLayout },
 };
 
-/** Layout names offered by the command bar (the shipped ones; owner-made layouts work via settings.json). */
+/** Layout names offered by the command bar (the shipped ones; user-made layouts work via settings.json). */
 export const SHIPPED_LAYOUTS: readonly { name: string; title: string }[] = [
   { name: "study", title: "Study" },
   { name: "focus", title: "Focus" },

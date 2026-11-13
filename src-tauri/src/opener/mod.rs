@@ -6,7 +6,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 /// Starts `program <dir>` and returns without waiting for it. A missing program gives a message
-/// the owner can act on instead of a raw OS error.
+/// the user can act on instead of a raw OS error.
 pub fn open_with(program: &str, dir: &Path) -> Result<(), String> {
     let mut command = Command::new(program);
     command

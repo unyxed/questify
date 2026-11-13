@@ -1,7 +1,7 @@
 import type { ConfigStore } from "../ports/config-store";
 
 export interface InMemoryConfigStore extends ConfigStore {
-  /** The file text (null = file missing). Tests may set it directly to simulate an owner edit. */
+  /** The file text (null = file missing). Tests may set it directly to simulate a user edit. */
   text: string | null;
 }
 

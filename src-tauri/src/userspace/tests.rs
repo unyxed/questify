@@ -145,7 +145,7 @@ fn first_run_creates_the_defaults_and_never_overwrites_an_edited_file() {
         dir.path(),
         Kind::Theme,
         "default-dark",
-        "edited by the owner",
+        "edited by the user",
     )
     .unwrap();
     ensure_defaults(dir.path(), &defaults()).unwrap();
@@ -153,7 +153,7 @@ fn first_run_creates_the_defaults_and_never_overwrites_an_edited_file() {
         read(dir.path(), Kind::Theme, "default-dark")
             .unwrap()
             .as_deref(),
-        Some("edited by the owner")
+        Some("edited by the user")
     );
 }
 

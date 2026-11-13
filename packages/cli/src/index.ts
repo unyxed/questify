@@ -4,7 +4,7 @@
  */
 import { runCli } from "./cli";
 
-// pnpm runs scripts inside this package; INIT_CWD is the folder the owner typed the command in.
+// pnpm runs scripts inside this package; INIT_CWD is the folder the user typed the command in.
 const cwd = process.env["INIT_CWD"] ?? process.cwd();
 
 process.exitCode = await runCli(

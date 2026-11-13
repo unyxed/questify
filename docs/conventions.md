@@ -27,9 +27,9 @@
 - Host: integration tests against the real thing (temp SQLite file, real subprocess on a tiny script). The Node and Rust runner adapters share one contract suite.
 - UI: component stories plus visual tests for key screens at two window sizes; flows via Playwright. Snapshots are reviewed, not blindly updated.
 - Shared helpers for tests live in `*.test-kit.ts(x)` files next to the tests: the import contracts treat them as test code (they may import dev dependencies) and vitest does not run them.
-- Courses: every course in `examples/` and the owner's library must pass `questify validate` including the self-check.
+- Courses: every course in `examples/` and the user's library must pass `questify validate` including the self-check.
 - Performance budgets are tests (`pnpm perf`, `docs/spec/performance.md`); each milestone adds the budgets listed there.
-- No test touches the network or the owner's real data directories.
+- No test touches the network or the user's real data directories.
 
 ## Platforms and CI
 
@@ -39,7 +39,7 @@
 
 ## Quality gates for courses
 
-Generated lessons must pass G1-G5 in `docs/spec/test-quality.md` before they are saved; the first lesson of each course needs G6 owner approval.
+Generated lessons must pass G1-G5 in `docs/spec/test-quality.md` before they are saved; the first lesson of each course needs G6 user approval.
 
 ## Formats
 
@@ -59,6 +59,8 @@ Generated lessons must pass G1-G5 in `docs/spec/test-quality.md` before they are
 - Docs change with the code that changes them.
 
 ## Docs and decisions
+
+- Docs describe the project, not the people or the process. Say "the user", never a name or a quote; no approval narratives, dated sign-offs, or "who asked for what"; no personal machine, path, account or distro names (use generic examples such as `Ubuntu-24.04`); no mention of which tools wrote or reviewed the change. A decision is recorded as context, decision and consequences, not as a conversation.
 
 - A decision that is expensive to reverse gets an ADR (`/new-adr`). Superseding an ADR means adding a new one and marking the old one `superseded by`.
 - Ideas go to `docs/ideas.md`. Specs change only deliberately, in their own commit when possible.

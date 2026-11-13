@@ -117,7 +117,7 @@ async function readResults(file: string): Promise<string | null> {
  * the same contract suite: fresh temp folder (learner files, then tests, then hidden tests on top),
  * argument-list spawn with no shell, scrubbed environment, timeout that kills the whole tree,
  * output capped to its tail, folder deleted afterwards. Honest limits: lesson code runs with the
- * owner's privileges, and on Windows a grandchild that outlives a normally-exited child is not
+ * user's privileges, and on Windows a grandchild that outlives a normally-exited child is not
  * killed here (the Rust host uses a job object and does).
  */
 export function createNodeTestRunner(): ports.TestRunner {

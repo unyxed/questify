@@ -15,7 +15,7 @@ export interface AppConfigState {
 
 export interface AppConfigDeps {
   readonly store: ConfigStore;
-  /** The commented config.toml the app ships; written on first run, never over the owner's file. */
+  /** The commented config.toml the app ships; written on first run, never over the user's file. */
   readonly defaultText: string;
 }
 

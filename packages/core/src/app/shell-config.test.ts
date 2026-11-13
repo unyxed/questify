@@ -75,7 +75,7 @@ describe("first run", () => {
     expect(shell.state.issues).toEqual([]);
   });
 
-  it("never overwrites a file the owner already edited", async () => {
+  it("never overwrites a file the user already edited", async () => {
     space.files.set("settings/settings", JSON.stringify({ reduceMotion: "on" }));
     await shell.start("dark");
     expect(space.files.get("settings/settings")).toBe(JSON.stringify({ reduceMotion: "on" }));
@@ -92,7 +92,7 @@ describe("theme choice", () => {
     expect(shell.state.theme.scheme).toBe("light");
   });
 
-  it("ignores the OS scheme when the owner forces a theme", async () => {
+  it("ignores the OS scheme when the user forces a theme", async () => {
     space.files.set("settings/settings", JSON.stringify({ theme: "light" }));
     await shell.start("dark");
     expect(shell.state.theme.name).toBe("default-light");
@@ -109,7 +109,7 @@ describe("theme choice", () => {
     expect(shell.state.theme.name).toBe("default-light");
   });
 
-  it("updateSettings merges editor settings key by key and keeps the owner's other keys", async () => {
+  it("updateSettings merges editor settings key by key and keeps the user's other keys", async () => {
     space.files.set(
       "settings/settings",
       JSON.stringify({ theme: "dark", editor: { animatedCaret: false } }),
@@ -179,7 +179,7 @@ describe("live reload: edits apply, mistakes are contained", () => {
 });
 
 describe("accessibility clamp", () => {
-  it("raises a low-contrast token to AA, keeps the owner's file untouched, and warns", async () => {
+  it("raises a low-contrast token to AA, keeps the user's file untouched, and warns", async () => {
     await shell.start("dark");
     const lowMuted = theme("Default dark", "dark", colors({ muted: "#2a2d33" }));
     await space.edit("theme", "default-dark", lowMuted);

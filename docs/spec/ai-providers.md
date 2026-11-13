@@ -1,6 +1,6 @@
 # AI providers
 
-AI is optional. The app calls it through one port, so the owner can use Claude Code, Codex, opencode, an API key, or a local model.
+AI is optional. The app calls it through one port, so the user can use Claude Code, Codex, opencode, an API key, or a local model.
 
 ## Port
 
@@ -22,7 +22,7 @@ Errors: `ProviderUnavailable`, `ProviderTimeout`, `ProviderRefused`, `ProviderBa
 
 | Adapter | How it runs | Covers |
 |---|---|---|
-| `claude_code_cli` | headless `claude -p "<prompt>"` with JSON output, run as a subprocess by the Rust host | the owner's default |
+| `claude_code_cli` | headless `claude -p "<prompt>"` with JSON output, run as a subprocess by the Rust host | the user's default |
 | `codex_cli` | headless `codex exec "<prompt>"` | Codex |
 | `opencode_cli` | `opencode run "<prompt>"` | opencode, and any model it is configured for |
 | `openai_compat_http` | HTTP to a configurable `base_url` using the OpenAI-style chat API | OpenAI, OpenRouter, Ollama, LM Studio, llama.cpp servers, other compatible endpoints (local models) |
@@ -57,7 +57,7 @@ A shared parametrized test suite runs against every adapter: simple completion, 
 
 ## Cost and rate awareness
 
-CLI adapters may consume the owner's plan usage. Keep prompts small: hints send only the allowlisted context. Settings shows the active provider and a "calls this session" counter. A per-session call cap (default 50) prevents runaway loops, configurable.
+CLI adapters may consume the user's plan usage. Keep prompts small: hints send only the allowlisted context. Settings shows the active provider and a "calls this session" counter. A per-session call cap (default 50) prevents runaway loops, configurable.
 
 ## Fallback behavior
 

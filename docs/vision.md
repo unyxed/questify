@@ -6,7 +6,7 @@ A desktop game-workstation for learning to code and think in systems: courses wi
 
 ## Why it exists
 
-The owner learns best by doing, wants the pull of a game loop, and wants everything in one place without depending on an internet connection or a paid platform's interactive layer. Paid platforms are good; this is a private tool that makes the owner's own chosen material playable, and an engine they can grow.
+Learning sticks when it is practiced, not only read, and a game loop gives the habit a pull. questify keeps everything in one place, works without an internet connection or a paid platform's interactive layer, and makes the learner's own chosen material playable. Paid platforms are good; this is a private tool and an engine that can grow.
 
 ## Principles
 
@@ -14,7 +14,7 @@ The owner learns best by doing, wants the pull of a game loop, and wants everyth
 2. **Real tests or nothing.** A lesson that can be passed without understanding is a bug. Every lesson proves itself (starter fails, solution passes, wrong solutions fail).
 3. **Human teaching, machine practice.** Explanations come from human-made sources. Agents write exercises, tests, and checkpoints around them, and everything is labeled by provenance.
 4. **Kind game design.** Hints cost XP but never take you below your level; streaks have rest days; nothing guilt-trips. The goal is a healthy habit, not a compulsion loop.
-5. **Offline-first, single-user, local.** No accounts, no cloud, no telemetry. The only network use is an AI provider the owner configures.
+5. **Offline-first, single-user, local.** No accounts, no cloud, no telemetry. The only network use is an AI provider the user configures.
 6. **Files are contracts.** Courses, lessons, roadmaps, and results are plain, versioned, human-readable files. Any part of the app can be rewritten without breaking them.
 7. **AI is optional.** With no provider configured, the app still runs every lesson, shows authored hints, tracks progress, and renders everything.
 8. **Dynamic rewards.** XP follows difficulty and effort, set by the course-making agent within validated bands; skills accumulate into a tech tree across courses.
@@ -28,7 +28,7 @@ The owner learns best by doing, wants the pull of a game loop, and wants everyth
 - No scraping, mirroring, or automation against paid learning sites. Course content from third parties is referenced by pointer, not copied (see ADR 0005).
 - No multiplayer, leaderboards, accounts, or sync (could be revisited later via an ADR).
 - The embedded editor is for lesson files only; it does not try to be an IDE. Zed stays the place for real projects.
-- No downloading or ripping of videos. Videos play inside the app from files or URLs the owner already has rights to (ADR 0010).
+- No downloading or ripping of videos. Videos play inside the app from files or URLs the user already has rights to (ADR 0010).
 
 ## Success criteria for v1
 
@@ -38,4 +38,4 @@ The owner learns best by doing, wants the pull of a game loop, and wants everyth
 - A long video becomes chapter quests and plays inside the app at full quality.
 - Works on Windows, macOS, and Linux; lessons that need Linux run in WSL from the same app, with identical progress.
 - The map, tree, pet, and reward effects run at 60 fps on integrated graphics and feel like a game, not a website.
-- The owner can add a new idea (a new lesson kind, a new provider) by adding a module, not by editing five.
+- A new idea (a new lesson kind, a new provider) can be added as a module, not by editing five.

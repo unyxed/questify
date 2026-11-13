@@ -18,4 +18,4 @@ mpv renders, questify controls it through JSON IPC. Output follows a ladder: kit
 ## Alternatives considered
 - Own decoder/renderer in Python: slow, large effort, no benefit over mpv.
 - Textual image widgets per frame: too slow for Sixel.
-- External player only: rejected by the owner's hard requirement.
+- External player only: rejected: does not meet the one-window requirement.

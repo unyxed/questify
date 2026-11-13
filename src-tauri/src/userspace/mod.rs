@@ -1,4 +1,4 @@
-//! User space: the owner's editable files (settings, themes, layouts) in the OS config dir
+//! User space: the user's editable files (settings, themes, layouts) in the OS config dir
 //! `questify-app/` (docs/spec/customization.md). This module is the host adapter for the core
 //! `UserSpace` port: it owns paths, atomic writes and file watching. No business rules here.
 

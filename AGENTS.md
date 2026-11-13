@@ -6,12 +6,12 @@ Shared instructions for every coding agent working in this repo (Claude Code, Co
 ## What this is
 
 **questify** (working name, easy to rename): a personal, offline, desktop learning game.
-A sleek Tauri app (a "workstation", not a website) that runs interactive, game-like courses next to the owner's editor (Zed):
+A sleek Tauri app (a "workstation", not a website) that runs interactive, game-like courses next to the user's editor (Zed):
 lessons with real tests, XP and levels, a streak heatmap, a roadmap view, a skill tree, in-app video, a pixel pet, and a hint
 system that costs XP. Courses are built from human-made sources with an agent writing the practice
 and tests around them. Full picture: `docs/vision.md`.
 
-Single user, single machine, no cloud, no web server. Must work on Windows 11, macOS, and Linux (CI matrix: Windows, Ubuntu, macOS); lessons can run on a `linux` execution target (a WSL distro on Windows) with identical progress (`docs/adr/0013-execution-targets-host-and-linux.md`, manual check). Owner develops on Windows 11 first.
+Single user, single machine, no cloud, no web server. Must work on Windows 11, macOS, and Linux (CI matrix: Windows, Ubuntu, macOS); lessons can run on a `linux` execution target (a WSL distro on Windows) with identical progress (`docs/adr/0013-execution-targets-host-and-linux.md`, manual check). Windows 11 is the primary development platform.
 
 ## Read order before you change anything
 
@@ -77,7 +77,7 @@ Run lint, types, contracts, and tests before saying anything is done (`/verify` 
 - Do not hardcode look or layout in components that should come from tokens and layout files; the shell is data-driven.
 - Do not scrape or automate against any paid learning site, and do not copy copyrighted course text into this repo. Courses store pointers to sources, not copies (`docs/adr/0005-source-pointers-provenance.md`).
 - Do not build a website: no server, no browser dependency, no page-style layouts. The app is a native Tauri window.
-- Do not download, rip, or mirror videos. Play files/URLs the owner supplies.
+- Do not download, rip, or mirror videos. Play files/URLs the user supplies.
 - Do not ship video the webview cannot play; use the import pipeline in `docs/spec/video-playback.md`.
 - Do not run animation loops outside the shared scheduler (`docs/spec/motion.md`); idle means no loop.
 - Do not ship a generated lesson that has not passed the quality gates (`docs/spec/test-quality.md`); never weaken a check to make a lesson pass.

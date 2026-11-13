@@ -47,7 +47,7 @@ format_version; required fields; unique id and title; length min 120 s, max 720 
 
 ## What the tool cannot judge
 
-Whether a chapter teaches exactly one concept, whether a quest is worthwhile, and whether the speaker depends on visuals. That is the agent's job, with `chapters.notes.md` flagging visual dependencies and open questions for the owner. The pilot-lesson review (docs/spec/test-quality.md) catches the rest.
+Whether a chapter teaches exactly one concept, whether a quest is worthwhile, and whether the speaker depends on visuals. That is the agent's job, with `chapters.notes.md` flagging visual dependencies and open questions for the user. The pilot-lesson review (docs/spec/test-quality.md) catches the rest.
 
 ## Quest mapping
 

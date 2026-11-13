@@ -39,7 +39,7 @@ Hidden tests are never copied to the workspace; they exist only in the temp exec
 
 ## Isolation: be honest
 
-Lesson code runs with the owner's privileges. This is best-effort isolation: temp dir, scrubbed env, timeout, output caps, no shell (the one exception is the Linux target's login shell inside the distro, argument-safe form only, ADR 0013 point 6). It does not block network or file access outside the temp dir. Rules: only run courses you trust or created; `questify validate --check` should be run on any new course before first use; an optional Docker backend is a future idea (see `ideas.md`). The test command comes from the lesson (`lesson.toml`), so checking a course runs its author's code: the in-app course maker must ask for consent before running a course it did not write, never auto-run one.
+Lesson code runs with the user's privileges. This is best-effort isolation: temp dir, scrubbed env, timeout, output caps, no shell (the one exception is the Linux target's login shell inside the distro, argument-safe form only, ADR 0013 point 6). It does not block network or file access outside the temp dir. Rules: only run courses you trust or created; `questify validate --check` should be run on any new course before first use; an optional Docker backend is a future idea (see `ideas.md`). The test command comes from the lesson (`lesson.toml`), so checking a course runs its author's code: the in-app course maker must ask for consent before running a course it did not write, never auto-run one.
 
 ## Execution targets (ADR 0013)
 

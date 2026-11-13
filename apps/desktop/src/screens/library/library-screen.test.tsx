@@ -117,7 +117,7 @@ describe("LibraryScreen", () => {
     const controller = new LibraryController(library, Promise.resolve(), () => []);
     render(<LibraryScreen controller={controller} onOpenLesson={() => undefined} />);
     await screen.findByText("No courses yet");
-    // A course appears on disk, then the owner reloads the library.
+    // A course appears on disk, then the user reloads the library.
     Object.assign(files, testing.sampleCourseFiles());
     controller.refresh();
     expect(await screen.findByText("Demo")).toBeTruthy();

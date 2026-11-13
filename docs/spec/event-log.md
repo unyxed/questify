@@ -31,6 +31,10 @@ The host stores envelopes and knows no event types. `core` (`formats/events.ts`)
 
 More types from `progression.md` (`ChapterWatched`, `WorkspaceReset`, `ReviewCompleted`, ...) are added by the milestone that first emits them.
 
+## Event type names
+
+The core learning events above keep their plain names. An event type that is not part of the core must contain a dot, `<domain>.<Type>` (for example `habit.Checked`), so a future module can never collide with a core type. Nothing uses this yet; the rule is recorded now so no later domain has to rename data (ADR 0015, principle: keep it formable).
+
 ## Compatibility rules
 
 - Fields are added (optional), never reinterpreted. Unknown extra fields are ignored on read.

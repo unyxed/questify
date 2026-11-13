@@ -8,7 +8,7 @@ use crate::fsutil::write_atomic;
 
 pub const FILE_NAME: &str = "config.toml";
 
-/// Writes the shipped default if config.toml does not exist. Never overwrites the owner's file.
+/// Writes the shipped default if config.toml does not exist. Never overwrites the user's file.
 pub fn ensure_default(config_dir: &Path, content: &str) -> Result<(), String> {
     let path = config_dir.join(FILE_NAME);
     if !path.exists() {
@@ -38,11 +38,11 @@ mod tests {
         ensure_default(dir.path(), "# default\n").unwrap();
         assert_eq!(read(dir.path()).unwrap().as_deref(), Some("# default\n"));
 
-        fs::write(dir.path().join(FILE_NAME), "edited by the owner").unwrap();
+        fs::write(dir.path().join(FILE_NAME), "edited by the user").unwrap();
         ensure_default(dir.path(), "# default\n").unwrap();
         assert_eq!(
             read(dir.path()).unwrap().as_deref(),
-            Some("edited by the owner")
+            Some("edited by the user")
         );
     }
 

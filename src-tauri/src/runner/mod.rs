@@ -5,7 +5,7 @@
 //! JUnit XML. Mirrors `packages/cli/src/node-test-runner.ts`; both run one contract suite
 //! (`packages/cli/src/test-runner.contract.ts`, mirrored in `tests.rs`).
 //!
-//! Honest limits: lesson code runs with the owner's privileges; nothing here blocks network or
+//! Honest limits: lesson code runs with the user's privileges; nothing here blocks network or
 //! files outside the temp folder.
 
 mod tree;

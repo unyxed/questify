@@ -4,7 +4,7 @@ Status: accepted (amended by 0011)
 Date: 2026-11-12
 
 ## Context
-The owner expects many ideas over time. Agent-written code drifts toward tangled imports unless boundaries are mechanical.
+New ideas arrive often. Agent-written code drifts toward tangled imports unless boundaries are mechanical.
 
 ## Decision
 Layout per `docs/architecture.md`: `domain`, `ports`, `app` (in `packages/core`), adapters (Rust host and Node CLI), `ui` (`apps/desktop`), with composition only in `bootstrap.ts`. Encode the allowed import directions as dependency-cruiser contracts (originally import-linter, see ADR 0011) and run them in `/verify` and CI.

@@ -26,7 +26,7 @@ One behavior per test. Descriptive names. Arrange/act/assert, no logic in tests.
 | G3 mutation | mutate the solution (operator flips, off-by-one, return constants, drop statements); tests must kill the mutants | tool (mutmut, cargo-mutants, Stryker, or a small built-in mutator per language preset) | mutation score >= 0.8 on solution code (preset may lower with justification) |
 | G4 blind solve | fresh agent with README + starter + visible tests only solves it | prompt `blind-solver.md` | solved in <= 5 attempts, no blocking unclear requirement |
 | G5 red team | fresh agent tries to cheat visible tests and to find correct solutions wrongly rejected | prompt `red-team.md` | verdict `pass` (else add suggested hidden tests and rerun) |
-| G6 human pilot | owner reviews the first lesson of each course (and any lesson flagged by the gates) | person | approval recorded in `quality.json` |
+| G6 human pilot | user reviews the first lesson of each course (and any lesson flagged by the gates) | person | approval recorded in `quality.json` |
 
 Failing a gate returns the lesson to the author agent with the report. Three failed rounds mark the lesson `needs-human`.
 

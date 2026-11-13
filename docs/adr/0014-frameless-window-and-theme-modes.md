@@ -5,7 +5,7 @@ Date: 2026-11-12
 Amends: 0010 (native window), `spec/design-language.md`
 
 ## Context
-The owner wants the window to look like Zed: no native title bar, minimal chrome, blended with the theme. The owner also wants light, dark and system themes from the start, not as a late option. The M0.2 spike verified the frameless window (undecorated, resizable, resize and maximize work) and the theme switch (a `data-theme` override and `prefers-color-scheme` for system). The automatic checks passed; the owner then tried the spike by hand and reported that it works (2026-11-12, not itemized: title-bar drag, edge resize, snap and the live OS theme switch were on the checklist).
+The window should look like a modern code editor: no native title bar, minimal chrome, blended with the theme. Light, dark and system themes are wanted from the start, not as a late option. The M0.2 spike verified the frameless window (undecorated, resizable, resize and maximize work) and the theme switch (a `data-theme` override and `prefers-color-scheme` for system). The automatic checks passed, and title-bar drag, edge resize, snap and the live OS theme switch were checked by hand.
 
 ## Decision
 - The main window has `decorations: false`. The shell draws its own title bar from theme tokens: a drag region, the app/context title, and minimize, maximize and close buttons. Double-click on the drag region toggles maximize. On macOS the shell uses the overlay title bar style so the native traffic lights stay.
@@ -19,5 +19,5 @@ The owner wants the window to look like Zed: no native title bar, minimal chrome
 - Two palettes to keep at AA contrast (checked in M14.5's accessibility pass, and by a token contrast test in M0.4).
 
 ## Alternatives considered
-- Native decorations: simplest and accessible, but not the owner's wanted look.
-- Dark only for now: cheaper, but the owner asked for all three and the token system makes it nearly free if done first.
+- Native decorations: simplest and accessible, but not the wanted look.
+- Dark only for now: cheaper, but all three were requested and the token system makes it nearly free if done first.

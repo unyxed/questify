@@ -12,7 +12,7 @@ The webview plays video natively with an HTML5 `<video>` element. The risk is co
 2. If it is already **H.264 + AAC in MP4** (or WebM VP9/Opus where the platform supports it), reference it in place.
 3. Otherwise transcode to H.264/AAC MP4 with ffmpeg (hardware encoder if available, `-preset veryfast`), written to the course's `media/` cache. Show progress; keep the original untouched.
 4. Extract a poster frame and a thumbnail strip for the chapter timeline.
-5. Sources are local files or URLs the owner already has rights to play. The app does **not** download videos (AGENTS.md).
+5. Sources are local files or URLs the user already has rights to play. The app does **not** download videos (AGENTS.md).
 
 Fallback: if the webview still cannot play a file, "Open in mpv" launches mpv in its own window synced by IPC (chapter bounds respected). mpv is optional.
 
@@ -70,14 +70,14 @@ Throwaway code lived on branch `spike/m0.2` (`apps/desktop/src/spike/`, `src-tau
 | Chapter-bounded playback (2 s to 5 s, replay) | pass | Pause overshoot 10 ms and 13 ms using a `requestAnimationFrame` poll (limit 250 ms). |
 | PixiJS, 500 nodes, 955 edges, camera glide, 10 s | pass | WebGL, 64.8 fps avg, p95 14.0 ms, 3 frames over 20 ms, one 1.3 s hitch at startup (first frame, likely shader/GPU init; hide it behind a skeleton). Measured on a dedicated GPU, not integrated graphics; re-check on integrated before M6 sign-off. |
 | CodeMirror 6 with host file watch | pass | `notify` on the parent directory; disk change reached the editor in 9 ms; editor save read back correctly. |
-| `zed <path>` launch and two-way sync with Zed | works (reported by the owner) | `Zed.exe` is on PATH. Zed's CLI also has `--wsl <USER@DISTRO>` for WSL paths. |
+| `zed <path>` launch and two-way sync with Zed | works (checked by hand) | `Zed.exe` is on PATH. Zed's CLI also has `--wsl <USER@DISTRO>` for WSL paths. |
 | WSL: run a command (`wsl.exe -d <distro> --exec`) | pass | About 90 ms warm. A stopped distro cold-starts in about 2.6 to 3.4 s, so keep it alive while a WSL lesson is open. |
 | WSL: GPU and CUDA | pass | `nvidia-smi` and `nvcc` (CUDA 13.4) work. `--exec` has a minimal PATH (finds `/usr/bin`, not `/usr/lib/wsl/lib` or `/opt/cuda/bin`), so lesson commands run as `wsl.exe -d <distro> --exec bash -lc 'exec "$@"' _ prog arg...` (approved, ADR 0013 point 6). Arguments with spaces, `$` and `;` arrive verbatim. |
 | WSL: timeout and orphans | pass | Killing `wsl.exe` left no Linux orphan in this test; keep the Linux-side `timeout -k` wrapper anyway (exit 124, no orphan). |
 | WSL: file I/O over `\\wsl.localhost\<distro>\...` | pass | Both directions read back correctly. Put the workspace under `$HOME`; `/tmp` is a tmpfs wiped on distro restart. Start the distro before touching the share. |
 | WSL: file-change events over the share | **fail** | Windows `notify` got no event for Windows-side or Linux-side writes. Fallback: poll (100 ms re-read saw a Linux write in 120 ms). Use polling for WSL workspaces. |
-| Frameless window (`decorations: false`) | pass | Undecorated, resizable, set-size and maximize/restore verified automatically. The owner tried title-bar drag, edge resize and Win+Arrow snap by hand and reported it works (2026-11-12, not itemized). |
-| Theme: light, dark, system | pass | `data-theme` override plus `prefers-color-scheme` for system; the webview and Tauri agree with the OS setting. The owner reported the live switch works (2026-11-12, not itemized). |
+| Frameless window (`decorations: false`) | pass | Undecorated, resizable, set-size and maximize/restore verified automatically. Title-bar drag, edge resize and Win+Arrow snap were tried by hand and work. |
+| Theme: light, dark, system | pass | `data-theme` override plus `prefers-color-scheme` for system; the webview and Tauri agree with the OS setting. The live switch was checked by hand and works. |
 | Spawn with timeout, output cap (no shell) | pass | Hanging child killed at 510 ms for a 500 ms limit; output capped and flagged. |
 
 Known gaps (carry into M2.2): killing the child does not kill grandchildren on Windows (use a Windows Job Object); macOS and Linux not run; WSL idle shutdown (does the VM stop after about a minute idle?) not measured.

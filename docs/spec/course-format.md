@@ -79,4 +79,4 @@ Changing a lesson's tests after the learner completed it does not revoke complet
 
 ## Provenance summary
 
-`questify course info <id>` prints: sources with licenses, and counts of lessons by `teaching` and `practice` provenance, so the owner can see how much is AI-written.
+`questify course info <id>` prints: sources with licenses, and counts of lessons by `teaching` and `practice` provenance, so the user can see how much is AI-written.

@@ -125,7 +125,7 @@ describe("QuestScreen", () => {
     expect(opener.opened[0]).toEqual({ course: "demo", lesson: "01-grow", target: "host" });
   });
 
-  it("tells the owner when Zed is not installed", async () => {
+  it("tells the user when Zed is not installed", async () => {
     const { toasts } = await setup(undefined, { zedError: "zed was not found. Put it on PATH." });
     await ready();
     fireEvent.click(screen.getByRole("button", { name: /Open in Zed/ }));

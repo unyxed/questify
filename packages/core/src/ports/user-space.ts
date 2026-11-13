@@ -16,7 +16,7 @@ export interface DefaultFile {
 export type UserSpaceListener = (change: UserSpaceChange) => void | Promise<void>;
 
 /**
- * The owner's editable files (themes, layouts, settings) in the OS config dir `questify-app/`.
+ * The user's editable files (themes, layouts, settings) in the OS config dir `questify-app/`.
  * Implemented by the host; the host owns paths and file watching.
  */
 export interface UserSpace {

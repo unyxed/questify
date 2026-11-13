@@ -4,7 +4,7 @@ Status: accepted
 Date: 2026-11-12
 
 ## Context
-Fixed XP per lesson kind ignores effort and difficulty. The owner wants XP set by the agent per task and difficulty, and a visual tech tree of skills that updates itself.
+Fixed XP per lesson kind ignores effort and difficulty. XP should be set per task and difficulty, and skills should form a visual tech tree that updates itself.
 
 ## Decision
 Each lesson carries `difficulty` (1-5), `estimated_minutes`, `xp`, and an `xp_rationale`. The agent proposes XP within bands defined by a rubric; the validator rejects values outside the band and requires the rationale. Skills are declared per course with per-lesson `share`; skill XP and tiers are projections of the event log (ADR 0004). The tree is a global merged graph with unlock rules.

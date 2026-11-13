@@ -31,4 +31,4 @@
 
 ## Platform notes
 
-The owner runs this on Windows 11 next to Zed; it must also work on macOS and Linux (lessons can run in WSL as the `linux` target, ADR 0013). Video support per platform is tracked in `docs/spec/video-playback.md`. Use `pnpm` and `cargo`, not global installs. Do not assume bash utilities exist at runtime (they may in your sandbox); the app itself must not call `bash`, `sh`, `sed`, `grep`, etc. on the host (the one exception: inside the Linux target the distro's login shell, argument-safe form only, ADR 0013 point 6).
+Windows 11 is the primary development platform; it must also work on macOS and Linux (lessons can run in WSL as the `linux` target, ADR 0013). Video support per platform is tracked in `docs/spec/video-playback.md`. Use `pnpm` and `cargo`, not global installs. Do not assume bash utilities exist at runtime (they may in your sandbox); the app itself must not call `bash`, `sh`, `sed`, `grep`, etc. on the host (the one exception: inside the Linux target the distro's login shell, argument-safe form only, ADR 0013 point 6).

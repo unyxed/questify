@@ -24,7 +24,7 @@ describe("AppConfig.load", () => {
     expect(config.state.issues).toEqual([]);
   });
 
-  it("never overwrites the owner's file", async () => {
+  it("never overwrites the user's file", async () => {
     store.text = '[logging]\nlevel = "debug"\n';
     await config.load();
     expect(store.text).toBe('[logging]\nlevel = "debug"\n');

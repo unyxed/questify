@@ -9,7 +9,7 @@ use serde::Serialize;
 pub struct AppPaths {
     /// `<OS config dir>/questify`: config.toml.
     pub config_dir: PathBuf,
-    /// `<OS config dir>/questify-app`: the owner's editable settings, themes and layouts.
+    /// `<OS config dir>/questify-app`: the user's editable settings, themes and layouts.
     pub user_space_dir: PathBuf,
     /// `<OS local data dir>/questify`: event log and media cache (later milestones).
     pub data_dir: PathBuf,

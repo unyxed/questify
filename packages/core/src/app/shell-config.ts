@@ -92,7 +92,7 @@ function resolveTheme(name: string, file: ThemeFile): { theme: ResolvedTheme; wa
 }
 
 /**
- * Loads the owner's settings, theme and layout files and keeps the app on the last good version.
+ * Loads the user's settings, theme and layout files and keeps the app on the last good version.
  * Pipeline per reload: read, validate, stage, swap. A broken file never replaces a good one; it is
  * reported in `state.issues` and fixed files clear their issue on the next reload.
  */
@@ -164,7 +164,7 @@ export class ShellConfig {
     await this.#enqueue();
   }
 
-  /** Changes settings.json (merging into what the owner wrote) and reloads. */
+  /** Changes settings.json (merging into what the user wrote) and reloads. */
   async updateSettings(patch: SettingsPatch): Promise<void> {
     const text = (await this.#deps.userSpace.read("settings", "settings")) ?? "{}";
     let current: Record<string, unknown>;
@@ -285,7 +285,7 @@ export class ShellConfig {
     for (const listener of [...this.#listeners]) listener();
   }
 
-  /** The shipped palette for a scheme, used until the owner's chosen theme loads successfully. */
+  /** The shipped palette for a scheme, used until the user's chosen theme loads successfully. */
   #fallbackTheme(scheme: Scheme): ResolvedTheme {
     const name = DEFAULT_THEME_NAMES[scheme];
     return resolveTheme(name, this.#shippedTheme(name)).theme;

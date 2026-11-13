@@ -1,6 +1,6 @@
 # Roadmap format and view (format_version 1)
 
-A roadmap is a directed acyclic graph of goals the owner wants to reach, drawn on the Map canvas with progress overlaid.
+A roadmap is a directed acyclic graph of goals the user wants to reach, drawn on the Map canvas with progress overlaid.
 
 ## File: `~/questify/roadmaps/<id>.toml`
 
@@ -36,7 +36,7 @@ requires = ["memory"]
 [[nodes]]
 id = "first-kernel-project"
 title = "Ship a kernel"
-kind = "milestone"                  # manual: marked done by the owner
+kind = "milestone"                  # manual: marked done by the user
 requires = ["cuda-basics"]
 ```
 
@@ -59,7 +59,7 @@ requires = ["cuda-basics"]
 | `in_progress` | some progress (course: 1+ lessons completed; skill/milestone: marked "started") |
 | `done` | course: all lessons completed; lesson: completed; skill/milestone: marked done |
 
-Progress percentage for course nodes = completed lessons / total lessons. Skill and milestone nodes are marked by the owner with events `NodeMarked(node_id, state)`.
+Progress percentage for course nodes = completed lessons / total lessons. Skill and milestone nodes are marked by the user with events `NodeMarked(node_id, state)`.
 
 ## Layout (deterministic)
 

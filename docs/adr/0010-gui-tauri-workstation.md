@@ -5,10 +5,10 @@ Date: 2026-11-12
 Supersedes: 0001 (Python and Textual), 0007 (video via mpv and a terminal-graphics ladder)
 
 ## Context
-The owner wants everything in one place: lessons, code, tests, video, roadmap, skill tree, pet. Terminal video was a workaround and needed a per-terminal quality ladder. Zed cannot host custom UI: extensions are WebAssembly and add languages, themes, debuggers, MCP servers and similar, not panels. Embedding would mean forking Zed. No code exists yet, so changing course is free.
+Everything belongs in one place: lessons, code, tests, video, roadmap, skill tree, pet. Terminal video was a workaround and needed a per-terminal quality ladder. Zed cannot host custom UI: extensions are WebAssembly and add languages, themes, debuggers, MCP servers and similar, not panels. Embedding would mean forking Zed. No code exists yet, so changing course is free.
 
 ## Decision
-Build a desktop app with **Tauri 2**: a Rust host plus a TypeScript front end in the system webview. It is a native window the owner docks beside Zed.
+Build a desktop app with **Tauri 2**: a Rust host plus a TypeScript front end in the system webview. It is a native window the user docks beside Zed.
 
 - The UI is a fixed-viewport **workstation** (docks, panes, command bar), not a scrolling website. Design rules: `docs/spec/design-language.md`.
 - Text-heavy views use the DOM. Graph and game views (roadmap, skill tree, pet, effects) are drawn on a **WebGL canvas (PixiJS)**.

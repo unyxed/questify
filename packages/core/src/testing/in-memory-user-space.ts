@@ -3,7 +3,7 @@ import type { DefaultFile, UserSpace, UserSpaceKind, UserSpaceListener } from ".
 export interface InMemoryUserSpace extends UserSpace {
   /** Files by "<kind>/<name>". Tests may read or seed them directly (no watcher event). */
   readonly files: Map<string, string>;
-  /** Simulates an external edit (the owner saving the file in an editor): write and notify. */
+  /** Simulates an external edit (the user saving the file in an editor): write and notify. */
   edit(kind: UserSpaceKind, name: string, content: string): Promise<void>;
 }
 

@@ -35,6 +35,8 @@ Known finding: the in-memory repo re-sorts all keys per listing, so loading is q
 
 | Milestone | Budget |
 |---|---|
+| M3.5 theme | resolving a version 2 theme (derive defaults, contrast on every backdrop color) < 5 ms; applying it to the document < 16 ms |
+| M3.5 glass | frame time with glass on, on a real machine, p95 < 16.7 ms while scrolling a long list (manual, recorded in this file); automatic fallback when worse (motion.md) |
 | M3.4 Home | cold start to first meaningful paint of Home measured in the built app |
 | M4.1 heatmap | 5 years of days renders < 16 ms per frame |
 | M6.3 map | 500 nodes + edges, pan/zoom stays < 16.7 ms p95 frame time (headless benchmark) |
