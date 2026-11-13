@@ -80,7 +80,7 @@ Agents propose `difficulty` and `xp`; the validator enforces the band.
 | 4 | multi-step reasoning, subtle pitfalls, unfamiliar tooling | 40-60 |
 | 5 | integrates several concepts, design choices | 60-90 |
 
-Allowed `xp` = band_low..band_high x (estimated_minutes / 10), rounded; quiz and teach-back steps use half the band; `project` may use up to 1.5x the band. `xp_rationale` must be non-empty and name the factors (idea count, edge cases, tooling, integration). Re-rating a lesson affects only future awards (ADR 0008).
+Allowed `xp` = band_low..band_high x (estimated_minutes / 10), each end rounded (halves up, after any halving or 1.5x) and never below 1; quiz and teach-back steps use half the band; `project` may use up to 1.5x the top of the band (the bottom is unchanged). In code: `code` and `chapter` use the plain band, the `quiz` kind uses half, `project` the 1.5x top; teach-back (M12) will get its own kind. A chapter with no practice (self-attested, at most 5 XP, `progression.md`) cannot occur yet because L003 requires practice files for chapters. `xp_rationale` must be non-empty and name the factors (idea count, edge cases, tooling, integration). Re-rating a lesson affects only future awards (ADR 0008).
 
 ## Kind behavior
 
@@ -133,7 +133,7 @@ The starter runs with the visible tests only; the solution (starter with `soluti
 | L001 | `lesson.toml` present, valid TOML, `format_version` supported |
 | L002 | `id` is a slug, unique within the course |
 | L003 | `kind` known; required files for the kind exist |
-| L004 | `difficulty` 1-5; `xp` positive integer within the rubric band; `xp_rationale` non-empty |
+| L004 | `difficulty` 1-5; `xp` positive integer within the rubric band; `xp_rationale` non-empty (naming the factors is checked by the M10.3 lints) |
 | L005 | `provenance.teaching` and `provenance.practice` present and valid |
 | L006 | every `[[sources]].ref` exists in `course.toml` |
 | L007 | `run.command` or `run.preset` present for `code`/`project` |
@@ -167,8 +167,8 @@ Unknown keys are rejected. The validator requires at least one behavior (L013); 
 
 | Rule | Status |
 |---|---|
-| L001-L003, L005-L012, L014 | fully enforced. L003 means: `README.md` for every kind; `starter/`, `solution/`, `tests/` (not empty) and `traceability.toml` for code, chapter and project lessons. |
-| L004 | difficulty, positive XP and the rationale are enforced; the **XP band** (difficulty x minutes) comes with roadmap M3.3. |
+| L001-L012, L014 | fully enforced. L003 means: `README.md` for every kind; `starter/`, `solution/`, `tests/` (not empty) and `traceability.toml` for code, chapter and project lessons. |
+| L004 | difficulty 1-5, positive XP, a non-empty rationale and the **XP band** (difficulty x minutes, `domain/xp-rubric.ts`) are enforced. Deferred to the M10.3 lints: checking that `xp_rationale` actually names the factors (idea count, edge cases, tooling, integration); today it only has to be non-empty. |
 | L013 | the file must parse (`behaviors` with `id`, `text`, `source`, at least one `tests` entry, unique ids) and list at least one behavior; **matching the names against the real tests and the README** comes with roadmap M10.3 (it needs per-language test parsing). |
 | C001-C004, C006-C008 | fully enforced. C005 ("each lesson validates") has no finding of its own: a course is valid when none of its lessons has an error. |
 | K001 (new) | `skills.toml` exists-and-valid. Unknown skill ids in a lesson are L012; the skill graph (cycles, unknown parents) comes with roadmap M9.1. |
@@ -179,7 +179,7 @@ Open spec question: L007 asks for `run` on code and project lessons only, and L0
 
 ## Schema versus validator
 
-The zod schemas (`packages/core/src/formats/{lesson,course,skills,chapters}.ts`, M1.1) enforce the shape of **one file**: required fields, types, enums, ranges, id formats, and rules that look only inside that file (hint tier 1 to 3, `start < end` in one step, skill share above 0 and at most 1). Unknown keys are rejected. The validator (M1.3, see "Validator status" above for what is deferred) enforces everything that looks **across files or at the disk**: unique ids, `ref` and skill ids that exist, files that exist, hint text rules, per-skill share sums, and the L and C rule IDs above. The XP band is deferred to roadmap M3.3. Defaults the schema fills in: `sources`, `hints`, `skills` and `steps` default to empty, and `run.timeout_seconds` to 20.
+The zod schemas (`packages/core/src/formats/{lesson,course,skills,chapters}.ts`, M1.1) enforce the shape of **one file**: required fields, types, enums, ranges, id formats, and rules that look only inside that file (hint tier 1 to 3, `start < end` in one step, skill share above 0 and at most 1). Unknown keys are rejected. The validator (M1.3, see "Validator status" above for what is deferred) enforces everything that looks **across files or at the disk**: unique ids, `ref` and skill ids that exist, files that exist, hint text rules, per-skill share sums, and the L and C rule IDs above. The XP band (difficulty x minutes) needs the rubric table, so it is a rule in the validator (`domain/xp-rubric.ts`, M3.3). Defaults the schema fills in: `sources`, `hints`, `skills` and `steps` default to empty, and `run.timeout_seconds` to 20.
 
 Some L and C rules are already caught by the schema because they are about one file's shape (L002 and C007 id and version format, L004 difficulty and positive XP, L005 provenance values, L009 tier range, C003 required source fields, C006 `check` as an argument list). The validator reports those under their rule IDs by wrapping the schema errors, so M1.3's failing-fixture tests exercise them through the same parsers.
 

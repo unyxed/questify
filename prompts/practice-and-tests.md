@@ -30,7 +30,7 @@ A complete lesson folder: `lesson.toml`, `README.md`, `starter/`, `tests/`, `tes
    - consider property-based or table-driven tests where the behavior is a rule over many inputs
 8. **Write 2-4 `broken/` variants**: plausible mistakes a learner would make (off-by-one, mutating input, wrong type, ignoring an edge case, hardcoded output). At least one must pass all visible tests and fail only hidden tests.
 9. **Write `traceability.toml`**: for each behavior: id, text, source pointer, test ids (visible and hidden). Every test maps to a behavior; every behavior has a test.
-10. **Set difficulty and XP** using the rubric in `docs/spec/lesson-format.md` (difficulty, minutes, `xp`, one-line `xp_rationale`).
+10. **Set difficulty and XP** using the rubric in `docs/spec/lesson-format.md` (difficulty, minutes, `xp`, one-line `xp_rationale`). `xp` must fall in the band for difficulty x minutes (for example difficulty 2 and 10 minutes allows 15-25; the validator rejects anything else with rule L004), so pick the difficulty and minutes honestly first and the XP from the band second.
 11. **Tag skills** if a registry is present (`prompts/skills-extraction.md` rules): reuse existing ids; propose new ones only when none fit.
 12. **Author hints**: tier 1 a guiding question, tier 2 names the concept/function and why, tier 3 outlines the approach. None contains the solution.
 13. **Self-check** with `questify validate --check <lesson>`: starter fails, solution passes, every broken variant fails, results deterministic. Fix the lesson, never weaken the check.

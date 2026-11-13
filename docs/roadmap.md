@@ -16,7 +16,7 @@ Legend: `[ ]` todo, `[x]` done.
 
 - [x] **M1.1 Schemas.** zod models for Lesson, Course, Source, Step, Hint, Skill, Chapter with `format_version`, including the optional execution `target` (`host` | `linux`) on course and lesson (ADR 0013). *Done when:* the example course loads in a test.
 - [x] **M1.2 Loader.** `CourseRepo` port, host file adapter, and a Node adapter for the CLI. *Done when:* a malformed lesson raises a typed error with file path and field.
-- [x] **M1.3 Validator + CLI.** Structural rules L001-L014, C001-C008 and K001; `pnpm questify validate PATH`. Deferred by design: the XP band of L004 (M3.3), matching test names and README behaviors for L013 (M10.3), the skill graph (M9.1); see `spec/lesson-format.md` "Validator status". *Done when:* the example course prints OK and each rule has a failing-fixture test.
+- [x] **M1.3 Validator + CLI.** Structural rules L001-L014, C001-C008 and K001; `pnpm questify validate PATH`. Deferred by design: the XP band of L004 (done in M3.3), matching test names and README behaviors for L013 (M10.3), the skill graph (M9.1); see `spec/lesson-format.md` "Validator status". *Done when:* the example course prints OK and each rule has a failing-fixture test.
 - [x] **M1.4 Library screen.** Courses and lessons list with status. *Done when:* the example course appears and Enter opens a placeholder quest.
 
 ## M2 - Run real tests ([test-runner](spec/test-runner.md))
@@ -31,7 +31,7 @@ Legend: `[ ]` todo, `[x]` done.
 
 - [x] **M3.1 Event log.** SQLite in the host, append-only, schema versioning. *Done when:* events survive restart and a test replays them, within the budgets in `spec/performance.md`. _Status: proven by Rust tests (restart, append-only triggers, newer-file refusal, migrations), the shared EventStore contract suite, EventLog tests and replay properties; budgets measured in `pnpm perf`. The store is not wired into the UI until M3.4._
 - [x] **M3.2 Projections.** Pure functions for XP, level, streak, lesson status. *Done when:* property tests pass (XP monotonic without penalties, streak never negative) and the fold-100k-events budget in `spec/performance.md` holds. _Status: day, level, award, penalty, streak and snapshot functions in `core/domain` with property, golden and edge tests (rollover, DST, future-dated events); 100k events project in 34 ms. Rest days (M4.3), the heatmap (M4.1) and review activity (M12) are not part of this step._
-- [ ] **M3.3 XP rubric validator.** Difficulty x minutes bands, rationale required. *Done when:* out-of-band XP fails L004.
+- [x] **M3.3 XP rubric validator.** Difficulty x minutes bands, rationale required. *Done when:* out-of-band XP fails L004. _Status: `domain/xp-rubric.ts` plus the L004 check in the validator; edge, rounding, quiz and project cases tested; the example course still validates. The rationale-names-the-factors check stays with the M10.3 lints._
 - [ ] **M3.4 Submit awards XP + Home.** Passing submit appends `LessonCompleted`; XP ring, level, streak, next quest on Home. *Done when:* restarting shows the same numbers.
 
 ## M4 - Heatmap and stats

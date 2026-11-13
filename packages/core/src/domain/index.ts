@@ -74,3 +74,4 @@ export {
   type ProgressSnapshot,
   type ProjectionContext,
 } from "./progress-projection";
+export { xpBand, type XpBand, type XpBandInput } from "./xp-rubric";

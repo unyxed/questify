@@ -54,6 +54,7 @@ describe("validateCourse: a valid course", () => {
 
   it("accepts a quiz lesson with only lesson.toml and README.md", async () => {
     let files = replace(`${L1}/lesson.toml`, 'kind = "code"', 'kind = "quiz"');
+    files = replace(`${L1}/lesson.toml`, "xp = 20", "xp = 10", files); // a quiz pays half the band
     files = edit(
       `${L1}/lesson.toml`,
       (t) => t.slice(0, t.indexOf("[run]")) + t.slice(t.indexOf("[[hints]]")),
@@ -109,7 +110,7 @@ const failing: [string, Files, string, "error" | "warning"][] = [
   ["L003 solution missing", remove(`${L1}/solution/a.py`), "L003", "error"],
   ["L003 tests missing", remove(`${L1}/tests/test_a.py`), "L003", "error"],
   ["L003 traceability.toml missing", remove(`${L1}/traceability.toml`), "L003", "error"],
-  // --- difficulty / xp / rationale (the XP band itself arrives with roadmap M3.3)
+  // --- difficulty / xp / rationale (the XP band has its own describe block below)
   [
     "L004 difficulty out of range",
     replace(`${L1}/lesson.toml`, "difficulty = 2", "difficulty = 9"),
@@ -446,5 +447,75 @@ describe("validateCourse: reporting", () => {
     expect(report.findings).toEqual([
       expect.objectContaining({ rule: "C001", severity: "error", file: "nope" }),
     ]);
+  });
+});
+
+describe("validateCourse: L004 XP band", () => {
+  const l004 = (report: ValidationReport) => report.findings.filter((f) => f.rule === "L004");
+  const withXp = (xp: number, extra: [string, string][] = []) => {
+    let files = replace(`${L1}/lesson.toml`, "xp = 20", `xp = ${String(xp)}`);
+    for (const [from, to] of extra) files = replace(`${L1}/lesson.toml`, from, to, files);
+    return files;
+  };
+
+  it("accepts both edges of the band (difficulty 2, 10 min: 15-25)", async () => {
+    expect(l004(await validate(withXp(15)))).toEqual([]);
+    expect(l004(await validate(withXp(25)))).toEqual([]);
+  });
+
+  it("rejects XP just above and just below, naming the allowed range", async () => {
+    for (const xp of [14, 26, 500]) {
+      const found = l004(await validate(withXp(xp)));
+      expect(found).toHaveLength(1);
+      expect(found[0]).toMatchObject({
+        severity: "error",
+        file: "lessons/01-grow/lesson.toml",
+        field: "xp",
+      });
+      expect(found[0]?.message).toContain("15-25");
+      expect(found[0]?.message).toContain(`xp ${String(xp)}`);
+    }
+  });
+
+  it("follows the estimated minutes (30 min allows 45-75, so 20 is too low)", async () => {
+    const files = (xp: number) =>
+      withXp(xp, [["estimated_minutes = 10", "estimated_minutes = 30"]]);
+    expect(l004(await validate(files(60)))).toEqual([]);
+    expect(l004(await validate(files(20)))).toHaveLength(1);
+  });
+
+  it("follows the difficulty (difficulty 5 needs at least 60 per 10 min)", async () => {
+    const files = withXp(20, [["difficulty = 2", "difficulty = 5"]]);
+    expect(l004(await validate(files))).toHaveLength(1);
+  });
+
+  it("a quiz lesson uses half the band (7.5-12.5 rounds to 8-13)", async () => {
+    const quiz = (xp: number) => withXp(xp, [['kind = "code"', 'kind = "quiz"']]);
+    expect(l004(await validate(quiz(8)))).toEqual([]);
+    expect(l004(await validate(quiz(13)))).toEqual([]);
+    expect(l004(await validate(quiz(20)))).toHaveLength(1);
+  });
+
+  it("a project lesson may reach 1.5x the top of the band", async () => {
+    const project = (xp: number) => withXp(xp, [['kind = "code"', 'kind = "project"']]);
+    expect(l004(await validate(project(38)))).toEqual([]); // 25 x 1.5 = 37.5 -> 38 is the top
+    expect(l004(await validate(project(39)))).toHaveLength(1);
+  });
+});
+
+describe("validateCourse: L004 XP band for chapter lessons", () => {
+  it("a chapter lesson uses the plain band (15-25 at difficulty 2, 10 min)", async () => {
+    // Other chapter rules (L011 needs a video step) may also fire; only L004 is looked at.
+    const chapter = (xp: number) =>
+      replace(
+        `${L1}/lesson.toml`,
+        'kind = "code"',
+        'kind = "chapter"',
+        replace(`${L1}/lesson.toml`, "xp = 20", `xp = ${String(xp)}`),
+      );
+    const l004 = async (xp: number) =>
+      (await validate(chapter(xp))).findings.filter((f) => f.rule === "L004");
+    expect(await l004(25)).toEqual([]);
+    expect(await l004(26)).toHaveLength(1);
   });
 });

@@ -1,3 +1,4 @@
+import { xpBand } from "../../domain/xp-rubric";
 import type { LoadedLesson } from "../course-library";
 import type { Finding } from "./types";
 
@@ -62,6 +63,21 @@ export function lessonFindings(l: LoadedLesson, ctx: LessonContext): Finding[] {
       }
     }
     if (!l.hasTraceability) add("L003", null, "traceability.toml is missing", "traceability.toml");
+  }
+
+  // L004 (band): base xp must sit in the rubric band for difficulty x minutes (lesson-format.md).
+  // The schema already guarantees difficulty 1-5 and whole minutes, so xpBand cannot throw here.
+  const band = xpBand({
+    difficulty: lesson.difficulty,
+    minutes: lesson.estimated_minutes,
+    kind: lesson.kind,
+  });
+  if (lesson.xp < band.low || lesson.xp > band.high) {
+    add(
+      "L004",
+      "xp",
+      `xp ${String(lesson.xp)} is outside ${String(band.low)}-${String(band.high)} for a ${lesson.kind} lesson of difficulty ${String(lesson.difficulty)} and ${String(lesson.estimated_minutes)} min (see the rubric in lesson-format.md)`,
+    );
   }
 
   // L006: sources must exist in course.toml
