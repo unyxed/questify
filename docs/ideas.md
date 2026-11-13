@@ -80,6 +80,30 @@ Agents: never build from this file unless the idea has been moved to `Planned` a
 - Size: M
 - Notes: decide when the second real screen lands (roadmap M2.4 Quest); CI (M14.1) should run them.
 
+### Skills radar view
+- Why: a radar chart of skill domains (like the life-area radar in gamified Notion dashboards) shows strengths and gaps at a glance
+- Touches: skill-tree spec (a projection of skill XP per domain), a new view id for layouts, Stats and Home
+- Size: S
+- Notes: pure projection over `SkillXPGained`; canvas or SVG. Needs M9.1 (skill XP) first. Source of the idea: the 2026-11-13 design pin (gamification dashboard).
+
+### Image slots: portrait, card art, backgrounds
+- Why: character portrait, picture cards per course or goal, and a background make the workstation feel personal (the pin's dashboards lean on art)
+- Touches: theme format v2, `UserSpace` port (read an asset), host asset command, CSP (`img-src` gains `blob:`), a shared `ArtSlot` view, contrast rules (a mandatory scrim behind text)
+- Size: M
+- Notes: plan proposed 2026-11-13 together with the theme format change (see the M3.5 proposal in the roadmap discussion). Only local files from the theme folder; no remote URLs; raster formats only at first.
+
+### Richer theme tokens (theme format v2)
+- Why: today a theme is 10 colors, 2 fonts and 2 radii; glass, depth, density, a display font, heat and state ramps and art slots need named tokens
+- Touches: `formats/theme.ts` (v1 to v2 migration), `theme/css-vars.ts`, design-language spec, customization spec, shipped themes
+- Size: M
+- Notes: additive, every new token defaults to today's look; no free-form CSS. Plan proposed 2026-11-13; waits for owner approval and an ADR.
+
+### Beyond learning: other life domains (habits, mood, goals)
+- Why: if questify proves itself for learning, the owner may want to capture other parts of life in the same game
+- Touches: event-type registry, projections per domain, XP sources and provenance (tested vs self-reported), skill domains, mods
+- Size: L
+- Notes: **not now** (owner, 2026-11-13: for now questify is learning only). Keep the foundations open instead of building it: reserve a namespace for non-learning event types (`<domain>.<Type>`), keep `skills.domain` free-form, keep views, dock items and rail screens data-driven registries. XP from self-reported data would need its own caps and a visible provenance label, so a self-score can never inflate tested progress.
+
 ## Planned
 
 ### Ship ffmpeg/ffprobe with the app
