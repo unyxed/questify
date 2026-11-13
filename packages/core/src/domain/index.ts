@@ -92,3 +92,13 @@ export {
   type ProjectionContext,
 } from "./progress-projection";
 export { xpBand, type XpBand, type XpBandInput } from "./xp-rubric";
+export {
+  HEATMAP_DEFAULT_WEEKS,
+  HEATMAP_MAX_WEEKS,
+  buildHeatmap,
+  intensityOf,
+  type HeatmapDay,
+  type HeatmapInput,
+  type HeatmapModel,
+  type Intensity,
+} from "./heatmap";

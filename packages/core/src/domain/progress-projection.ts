@@ -33,6 +33,8 @@ export interface ProgressSnapshot {
   readonly streak: StreakSummary;
   /** Per lesson, keyed by `lessonKey`; read it with `lessonStatus`. */
   readonly lessons: ReadonlyMap<string, LessonStatus>;
+  /** Lessons completed per learner day; its keys are the active days (streak and heatmap read it). */
+  readonly activity: ReadonlyMap<Day, number>;
   /** Events skipped, so the caller can log them. */
   readonly ignored: { readonly future: number; readonly invalidTime: number };
 }
@@ -63,7 +65,7 @@ export function lessonStatus(
 interface Accumulator {
   xp: number;
   readonly lessons: Map<string, LessonStatus>;
-  readonly activeDays: Set<Day>;
+  readonly activity: Map<Day, number>;
   readonly penaltyByDay: Map<Day, number>;
   future: number;
   invalidTime: number;
@@ -89,7 +91,7 @@ export function projectProgress(
   const initial: Accumulator = {
     xp: 0,
     lessons: new Map(),
-    activeDays: new Set(),
+    activity: new Map(),
     penaltyByDay: new Map(),
     future: 0,
     invalidTime: 0,
@@ -124,7 +126,10 @@ export function projectProgress(
       case "LessonCompleted":
         // Only the first completion earns XP; the recorded award is exact (re-rating never rewrites history).
         if (before.status !== "completed") state.xp += event.payload.awardXp;
-        state.activeDays.add(context.dayOf(event.at));
+        {
+          const day = context.dayOf(event.at);
+          state.activity.set(day, (state.activity.get(day) ?? 0) + 1);
+        }
         state.lessons.set(key, { ...before, status: "completed" });
         break;
       case "HintRequested": {
@@ -151,8 +156,9 @@ export function projectProgress(
     level,
     levelFloorXp: levelThreshold(level),
     nextLevelXp: levelThreshold(level + 1),
-    streak: summarizeStreak(acc.activeDays, context.dayOf(context.now)),
+    streak: summarizeStreak(acc.activity.keys(), context.dayOf(context.now)),
     lessons: acc.lessons,
+    activity: acc.activity,
     ignored: { future: acc.future, invalidTime: acc.invalidTime },
   };
 }

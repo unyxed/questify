@@ -27,6 +27,8 @@ The app must stay fast while it grows. Performance is tested like behavior: each
 | Progress | projection scaling 10k -> 100k | x9 | < x30 |
 | Progress | record a passing submit (2 events, re-projected) on a 100k-event history | 54 ms | 250 ms |
 | Theme | resolve a glass theme (clamp, derive surfaces, raise the tint over a bright 4-color backdrop) | 0.1 ms | 2 ms |
+| Heatmap | build the model for 5 years (260 weeks, 1820 cells) | 0.4 ms | 2 ms |
+| Heatmap | scaling 26 -> 260 weeks | x9 | < x30 |
 | Bundle | JavaScript raw / gzip | 1.20 MB / 381 kB | 1.5 MB / 480 kB |
 | Bundle | CSS raw | 21 kB | 40 kB |
 
@@ -39,7 +41,7 @@ Known finding: the in-memory repo re-sorts all keys per listing, so loading is q
 | M3.5 theme | applying a theme to the document < 16 ms (manual, in the running app; resolving it is already a test, see above) |
 | M3.5 glass | frame time with glass on, on a real machine, p95 < 16.7 ms while scrolling a long list (manual, recorded in this file); automatic fallback when worse (motion.md) |
 | M3.4 Home | cold start to first meaningful paint of Home measured in the built app |
-| M4.1 heatmap | 5 years of days renders < 16 ms per frame |
+| M4.1 heatmap | drawing 5 years of cells < 16 ms per frame (manual, in the running app; the model is already a test, see above) |
 | M6.3 map | 500 nodes + edges, pan/zoom stays < 16.7 ms p95 frame time (headless benchmark) |
 | M7.1 scheduler | an idle app runs zero loops (assert no pending timers/rAF) |
 | M8 video | seek/chapter switch latency measured, no dropped UI frames while playing |

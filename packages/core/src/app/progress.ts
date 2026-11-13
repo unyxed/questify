@@ -117,6 +117,11 @@ export class Progress {
     }
   }
 
+  /** The learner's current day (rollover hour and time zone applied). */
+  today(): Day {
+    return this.#deps.dayOf(this.#deps.clock.now().toISOString());
+  }
+
   /** Recomputes the projection for the current moment (the day may have changed since the last event). */
   refresh(): void {
     this.#reproject();

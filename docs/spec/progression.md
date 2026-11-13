@@ -62,6 +62,7 @@ Pure functions in `packages/core/src/domain/` (`progression.ts`, `days.ts`, `str
 - **Streak.** Active days come from `LessonCompleted` only (`ReviewCompleted` arrives with M12). Rest-day freezes are M4.3 and slot in as an extra input to `summarizeStreak`.
 - **Level-up.** The derived `LevelUp` view event is not emitted by the projection; M3.4 compares the snapshot before and after a submit.
 - **Timeouts and crashes.** A submit whose run timed out or crashed is not a pass, so it counts as a failed submit (it can reduce the award). If that proves unfair, the change is one line in `Progress.recordRun`.
+- **Heatmap (M4.1).** `domain/heatmap.ts` lays the last N weeks out from `ProgressSnapshot.activity` (completions per learner day): one column per week, seven rows starting on Monday (Sunday where the locale says so), days after today left empty, intensity from the table above. Home shows as many weeks as fit the window (8 to 52, default 26 before it is measured). Each cell has its count in a tooltip and the grid has a text summary. Rest-day markers (`isRest`) are in the model but stay empty until streak freezes exist (M4.3).
 - **Bad events.** Events dated after `now` and events whose time cannot be read are skipped and counted in `ignored`, so the caller can log them.
 
 ## Required tests

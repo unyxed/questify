@@ -47,7 +47,7 @@ Legend: `[ ]` todo, `[x]` done.
 
 ## M4 - Heatmap and stats
 
-- [ ] **M4.1 Heatmap.** Day grid from events, 5 intensity levels. *Done when:* a visual test matches at two window sizes.
+- [x] **M4.1 Heatmap.** Day grid from events, 5 intensity levels. *Done when:* a visual test matches at two window sizes. _Status: the pure model (`domain/heatmap.ts`, fed by the per-day completion counts of the progress projection) has golden and property tests; the view is tested at two container widths (20 and 52 weeks) by structure, not by pixels, because there is no screenshot tooling yet (see `ideas.md`, visual and flow tests). It sits on Home. Not seen by eye in the running app._
 - [ ] **M4.2 Stats screen.** Totals, best streak, per-course progress, weakest lessons. *Done when:* numbers match a hand-computed fixture.
 - [ ] **M4.3 Rest days.** Streak freezes per spec. *Done when:* a missed day within the allowance keeps the streak, tested.
 

@@ -58,6 +58,19 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.home-activity {
+  max-width: 100%;
+}
+.home-activity h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.home-activity-grid {
+  overflow: hidden;
+}
+
 .home-continue {
   max-width: 460px;
   padding: 16px 18px;

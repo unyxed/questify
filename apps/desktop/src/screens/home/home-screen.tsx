@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useProgress, useServices } from "../../shell/context";
 import { XpRing } from "../../views/xp-ring/xp-ring";
 import type { LibraryController } from "../library/library-controller";
+import { ActivityPanel } from "./activity-panel";
 import { homeNumbers, nextQuest } from "./home-model";
 import { useHomeCourses } from "./use-home";
 import "./home.css";
@@ -80,6 +81,8 @@ export function HomeScreen(props: {
           </div>
         </dl>
       </div>
+
+      <ActivityPanel activity={snapshot.activity} today={progress.today()} />
 
       <div className="home-continue">
         {courses.state === "loading" ? (

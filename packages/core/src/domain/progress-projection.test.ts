@@ -252,3 +252,23 @@ describe("projectProgress: preconditions", () => {
     expect(() => project([], "later")).toThrow(RangeError);
   });
 });
+
+describe("projectProgress: activity per day (feeds the heatmap)", () => {
+  it("counts completed lessons per learner day, and its keys are the active days", () => {
+    const p = project([
+      completed("2026-11-10T10:00:00.000Z", "a", 10),
+      completed("2026-11-10T11:00:00.000Z", "b", 10),
+      completed("2026-11-12T10:00:00.000Z", "c", 10),
+      opened("2026-11-13T10:00:00.000Z", "d"), // opening is not activity
+    ]);
+    expect([...p.activity]).toEqual([
+      ["2026-11-10", 2],
+      ["2026-11-12", 1],
+    ]);
+  });
+
+  it("a late-night completion belongs to the evening before (rollover at 04:00)", () => {
+    const p = project([completed("2026-11-11T02:30:00.000Z", "a", 10)]);
+    expect([...p.activity]).toEqual([["2026-11-10", 1]]);
+  });
+});
