@@ -4,7 +4,7 @@
  * cannot call Rust. The "lesson" is plain `node` scripts in packages/cli/fixtures/runner, so no
  * pytest or other toolchain is needed on a CI runner.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -176,7 +176,8 @@ export function testRunnerContract(name: string, make: () => ports.TestRunner): 
     it("runs in a fresh temp folder and deletes it afterwards", async () => {
       const raw = await make().run(withScript("env.js"));
       const { cwd } = JSON.parse(raw.stdoutTail) as { cwd: string };
-      expect(path.resolve(cwd).startsWith(path.resolve(tmpdir()))).toBe(true);
+      // realpath: on macOS tmpdir() is a symlink (/var -> /private/var) while cwd is the resolved path (the folder itself is already deleted)
+      expect(realpathSync(path.dirname(cwd)).startsWith(realpathSync(tmpdir()))).toBe(true);
       expect(existsSync(cwd)).toBe(false);
     });
 

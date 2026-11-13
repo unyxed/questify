@@ -269,6 +269,8 @@ fn run_in(root: &Path, request: &RunRequest, cancel: &AtomicBool) -> Result<RawR
     };
     // Whatever the child left running (a grandchild still holding the pipes) goes now.
     tree.kill();
+    // `Tree` owns the Windows job handle (closed on drop); on Unix it holds only a pgid.
+    #[allow(clippy::drop_non_drop)]
     drop(tree);
 
     // Bounded wait: if something escaped the kill and still holds a pipe, return what we have.
