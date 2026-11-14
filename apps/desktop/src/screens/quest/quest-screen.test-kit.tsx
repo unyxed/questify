@@ -2,7 +2,7 @@
 // Shared setup for the quest screen tests: a whole screen on in-memory fakes.
 import { EditorView } from "@codemirror/view";
 import { app, domain, testing, type ports } from "@questify/core";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import { createScheduler } from "../../motion";
 import { ShellProvider, type ShellServices } from "../../shell/context";
@@ -110,7 +110,16 @@ export const editorView = (): EditorView => {
   if (view === null) throw new Error("the editor is not on screen yet");
   return view;
 };
-export const ready = () => screen.findByRole("tablist", { name: "Files" });
+/**
+ * The screen is ready when its tablist shows. The Ctrl+Enter listener is attached by a passive
+ * effect of that same commit, which React may still have queued when a slow machine resolves the
+ * wait; flushing it here means a key press right after cannot be lost.
+ */
+export const ready = async () => {
+  const tabs = await screen.findByRole("tablist", { name: "Files" });
+  await act(() => Promise.resolve());
+  return tabs;
+};
 export const press = (init: KeyboardEventInit) => {
   fireEvent.keyDown(document.body, init);
 };

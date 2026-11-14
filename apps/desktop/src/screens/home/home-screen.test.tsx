@@ -92,6 +92,8 @@ describe("HomeScreen", () => {
   it("Enter continues to the next quest", async () => {
     const { onContinue } = await mount(makeProgress(testing.createInMemoryEventStore()));
     await screen.findByText("Lesson grow");
+    // the Enter listener is attached by a passive effect of the commit that showed the quest
+    await act(() => Promise.resolve());
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(onContinue).toHaveBeenCalledWith("demo", "01-grow");
   });
