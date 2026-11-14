@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, win32 } from "node:path";
 import { createServer } from "node:net";
 import { chromium, type Browser, type Page } from "@playwright/test";
@@ -78,6 +78,19 @@ function diagnose(
       safeList(join("C:/Program Files (x86)", "Microsoft", "EdgeWebView", "Application")),
     ),
     section("listening ports", grep(run("netstat", ["-ano", "-p", "TCP"]), /LISTEN/)),
+    section(
+      "WebView2 command lines",
+      run("powershell", [
+        "-NoProfile",
+        "-Command",
+        "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.CommandLine }",
+      ]).slice(0, 6000),
+    ),
+    section(
+      "DevToolsActivePort",
+      safeRead(join(layout.webview, "EBWebView", "DevToolsActivePort")),
+    ),
+    section("webview env", `WEBVIEW2_USER_DATA_FOLDER=${layout.webview}`),
     section("processes", grep(run("tasklist", ["/FO", "CSV", "/NH"]), /questify|webview|msedge/i)),
   ];
   const text = lines.join(nl);
@@ -89,6 +102,14 @@ function diagnose(
     // Diagnostics are best effort.
   }
   return text;
+}
+
+function safeRead(file: string): string {
+  try {
+    return readFileSync(file, "utf8");
+  } catch (error) {
+    return `(unreadable: ${error instanceof Error ? error.message : String(error)})`;
+  }
 }
 
 function safeList(dir: string): string {
