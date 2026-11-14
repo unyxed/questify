@@ -106,7 +106,8 @@ jobs:
         with:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
-      - run: pnpm e2e
+      - run: pnpm e2e:build
+      - run: pnpm --filter @questify/desktop e2e
       - uses: actions/upload-artifact@v4
         if: always()
         with:

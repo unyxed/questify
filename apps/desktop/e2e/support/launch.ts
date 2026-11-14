@@ -1,10 +1,11 @@
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join, win32 } from "node:path";
 import { createServer } from "node:net";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { killTree, processesMentioning } from "./process-tree";
 import { recordStarted } from "./registry";
-import { EXE, layoutOf } from "./root";
+import { EXE, REPO, layoutOf, readLogs, type Layout } from "./root";
 
 export interface RunningApp {
   readonly page: Page;
@@ -28,10 +29,84 @@ function freePort(): Promise<number> {
   });
 }
 
-async function waitForCdp(port: number, isAlive: () => boolean): Promise<void> {
-  const deadline = Date.now() + 60_000;
+const CDP_TIMEOUT_MS = Number(process.env["QUESTIFY_E2E_CDP_TIMEOUT_MS"] ?? 45_000);
+
+function run(file: string, args: string[]): string {
+  try {
+    return execFileSync(file, args, { encoding: "utf8", timeout: 15_000, windowsHide: true });
+  } catch (error) {
+    return `(failed: ${error instanceof Error ? error.message : String(error)})`;
+  }
+}
+
+/** Everything useful when the app never opens its debugging port; written to test-results too. */
+function diagnose(
+  layout: Layout,
+  port: number,
+  out: string[],
+  err: string[],
+  state: string,
+): string {
+  const nl = String.fromCharCode(10);
+  const webviewKey = [
+    "HKLM",
+    "SOFTWARE",
+    "WOW6432Node",
+    "Microsoft",
+    "EdgeUpdate",
+    "Clients",
+    "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+  ].join(win32.sep);
+  const grep = (text: string, re: RegExp): string =>
+    text
+      .split(nl)
+      .filter((l) => re.test(l))
+      .join(nl);
+  const section = (title: string, body: string): string => `--- ${title} ---${nl}${body}`;
+  const lines = [
+    `process: ${state}`,
+    `port: ${String(port)}`,
+    `exe: ${EXE}`,
+    section("stdout", out.join("")),
+    section("stderr", err.join("")),
+    section("host logs", readLogs(layout)),
+    section("root files", safeList(layout.root)),
+    section("webview profile", safeList(layout.webview)),
+    section("WebView2 runtime registry", run("reg", ["query", webviewKey, "/v", "pv"])),
+    section(
+      "EdgeWebView folders",
+      safeList(join("C:/Program Files (x86)", "Microsoft", "EdgeWebView", "Application")),
+    ),
+    section("listening ports", grep(run("netstat", ["-ano", "-p", "TCP"]), /LISTEN/)),
+    section("processes", grep(run("tasklist", ["/FO", "CSV", "/NH"]), /questify|webview|msedge/i)),
+  ];
+  const text = lines.join(nl);
+  try {
+    const dir = join(REPO, "apps", "desktop", "test-results");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `launch-diagnostics-${String(Date.now())}.txt`), text);
+  } catch {
+    // Diagnostics are best effort.
+  }
+  return text;
+}
+
+function safeList(dir: string): string {
+  try {
+    return readdirSync(dir).join(String.fromCharCode(10));
+  } catch (error) {
+    return `(unreadable: ${error instanceof Error ? error.message : String(error)})`;
+  }
+}
+
+async function waitForCdp(
+  port: number,
+  isAlive: () => boolean,
+  onFail: (why: string) => Error,
+): Promise<void> {
+  const deadline = Date.now() + CDP_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    if (!isAlive()) throw new Error("questify.exe exited before the debugging port opened");
+    if (!isAlive()) throw onFail("questify.exe exited before the debugging port opened");
     try {
       const response = await fetch(`http://127.0.0.1:${String(port)}/json/version`);
       if (response.ok) return;
@@ -40,7 +115,7 @@ async function waitForCdp(port: number, isAlive: () => boolean): Promise<void> {
     }
     await new Promise((r) => setTimeout(r, 150));
   }
-  throw new Error("the WebView2 debugging port did not open in 60 s");
+  throw onFail(`the WebView2 debugging port did not open in ${String(CDP_TIMEOUT_MS / 1000)} s`);
 }
 
 /**
@@ -53,7 +128,8 @@ export async function launchApp(root: string): Promise<RunningApp> {
   const layout = layoutOf(root);
   const port = await freePort();
   const child = spawn(EXE, [], {
-    stdio: "ignore",
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: false,
     env: {
       ...process.env,
       QUESTIFY_E2E_HOME: layout.root,
@@ -65,8 +141,14 @@ export async function launchApp(root: string): Promise<RunningApp> {
   if (pid === undefined) throw new Error("questify.exe did not start");
   recordStarted({ pid, root: layout.root, exe: EXE });
   let exited = false;
-  child.once("exit", () => {
+  let exitInfo = "running";
+  const out: string[] = [];
+  const err: string[] = [];
+  child.stdout.on("data", (d: Buffer) => out.push(d.toString()));
+  child.stderr.on("data", (d: Buffer) => err.push(d.toString()));
+  child.once("exit", (code, signal) => {
     exited = true;
+    exitInfo = `exited code=${String(code)} signal=${String(signal)}`;
   });
 
   let browser: Browser | null = null;
@@ -86,7 +168,13 @@ export async function launchApp(root: string): Promise<RunningApp> {
   };
 
   try {
-    await waitForCdp(port, () => !exited);
+    await waitForCdp(
+      port,
+      () => !exited,
+      (why) =>
+        new Error(`${why}
+${diagnose(layout, port, out, err, exitInfo)}`),
+    );
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${String(port)}`);
     const context = browser.contexts()[0];
     if (context === undefined) throw new Error("no WebView2 context to attach to");
