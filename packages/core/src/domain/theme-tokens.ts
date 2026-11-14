@@ -105,13 +105,16 @@ export function deriveSurfaces(
   };
 }
 
-/** Heat default: `line` for 0, then `surface` mixed 25/50/75/100% toward `accent`. */
+/**
+ * Heat default: `line` for 0, then `line` mixed 40/60/80/100% toward `accent`. (Mixing from `surface`
+ * made level 1 nearly the same as level 0 on dark palettes, where `surface` sits just below `line`.)
+ */
 export function defaultHeat(colors: ThemeColors): HeatRamp {
   return [
     colors.line,
-    mixHex(colors.surface, colors.accent, 0.25),
-    mixHex(colors.surface, colors.accent, 0.5),
-    mixHex(colors.surface, colors.accent, 0.75),
+    mixHex(colors.line, colors.accent, 0.4),
+    mixHex(colors.line, colors.accent, 0.6),
+    mixHex(colors.line, colors.accent, 0.8),
     colors.accent,
   ];
 }

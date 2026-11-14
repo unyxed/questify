@@ -53,7 +53,11 @@ function twoCourses(): testing.Files {
 }
 
 async function mount(
-  options: { events?: readonly domain.ProgressEvent[]; files?: testing.Files } = {},
+  options: {
+    events?: readonly domain.ProgressEvent[];
+    files?: testing.Files;
+    ready?: Promise<void>;
+  } = {},
 ) {
   const store = testing.createInMemoryEventStore();
   await seed(store, options.events ?? history);
@@ -69,7 +73,7 @@ async function mount(
   const repo = testing.createInMemoryCourseRepo(options.files ?? twoCourses());
   const controller = new LibraryController(
     new app.CourseLibrary({ repo }),
-    Promise.resolve(),
+    options.ready ?? Promise.resolve(),
     () => [],
   );
   const onOpenLesson = vi.fn();
@@ -98,6 +102,15 @@ describe("StatsScreen", () => {
     expect(within(card("Submits")).getByText("3 failed before a pass")).toBeTruthy();
     expect(within(card("Hints used")).getByText("1")).toBeTruthy();
     expect(within(card("Hints used")).getByText("1 solutions revealed")).toBeTruthy();
+  });
+
+  it("while the library is still being read it never shows a wrong library count", async () => {
+    await mount({ ready: new Promise<void>(() => undefined) });
+    const lessons = card("Lessons completed");
+    expect(within(lessons).getByText("3")).toBeTruthy();
+    expect(within(lessons).getByText("reading the library…")).toBeTruthy();
+    expect(screen.queryByText(/in the library/)).toBeNull();
+    expect(screen.getByText("Reading the library…")).toBeTruthy();
   });
 
   it("shows each course with its progress bar", async () => {

@@ -78,7 +78,8 @@ export function buildCommands(ctx: CommandContext): CommandDef[] {
       group: "Theme",
       title: "Theme: studio (portrait)",
       keywords: ["portrait", "art", "image", "picture"],
-      run: set({ themes: { light: "default-light", dark: "studio-dark" } }),
+      // studio is a dark-only theme: pin the mode so it shows even when the mode was light or system-light.
+      run: set({ theme: "dark", themes: { light: "default-light", dark: "studio-dark" } }),
     },
     {
       id: "theme.default",

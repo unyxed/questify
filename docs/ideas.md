@@ -25,6 +25,12 @@ Agents: never build from this file unless the idea has been moved to `Planned` a
 - Size: S
 - Notes: M3.4 review, finding 7.
 
+### Keep quest test results when navigating away
+- Why: leaving a quest and coming back clears the last run's results, so the learner has to run the tests again to see them
+- Touches: ui-screens.md (Quest, Results), quest screen state (keep the last run per lesson in the shell, not in the event log)
+- Size: S
+- Notes: found by the real-app e2e; the spec is silent, so left unchanged.
+
 ### Achievements and badges
 - Why: milestone moments beyond XP (first perfect submit, 7-day streak, no-hint chapter)
 - Touches: progression spec, pet reactions, dashboard

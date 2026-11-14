@@ -43,9 +43,8 @@ test("command bar: the studio theme shows a portrait loaded through the CSP and 
   expect(readLogs(layout)).not.toMatch(/\bERROR\b/);
 });
 
-test.fixme("command bar: the studio theme applies in light mode too", async () => {
-  // Bug: "Theme: studio (portrait)" only sets themes.dark = studio-dark. With the mode on light
-  // (or on system with a light OS) the command succeeds but nothing changes and no portrait shows.
+test("command bar: the studio theme applies in light mode too", async () => {
+  // The studio theme is dark-only, so choosing it pins the dark mode.
   const { page } = app;
   await runCommand(page, "Theme: light");
   await runCommand(page, "Theme: studio (portrait)");

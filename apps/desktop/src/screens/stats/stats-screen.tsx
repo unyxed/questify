@@ -53,9 +53,11 @@ export function StatsScreen(props: {
           label="Lessons completed"
           value={String(totals.lessonsCompleted)}
           note={
-            totals.lessonsCompleted <= totals.lessonsInLibrary
-              ? `of ${String(totals.lessonsInLibrary)} in the library`
-              : `${String(totals.lessonsInLibrary)} in the library now`
+            courses.state === "loading"
+              ? "reading the library…"
+              : totals.lessonsCompleted <= totals.lessonsInLibrary
+                ? `of ${String(totals.lessonsInLibrary)} in the library`
+                : `${String(totals.lessonsInLibrary)} in the library now`
           }
         />
         <Card

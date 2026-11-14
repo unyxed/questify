@@ -26,7 +26,8 @@
   background: var(--heat-4);
 }
 .heat-cell[data-today="true"] {
-  outline: 1px solid var(--color-focus);
+  /* text color, 2px: reads against every level, unlike the accent-colored top of the ramp */
+  outline: 2px solid var(--color-text);
   outline-offset: 1px;
 }
 /* A rest day (a freeze bridged it) is a distinct dim marker, not an activity level. */

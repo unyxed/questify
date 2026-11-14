@@ -16,7 +16,7 @@ The risk is a theme system with no end. Rules: a token enters the format only if
    | Token | Consumer | Default when absent |
    |---|---|---|
    | `colors.surface2`, `colors.surface3` | panes, cards, dock (design-language: 3 surface steps) | `surface` mixed up to 6% and 12% toward `text`, reduced as far as needed to keep text and muted text at AA (so a derived step never warns) |
-   | `heat` (5 colors, level 0 to 4) | heatmap, M4.1 | level 0 = `line`; levels 1 to 4 = `surface` mixed 25/50/75/100% toward `accent` |
+   | `heat` (5 colors, level 0 to 4) | heatmap, M4.1 | level 0 = `line`; levels 1 to 4 = `line` mixed 40/60/80/100% toward `accent` (amended: mixing from `surface` left level 1 almost equal to level 0 on dark palettes) |
    | `states` (`locked`, `available`, `in_progress`, `done`) | map nodes, M6 (and course status) | `muted`, `accent`, `warn`, `success` |
    | `font.display` | Home level and XP numbers, headings | `font.ui` |
    | `radius.lg` | cards, dialogs | `radius.md` + 4 (at most 32) |

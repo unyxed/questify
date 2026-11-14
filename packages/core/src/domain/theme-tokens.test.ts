@@ -72,7 +72,53 @@ describe("derived defaults (a theme without the new groups)", () => {
     const ramp = defaultHeat(dark);
     expect(ramp[0]).toBe(dark.line);
     expect(ramp[4]).toBe(dark.accent);
-    expect(ramp[2]).toBe(mixHex(dark.surface, dark.accent, 0.5));
+    expect(ramp[2]).toBe(mixHex(dark.line, dark.accent, 0.6));
+  });
+
+  const palettes: Record<string, Pick<ThemeColors, "bg" | "surface" | "line" | "accent">> = {
+    "default-dark": { bg: "#0e0f12", surface: "#16181d", line: "#262a31", accent: "#5b8cff" },
+    "default-light": { bg: "#f1f2f5", surface: "#ffffff", line: "#d9dce2", accent: "#2f5fe0" },
+    "glass-dark": { bg: "#0a0c18", surface: "#141833", line: "#2b3160", accent: "#8aa4ff" },
+    "glass-light": { bg: "#e9ecfb", surface: "#ffffff", line: "#c9cfee", accent: "#3d5afe" },
+  };
+
+  it.each(Object.entries(palettes))(
+    "the derived ramp of %s: every level is clearly distinct from the one below it",
+    (_name, p) => {
+      const ramp = defaultHeat({ ...dark, ...p });
+      for (let level = 1; level < 5; level += 1) {
+        expect(
+          contrastRatio(ramp[level] ?? "", ramp[level - 1] ?? ""),
+          `level ${String(level)} vs ${String(level - 1)}`,
+        ).toBeGreaterThanOrEqual(1.25);
+      }
+      // an active day reads against an empty cell and against the page
+      expect(contrastRatio(ramp[1], ramp[0])).toBeGreaterThanOrEqual(1.5);
+      expect(contrastRatio(ramp[4], p.surface)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it("derived ramps always run from line to accent (property)", () => {
+    const color = fc
+      .integer({ min: 0, max: 0xffffff })
+      .map((n) => `#${n.toString(16).padStart(6, "0")}`);
+    fc.assert(
+      fc.property(color, color, (line, accent) => {
+        const ramp = defaultHeat({ ...dark, line, accent });
+        expect(ramp[0]).toBe(line);
+        expect(ramp[4]).toBe(accent);
+        // every level lies between line and accent, channel by channel (a plain mix, no overshoot)
+        const ch = (c: string, i: number) => parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16);
+        for (const level of ramp) {
+          for (let i = 0; i < 3; i += 1) {
+            const lo = Math.min(ch(line, i), ch(accent, i)) - 1;
+            const hi = Math.max(ch(line, i), ch(accent, i)) + 1;
+            expect(ch(level, i)).toBeGreaterThanOrEqual(lo);
+            expect(ch(level, i)).toBeLessThanOrEqual(hi);
+          }
+        }
+      }),
+    );
   });
 
   it("node states default to muted, accent, warn and success", () => {
