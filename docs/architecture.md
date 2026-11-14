@@ -59,6 +59,8 @@ docs/ examples/ tests mirror source in each package
 | Roadmaps | `~/questify/roadmaps/<roadmap-id>.toml` |
 | User space (themes, layouts, keys, skins, mods, history) | OS config dir `/questify-app/` |
 
+Debug builds only (ADR 0017): if `QUESTIFY_E2E_HOME` is an absolute folder, every root above moves under it (`config/`, `data/`, `logs/`, `home/` for the library and workspace). Release builds ignore the variable. It exists so end-to-end runs never touch real data.
+
 Never write to the course library when learning. The workspace is the learner's copy of `starter/`; the embedded editor and Zed both edit it; the host watches it.
 
 **`config.toml` (format version 1, implemented in M0.5).** App configuration, written once on first run with comments and never overwritten, read once at startup (restart to apply edits). The schema is `packages/core/src/formats/config.ts`; unknown keys are errors, and a broken file falls back to defaults with a toast and a log line naming the key. Keys today: `format_version = 1`; `[logging] level = "debug" | "info" | "warn" | "error"` (default `info`); `[targets.linux] distro = "<WSL distro name>"` (optional; ADR 0013); `[library] roots = ["~/questify/courses", ...]` (folders that contain course folders; `~` is the home folder; empty means the default `~/questify/courses`, which is not created until needed). Per-course overrides arrive with the milestones that use them.

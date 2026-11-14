@@ -1,5 +1,6 @@
 //! Where questify keeps its files (docs/architecture.md, "Where things live on disk").
 
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -41,9 +42,72 @@ impl AppPaths {
     }
 }
 
+/// Name of the variable that moves every root under one folder (end-to-end tests only).
+pub const E2E_HOME_VAR: &str = "QUESTIFY_E2E_HOME";
+
+/// Every root the app uses, moved under one isolated folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct E2eRoots {
+    pub config_base: PathBuf,
+    pub data_base: PathBuf,
+    pub log_dir: PathBuf,
+    pub home: PathBuf,
+}
+
+/// The isolated roots for an end-to-end run: `<root>/{config,data,logs,home}`. Honored only when
+/// `debug` is true (debug builds), so a release build can never be re-pointed by the environment.
+/// A relative or empty value is ignored.
+pub fn e2e_roots(value: Option<OsString>, debug: bool) -> Option<E2eRoots> {
+    if !debug {
+        return None;
+    }
+    let root = PathBuf::from(value?);
+    if root.as_os_str().is_empty() || !root.is_absolute() {
+        return None;
+    }
+    Some(E2eRoots {
+        config_base: root.join("config"),
+        data_base: root.join("data"),
+        log_dir: root.join("logs"),
+        home: root.join("home"),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn e2e_override_moves_every_root_under_the_given_folder() {
+        let root = std::env::temp_dir().join("questify-e2e-root");
+        let roots = e2e_roots(Some(root.clone().into_os_string()), true).unwrap();
+        assert_eq!(roots.config_base, root.join("config"));
+        assert_eq!(roots.data_base, root.join("data"));
+        assert_eq!(roots.log_dir, root.join("logs"));
+        assert_eq!(roots.home, root.join("home"));
+    }
+
+    #[test]
+    fn e2e_override_is_ignored_without_debug_assertions_and_for_bad_values() {
+        let root = std::env::temp_dir()
+            .join("questify-e2e-root")
+            .into_os_string();
+        assert_eq!(e2e_roots(Some(root), false), None);
+        assert_eq!(e2e_roots(None, true), None);
+        assert_eq!(e2e_roots(Some(OsString::new()), true), None);
+        assert_eq!(e2e_roots(Some("relative/dir".into()), true), None);
+    }
+
+    #[test]
+    fn this_build_only_honors_the_override_when_it_is_a_debug_build() {
+        let root = std::env::temp_dir()
+            .join("questify-e2e-root")
+            .into_os_string();
+        assert_eq!(
+            e2e_roots(Some(root), cfg!(debug_assertions)).is_some(),
+            cfg!(debug_assertions)
+        );
+    }
 
     #[test]
     fn lays_folders_out_as_documented() {

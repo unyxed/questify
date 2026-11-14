@@ -20,11 +20,24 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let resolver = app.path();
-            let paths = paths::AppPaths::new(
-                &resolver.config_dir()?,
-                &resolver.local_data_dir()?,
-                resolver.app_log_dir()?,
-            );
+            // Debug builds only: end-to-end runs keep every root in one throwaway folder.
+            let (paths, home) = match paths::e2e_roots(
+                std::env::var_os(paths::E2E_HOME_VAR),
+                cfg!(debug_assertions),
+            ) {
+                Some(roots) => (
+                    paths::AppPaths::new(&roots.config_base, &roots.data_base, roots.log_dir),
+                    roots.home,
+                ),
+                None => (
+                    paths::AppPaths::new(
+                        &resolver.config_dir()?,
+                        &resolver.local_data_dir()?,
+                        resolver.app_log_dir()?,
+                    ),
+                    resolver.home_dir()?,
+                ),
+            };
             paths.ensure_all()?;
 
             // A log we cannot open must not stop the app from starting.
@@ -47,10 +60,8 @@ pub fn run() {
             );
 
             app.manage(commands::app::LogState(level));
-            app.manage(commands::courses::CoursesState::new(resolver.home_dir()?));
-            app.manage(commands::workspace::WorkspaceState::new(
-                resolver.home_dir()?,
-            ));
+            app.manage(commands::courses::CoursesState::new(home.clone()));
+            app.manage(commands::workspace::WorkspaceState::new(home));
             app.manage(commands::userspace::UserSpaceState::new(
                 paths.user_space_dir.clone(),
             ));
@@ -60,6 +71,7 @@ pub fn run() {
                 tracing::error!(%reason, "event log unavailable");
             }
             app.manage(commands::store::StoreState(events));
+            app.manage(commands::runner::RunRegistry::default());
             app.manage(paths);
             Ok(())
         })

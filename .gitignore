@@ -9,6 +9,8 @@ src-tauri/icons/ios/
 coverage/
 playwright-report/
 test-results/
+# e2e review screenshots (output only, no baselines)
+apps/desktop/e2e/__screens__/
 .env
 .env.*
 .idea/

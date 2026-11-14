@@ -35,7 +35,7 @@ pnpm test                     # vitest (core, views)
 pnpm lint && pnpm typecheck   # eslint + tsc --strict
 pnpm deps                     # dependency-cruiser layer contracts
 cargo test && cargo clippy -- -D warnings   # in src-tauri
-pnpm e2e                      # Playwright flows
+pnpm e2e                      # Playwright flows against the real debug app (Windows only, ADR 0017; slow, not part of /verify)
 ```
 
 External tools (checked by Settings > Health): `ffmpeg`/`ffprobe` (video import). Optional: `mpv` (fallback player), `faster-whisper` (transcripts). Repo tools: `tools/video_prep.py` (stdlib Python, run by agents). Agent prompts: `prompts/`.

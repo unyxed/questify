@@ -12,3 +12,5 @@ Run these in order and stop at the first group that fails to fix it before conti
 
 If a tool is not set up yet (early milestones), say which one is missing instead of skipping silently.
 Report: pass/fail per step, and for failures the smallest fix. Do not change specs or tests to make checks pass.
+
+`pnpm e2e` (real-WebView flows, Windows only, slow: builds a debug app) is separate and is not part of this command; run it on its own for UI, host-command or theme changes.

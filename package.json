@@ -14,6 +14,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "deps": "depcruise packages apps --config .dependency-cruiser.cjs",
+    "e2e:build": "pnpm tauri build --debug --no-bundle",
+    "e2e": "pnpm e2e:build && pnpm --filter @questify/desktop e2e",
     "check:env": "node scripts/check-env.mjs",
     "perf": "pnpm --filter @questify/desktop build && pnpm --filter @questify/perf perf && cargo test --manifest-path src-tauri/Cargo.toml --release perf_ -- --ignored --nocapture --test-threads=1"
   },

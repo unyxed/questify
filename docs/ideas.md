@@ -74,11 +74,11 @@ Agents: never build from this file unless the idea has been moved to `Planned` a
 - Size: S
 - Notes: measure first; a lesson-bundle call (all files of one lesson in one round trip) is the likely shape.
 
-### Component stories and visual/flow tests for screens
-- Why: conventions.md asks for component stories, visual tests at two window sizes, and Playwright flows; the screens so far (Library, shell) are covered by jsdom component tests only
-- Touches: apps/desktop tooling (Storybook or equivalent, Playwright against the Tauri window), docs/conventions.md
+### Component stories and visual baselines for screens
+- Why: conventions.md asks for component stories and visual tests at two window sizes. Real-WebView flows are done (ADR 0017, `pnpm e2e`, Windows only; they write review screenshots at two window sizes), but there are no stories and no committed, reviewed screenshot baselines (`toHaveScreenshot`) yet
+- Touches: apps/desktop tooling (Storybook or equivalent), `apps/desktop/e2e`, docs/conventions.md
 - Size: M
-- Notes: decide when the second real screen lands (roadmap M2.4 Quest); CI (M14.1) should run them.
+- Notes: also parked: e2e on macOS and Linux (WebKit has no CDP, needs another attachment mechanism).
 
 ### Skills radar view
 - Why: a radar chart of skill domains (like the life-area radar in gamified dashboards) shows strengths and gaps at a glance
