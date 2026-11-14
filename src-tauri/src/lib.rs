@@ -88,6 +88,7 @@ pub fn run() {
             commands::userspace::userspace_ensure_defaults,
             commands::userspace::userspace_read,
             commands::userspace::userspace_write,
+            commands::userspace::userspace_read_asset,
             commands::userspace::userspace_watch,
         ])
         .run(tauri::generate_context!())

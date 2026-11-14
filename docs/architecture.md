@@ -36,8 +36,8 @@ apps/desktop/src/
   adapters/    TypeScript side of the host ports: thin wrappers over Tauri `invoke` that implement `core` ports; the only code (with bootstrap.ts) allowed to import `@tauri-apps/*`
   bootstrap.ts wiring
 src-tauri/src/
-  commands/    thin typed commands: userspace (config folder), store, fs, runner (host and Linux target), ai, media, opener (incl. `zed --wsl`), window (minimize, maximize, close, drag only; ADR 0014)
-  userspace/   config-folder adapter: confined file names, first-run defaults, atomic writes, folder watcher
+  commands/    thin typed commands: userspace (config folder, theme image read), store, fs, runner (host and Linux target), ai, media, opener (incl. `zed --wsl`), window (minimize, maximize, close, drag only; ADR 0014)
+  userspace/   config-folder adapter: confined file names, first-run defaults, atomic writes, folder watcher, theme folders and the one confined read-only image command `userspace_read_asset` (ADR 0016)
   store/       SQLite event log
   runner/      spawn + scrub + timeout + caps
   media/       ffprobe/ffmpeg import pipeline

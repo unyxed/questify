@@ -42,3 +42,4 @@ Short list with why not.
 | [0013](0013-execution-targets-host-and-linux.md) | Execution targets: host and Linux (WSL) | accepted |
 | [0014](0014-frameless-window-and-theme-modes.md) | Frameless window and light/dark/system themes | accepted |
 | [0015](0015-theme-format-v2-and-liquid-glass.md) | Theme format v2 and the liquid glass option | accepted |
+| [0016](0016-theme-folders-and-image-art-slots.md) | Theme folders and image art slots | accepted |

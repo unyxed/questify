@@ -1,4 +1,4 @@
-import { domain, formats } from "@questify/core";
+import { app, domain, formats, testing } from "@questify/core";
 import { describe, expect, it } from "vitest";
 import { known } from "../shell/registry";
 import { shippedConfigToml, shippedDefaults } from "./defaults";
@@ -54,5 +54,35 @@ describe("shipped default files", () => {
     const settings = formats.parseSettingsFile(shippedDefaults.settings);
     if (!settings.ok) throw new Error("settings invalid");
     expect(Object.keys(shippedDefaults.layouts)).toContain(settings.value.layout);
+  });
+});
+
+describe("the shipped folder theme", () => {
+  it("installs as a folder on first run and shows its portrait with no issues", async () => {
+    const space = testing.createInMemoryUserSpace();
+    space.files.set("settings/settings", JSON.stringify({ themes: { dark: "studio-dark" } }));
+    const shell = new app.ShellConfig({ userSpace: space, defaults: shippedDefaults, known });
+    await shell.start("dark");
+    expect(shell.state.issues).toEqual([]);
+    expect(shell.state.theme.name).toBe("studio-dark");
+    const portrait = shell.state.art.portrait;
+    expect(portrait?.alt).not.toBe("");
+    expect(portrait?.bytes.length).toBeGreaterThan(0);
+    expect(portrait?.bytes.length).toBeLessThan(8 * 1024);
+  });
+
+  it("a theme the user already has is not replaced", async () => {
+    const space = testing.createInMemoryUserSpace();
+    space.files.set("theme/studio-dark", "mine");
+    await space.ensureDefaults([
+      {
+        kind: "theme",
+        name: "studio-dark",
+        content: "shipped",
+        assets: [{ file: "a.png", base64: "AAAA" }],
+      },
+    ]);
+    expect(space.files.get("theme/studio-dark")).toBe("mine");
+    expect(space.assets.size).toBe(0);
   });
 });

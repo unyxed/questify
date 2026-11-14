@@ -8,16 +8,19 @@ fn defaults() -> Vec<DefaultFile> {
             kind: Kind::Settings,
             name: "settings".into(),
             content: "{}".into(),
+            assets: vec![],
         },
         DefaultFile {
             kind: Kind::Theme,
             name: "default-dark".into(),
             content: "dark".into(),
+            assets: vec![],
         },
         DefaultFile {
             kind: Kind::Layout,
             name: "study".into(),
             content: "study".into(),
+            assets: vec![],
         },
     ]
 }
@@ -218,4 +221,76 @@ fn watcher_reports_an_edit_made_by_another_program() {
         seen,
         "no change event for the edited theme within {deadline:?}"
     );
+}
+
+#[test]
+fn theme_folder_is_read_and_wins_over_the_flat_file() {
+    let dir = tempfile::tempdir().unwrap();
+    write(dir.path(), Kind::Theme, "t", "flat").unwrap();
+    assert_eq!(
+        read(dir.path(), Kind::Theme, "t").unwrap().as_deref(),
+        Some("flat")
+    );
+    let folder = dir.path().join("themes").join("t");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("theme.json"), "folder").unwrap();
+    assert_eq!(
+        read(dir.path(), Kind::Theme, "t").unwrap().as_deref(),
+        Some("folder")
+    );
+    // A folder-only theme works too.
+    let only = dir.path().join("themes").join("only");
+    fs::create_dir_all(&only).unwrap();
+    fs::write(only.join("theme.json"), "x").unwrap();
+    assert_eq!(
+        read(dir.path(), Kind::Theme, "only").unwrap().as_deref(),
+        Some("x")
+    );
+}
+
+#[test]
+fn ensure_defaults_does_not_add_a_flat_file_next_to_an_existing_theme_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("themes").join("default-dark");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("theme.json"), "mine").unwrap();
+    ensure_defaults(dir.path(), &defaults()).unwrap();
+    assert!(!dir.path().join("themes").join("default-dark.json").exists());
+    assert_eq!(
+        read(dir.path(), Kind::Theme, "default-dark")
+            .unwrap()
+            .as_deref(),
+        Some("mine")
+    );
+}
+
+#[test]
+fn theme_folder_paths_map_to_a_theme_change() {
+    let base = Path::new("base");
+    let t = |n: &str| {
+        Some(Change {
+            kind: Kind::Theme,
+            name: n.into(),
+        })
+    };
+    let themes = base.join("themes");
+    assert_eq!(
+        change_from_path(base, &themes.join("a").join("theme.json")),
+        t("a")
+    );
+    assert_eq!(
+        change_from_path(base, &themes.join("a").join("assets").join("p.png")),
+        t("a")
+    );
+    for none in [
+        themes.join("a").join("theme.json.tmp"),
+        themes.join("a").join("assets").join("p.png.tmp"),
+        themes.join("a").join("other.json"),
+        themes.join("a").join("assets").join("sub").join("p.png"),
+        themes.join("..").join("theme.json"),
+        themes.join("nul").join("theme.json"),
+        themes.join("a b").join("theme.json"),
+    ] {
+        assert_eq!(change_from_path(base, &none), None, "{none:?}");
+    }
 }

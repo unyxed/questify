@@ -61,6 +61,12 @@ describe("buildCommands", () => {
     ]);
   });
 
+  it("switches to the studio theme with its portrait", async () => {
+    const { patches, run } = setup();
+    await run("theme.studio");
+    expect(patches).toEqual([{ themes: { light: "default-light", dark: "studio-dark" } }]);
+  });
+
   it("switches layouts by name", async () => {
     const { patches, run } = setup();
     await run("layout.focus");

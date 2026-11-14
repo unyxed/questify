@@ -9,6 +9,9 @@ use std::path::{Component, Path, PathBuf};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 
+mod assets;
+mod defaults;
+
 use crate::fsutil::write_atomic;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,6 +33,15 @@ pub struct DefaultFile {
     pub kind: Kind,
     pub name: String,
     pub content: String,
+    /// Images for a theme folder default (`themes/<name>/assets/`); theme kind only (ADR 0016).
+    #[serde(default)]
+    pub assets: Vec<DefaultAsset>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DefaultAsset {
+    pub file: String,
+    pub base64: String,
 }
 
 /// Windows treats these names as devices (`themes/con.json` is the console), whatever the case.
@@ -60,6 +72,13 @@ pub fn file_path(base: &Path, kind: Kind, name: &str) -> Result<PathBuf, String>
     })
 }
 
+fn theme_change(name: &str) -> Change {
+    Change {
+        kind: Kind::Theme,
+        name: name.to_owned(),
+    }
+}
+
 /// Maps a path inside `base` back to the file it represents; `None` for anything else
 /// (temp files, other folders, other extensions).
 pub fn change_from_path(base: &Path, path: &Path) -> Option<Change> {
@@ -77,6 +96,10 @@ pub fn change_from_path(base: &Path, path: &Path) -> Option<Change> {
             kind: Kind::Settings,
             name: "settings".into(),
         }),
+        ["themes", name, "theme.json"] if valid_name(name) => Some(theme_change(name)),
+        ["themes", name, "assets", file] if valid_name(name) && !file.ends_with(".tmp") => {
+            Some(theme_change(name))
+        }
         ["themes", file] => stem(file).filter(|n| valid_name(n)).map(|name| Change {
             kind: Kind::Theme,
             name,
@@ -93,16 +116,35 @@ pub fn change_from_path(base: &Path, path: &Path) -> Option<Change> {
 pub fn ensure_defaults(base: &Path, files: &[DefaultFile]) -> Result<(), String> {
     for f in files {
         let path = file_path(base, f.kind, &f.name)?;
-        if !path.exists() {
+        if !f.assets.is_empty() {
+            if f.kind != Kind::Theme {
+                return Err("only a theme default can carry assets".into());
+            }
+            defaults::install_theme_folder(base, f)?;
+            continue;
+        }
+        if !path.exists() && !(f.kind == Kind::Theme && theme_folder_file(base, &f.name).exists()) {
             write_atomic(&path, &f.content)?;
         }
     }
     Ok(())
 }
 
-/// File text, or `None` when the file does not exist.
+/// `themes/<name>/theme.json`, the folder form of a theme (ADR 0016). `name` must be valid.
+fn theme_folder_file(base: &Path, name: &str) -> PathBuf {
+    base.join("themes").join(name).join("theme.json")
+}
+
+/// File text, or `None` when the file does not exist. A theme folder wins over the flat file.
 pub fn read(base: &Path, kind: Kind, name: &str) -> Result<Option<String>, String> {
-    match fs::read_to_string(file_path(base, kind, name)?) {
+    let mut path = file_path(base, kind, name)?;
+    if kind == Kind::Theme {
+        let folder = theme_folder_file(base, name);
+        if folder.is_file() {
+            path = folder;
+        }
+    }
+    match fs::read_to_string(path) {
         Ok(text) => Ok(Some(text)),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.to_string()),
@@ -148,5 +190,13 @@ pub fn watch(
     Ok(watcher)
 }
 
+pub use assets::read_asset;
+
+#[cfg(test)]
+mod assets_hostile_tests;
+#[cfg(test)]
+mod assets_tests;
+#[cfg(test)]
+mod defaults_tests;
 #[cfg(test)]
 mod tests;

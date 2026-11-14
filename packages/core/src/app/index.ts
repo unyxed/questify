@@ -4,6 +4,9 @@
  */
 export {
   ShellConfig,
+  type ArtSlotName,
+  type ResolvedArt,
+  type ResolvedArtSlot,
   type ResolvedTheme,
   type Scheme,
   type SettingsPatch,

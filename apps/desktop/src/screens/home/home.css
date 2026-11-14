@@ -18,6 +18,14 @@
   align-items: center;
   gap: 28px;
 }
+.home-portrait {
+  flex: none;
+  width: 96px;
+  height: 120px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
 .home-ring {
   position: relative;
   width: 96px;

@@ -55,6 +55,22 @@ pub async fn userspace_write(
     userspace::write(&state.base, kind, &name, &content)
 }
 
+/// Bytes of one image of one theme folder (ADR 0016), confined and validated by the host. An empty
+/// body means the asset does not exist (a valid image is never empty); every refusal is an error.
+#[tauri::command]
+pub async fn userspace_read_asset(
+    state: State<'_, UserSpaceState>,
+    theme: String,
+    file: String,
+) -> Result<tauri::ipc::Response, String> {
+    let base = state.base.clone();
+    let bytes =
+        tauri::async_runtime::spawn_blocking(move || userspace::read_asset(&base, &theme, &file))
+            .await
+            .map_err(|e| e.to_string())??;
+    Ok(tauri::ipc::Response::new(bytes.unwrap_or_default()))
+}
+
 /// Starts watching (once). Changes arrive as the `userspace://changed` event.
 #[tauri::command]
 pub async fn userspace_watch(

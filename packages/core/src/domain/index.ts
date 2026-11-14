@@ -15,6 +15,7 @@ export {
   RunRequestError,
   SettingsFileUnreadableError,
   ShippedDefaultsInvalidError,
+  ThemeAssetRefusedError,
   describeProblem,
   type Problem,
 } from "./errors";
@@ -107,3 +108,23 @@ export {
   type HeatmapModel,
   type Intensity,
 } from "./heatmap";
+export {
+  THEME_ASSET_MAX_BYTES,
+  THEME_ASSET_MAX_FILES,
+  THEME_ASSET_MAX_SIDE,
+  sniffImage,
+  themeAssetExtensionKind,
+  themeAssetNameProblem,
+  themeAssetRefusal,
+  themeFolderNameProblem,
+  type ImageInfo,
+  type ThemeAssetCheck,
+  type ThemeAssetKind,
+  type ThemeAssetRefusalReason,
+} from "./theme-assets";
+export {
+  minArtScrim,
+  resolveArtScrim,
+  type ArtScrimInput,
+  type ResolvedArtScrim,
+} from "./art-scrim";

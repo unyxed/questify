@@ -11,3 +11,4 @@ export { SAMPLE_COURSE, lessonToml, sampleCourseFiles, type Files } from "./samp
 export { createFixedClock, type FixedClock } from "./fixed-clock";
 export { createInMemoryEventStore } from "./in-memory-event-store";
 export * as progressEvents from "./progress-events";
+export { asciiBytes, jpegBytes, pngBytes, webpBytes } from "./image-fixtures";

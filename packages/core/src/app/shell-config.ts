@@ -5,8 +5,10 @@ import { parseSettingsFile, type Settings } from "../formats/settings";
 import { parseThemeFile, type ThemeFile } from "../formats/theme";
 import type { DefaultFile, UserSpace, UserSpaceKind } from "../ports/user-space";
 import { resolveTheme, type ResolvedTheme } from "./resolve-theme";
+import { ThemeArtLoader, type ResolvedArt } from "./theme-art";
 
 export type { ResolvedTheme } from "./resolve-theme";
+export type { ArtSlotName, ResolvedArt, ResolvedArtSlot } from "./theme-art";
 
 export type Scheme = "light" | "dark";
 
@@ -14,6 +16,8 @@ export type Scheme = "light" | "dark";
 export interface ShellDefaults {
   readonly settings: string;
   readonly themes: Readonly<Record<string, string>>;
+  /** Images of folder-form themes: theme name to (file name to base64). */
+  readonly themeAssets?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly layouts: Readonly<Record<string, string>>;
 }
 
@@ -28,6 +32,8 @@ export interface ShellState {
   readonly ready: boolean;
   readonly settings: Settings;
   readonly theme: ResolvedTheme;
+  /** Images of the active theme's art slots (ADR 0016); a slot whose image failed is absent. */
+  readonly art: ResolvedArt;
   readonly layoutName: string;
   readonly layout: LayoutFile;
   /** Current problems, rebuilt on every reload. Empty when everything is fine. */
@@ -79,6 +85,7 @@ export class ShellConfig {
   #disposed = false;
   #os: Scheme = "dark";
   #themeLoaded = false;
+  readonly #artLoader = new ThemeArtLoader();
   #layoutLoaded = false;
   #state: ShellState;
 
@@ -94,6 +101,7 @@ export class ShellConfig {
       ready: false,
       settings,
       theme: theme.theme,
+      art: {},
       layoutName: DEFAULT_LAYOUT_NAME,
       layout,
       issues: [],
@@ -117,11 +125,13 @@ export class ShellConfig {
     const { defaults, userSpace } = this.#deps;
     const files: DefaultFile[] = [
       { kind: "settings", name: "settings", content: defaults.settings },
-      ...Object.entries(defaults.themes).map(([name, content]) => ({
-        kind: "theme" as const,
-        name,
-        content,
-      })),
+      ...Object.entries(defaults.themes).map(([name, content]) => {
+        const assets = Object.entries(defaults.themeAssets?.[name] ?? {}).map(([file, base64]) => ({
+          file,
+          base64,
+        }));
+        return { kind: "theme" as const, name, content, ...(assets.length > 0 ? { assets } : {}) };
+      }),
       ...Object.entries(defaults.layouts).map(([name, content]) => ({
         kind: "layout" as const,
         name,
@@ -130,7 +140,11 @@ export class ShellConfig {
     ];
     await userSpace.ensureDefaults(files);
     await this.#enqueue();
-    this.#unwatch = await userSpace.watch(() => (this.#disposed ? undefined : this.#enqueue()));
+    this.#unwatch = await userSpace.watch((change) => {
+      if (this.#disposed) return undefined;
+      if (change.kind === "theme") this.#artLoader.markChanged(change.name);
+      return this.#enqueue();
+    });
   }
 
   /** The OS switched between light and dark. Only matters while the theme setting is "system". */
@@ -210,6 +224,7 @@ export class ShellConfig {
     const scheme: Scheme = settings.theme === "system" ? this.#os : settings.theme;
     const themeName = settings.themes[scheme];
     let theme = this.#themeLoaded ? this.#state.theme : this.#fallbackTheme(scheme);
+    let art = this.#state.art;
     const themeText = await userSpace.read("theme", themeName);
     if (themeText === null) {
       problem("theme", themeName, [`theme "${themeName}" was not found; keeping "${theme.name}"`]);
@@ -218,6 +233,15 @@ export class ShellConfig {
       if (parsed.ok) {
         const resolved = resolveTheme(themeName, parsed.value);
         theme = resolved.theme;
+        const loaded = await this.#artLoader.load(
+          userSpace,
+          themeName,
+          parsed.value.art,
+          theme.colors,
+          art,
+        );
+        art = loaded.art;
+        issues.push(...loaded.issues);
         this.#themeLoaded = true;
         // Glass warnings are about a feature the user may have switched off: only show them while it is on.
         const shown =
@@ -261,7 +285,7 @@ export class ShellConfig {
       layoutName = DEFAULT_LAYOUT_NAME;
     }
 
-    this.#state = { ready: true, settings, theme, layoutName, layout, issues };
+    this.#state = { ready: true, settings, theme, art, layoutName, layout, issues };
     for (const listener of [...this.#listeners]) listener();
   }
 

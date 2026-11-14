@@ -1,7 +1,8 @@
 import { domain } from "@questify/core";
 import { Flame, Play } from "lucide-react";
 import { useEffect } from "react";
-import { useProgress, useServices } from "../../shell/context";
+import { useProgress, useServices, useShellState } from "../../shell/context";
+import { ArtSlot } from "../../views/art-slot/art-slot";
 import { XpRing } from "../../views/xp-ring/xp-ring";
 import type { LibraryController } from "../library/library-controller";
 import { ActivityPanel } from "./activity-panel";
@@ -28,6 +29,7 @@ export function HomeScreen(props: {
   const { controller, active, onContinue, onLibrary } = props;
   const { progress } = useServices();
   const snapshot = useProgress();
+  const { art } = useShellState();
   const courses = useLoadedCourses(controller);
   const numbers = homeNumbers(snapshot);
   const quest = courses.state === "ready" ? nextQuest(courses.courses, snapshot) : null;
@@ -55,6 +57,11 @@ export function HomeScreen(props: {
     <section className="home" aria-label="Home">
       <h1 className="home-title">Today</h1>
       <div className="home-stats">
+        {art.portrait ? (
+          <div className="home-portrait">
+            <ArtSlot slot={art.portrait} />
+          </div>
+        ) : null}
         <div
           className="home-ring"
           aria-label={`${String(numbers.xp)} XP, level ${String(numbers.level)}`}

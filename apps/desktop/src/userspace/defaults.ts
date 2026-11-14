@@ -5,6 +5,8 @@ import darkTheme from "./defaults/themes/default-dark.json?raw";
 import lightTheme from "./defaults/themes/default-light.json?raw";
 import glassDarkTheme from "./defaults/themes/glass-dark.json?raw";
 import glassLightTheme from "./defaults/themes/glass-light.json?raw";
+import studioDarkTheme from "./defaults/themes/studio-dark/theme.json?raw";
+import studioDarkPortrait from "./defaults/themes/studio-dark/portrait.png.b64?raw";
 import focusLayout from "./defaults/layouts/focus.json?raw";
 import studyLayout from "./defaults/layouts/study.json?raw";
 
@@ -22,7 +24,10 @@ export const shippedDefaults: app.ShellDefaults = {
     "default-light": lightTheme,
     "glass-dark": glassDarkTheme,
     "glass-light": glassLightTheme,
+    "studio-dark": studioDarkTheme,
   },
+  // Folder-form themes: their images, as base64 (written once, with the theme, by the host).
+  themeAssets: { "studio-dark": { "portrait.png": studioDarkPortrait.trim() } },
   layouts: { study: studyLayout, focus: focusLayout },
 };
 

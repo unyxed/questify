@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizeHex } from "../domain/color";
+import { themeAssetNameProblem } from "../domain/theme-assets";
 import { fileProblem, validateWith, type ParseResult } from "./parse";
 
 const hex = z
@@ -19,6 +20,18 @@ const colors = {
   warn: hex,
   danger: hex,
 };
+
+const artFile = z.string().superRefine((value, ctx) => {
+  const problem = themeAssetNameProblem(value);
+  if (problem !== null) ctx.addIssue({ code: "custom", message: `image file name ${problem}` });
+});
+
+/** One art slot (ADR 0016): a plain file name in the theme's assets folder, required alt text, optional scrim floor. */
+const artSlot = z.strictObject({
+  file: artFile,
+  alt: z.string().min(1).max(200),
+  scrim: z.number().min(0).max(1).optional(),
+});
 
 /** themes/*.json, format version 1: one palette for one scheme (light or dark). Read and migrated, never written. */
 export const ThemeFileV1Schema = z.strictObject({
@@ -77,6 +90,14 @@ export const ThemeFileSchema = z.strictObject({
         stops: z.array(hex).min(2).max(4),
         angle: z.number().min(0).max(360).default(135),
       }),
+    })
+    .optional(),
+  /** Image slots; the files live in `themes/<name>/assets/` (theme folders only). */
+  art: z
+    .strictObject({
+      portrait: artSlot.optional(),
+      card: artSlot.optional(),
+      background: artSlot.optional(),
     })
     .optional(),
 });

@@ -1,3 +1,5 @@
+import type { ThemeAssetRefusalReason } from "./theme-assets";
+
 /** Typed errors for the domain. The UI maps these to friendly toasts; it never shows stack traces. */
 
 export class InvalidColorError extends Error {
@@ -117,5 +119,24 @@ export class ProgressUnavailableError extends Error {
       options,
     );
     this.name = "ProgressUnavailableError";
+  }
+}
+
+const REFUSAL_TEXT: Record<ThemeAssetRefusalReason, string> = {
+  "bad-name": "the name is not a plain image file name",
+  "too-large": "the file is larger than 2 MB",
+  "too-many-files": "the theme has more than 16 image files",
+  "wrong-type": "it is not a PNG, JPEG or WebP image",
+  "too-big-dimensions": "it is wider or taller than 4096 pixels",
+};
+
+/** A theme image was refused by the asset rules (ADR 0016). The UI shows the slot empty and names the file. */
+export class ThemeAssetRefusedError extends Error {
+  constructor(
+    readonly file: string,
+    readonly reason: ThemeAssetRefusalReason,
+  ) {
+    super(`The theme image "${file}" was not used: ${REFUSAL_TEXT[reason]}`);
+    this.name = "ThemeAssetRefusedError";
   }
 }

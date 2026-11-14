@@ -6,6 +6,7 @@ export type { ConfigStore } from "./config-store";
 export type { CourseRepo } from "./course-repo";
 export type { LogFields, Logger } from "./logger";
 export type {
+  DefaultAsset,
   DefaultFile,
   UserSpace,
   UserSpaceChange,

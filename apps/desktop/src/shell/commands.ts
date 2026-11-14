@@ -74,6 +74,13 @@ export function buildCommands(ctx: CommandContext): CommandDef[] {
       run: set({ themes: { light: "glass-light", dark: "glass-dark" } }),
     },
     {
+      id: "theme.studio",
+      group: "Theme",
+      title: "Theme: studio (portrait)",
+      keywords: ["portrait", "art", "image", "picture"],
+      run: set({ themes: { light: "default-light", dark: "studio-dark" } }),
+    },
+    {
       id: "theme.default",
       group: "Theme",
       title: "Theme: default look",

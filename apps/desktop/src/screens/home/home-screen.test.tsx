@@ -3,6 +3,8 @@ import { app, domain, testing, type ports } from "@questify/core";
 import { act, cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShellProvider, type ShellServices } from "../../shell/context";
+import { known } from "../../shell/registry";
+import { shippedDefaults } from "../../userspace/defaults";
 import { LibraryController } from "../library/library-controller";
 import { HomeScreen } from "./home-screen";
 
@@ -37,9 +39,21 @@ function makeProgress(
   });
 }
 
-function mount(
+async function makeShell(
+  files: Record<string, string> = {},
+  assets: Record<string, Uint8Array> = {},
+) {
+  const space = testing.createInMemoryUserSpace();
+  for (const [key, text] of Object.entries(files)) space.files.set(key, text);
+  for (const [key, bytes] of Object.entries(assets)) space.assets.set(key, bytes);
+  const shell = new app.ShellConfig({ userSpace: space, defaults: shippedDefaults, known });
+  await shell.start("dark");
+  return shell;
+}
+
+async function mount(
   progress: app.Progress,
-  options: { files?: Record<string, string>; active?: boolean } = {},
+  options: { files?: Record<string, string>; active?: boolean; shell?: app.ShellConfig } = {},
 ) {
   const repo = testing.createInMemoryCourseRepo(options.files ?? testing.sampleCourseFiles());
   const controller = new LibraryController(
@@ -47,8 +61,9 @@ function mount(
     Promise.resolve(),
     () => [],
   );
-  // Home reads only the progress service from the shell services.
-  const services = { progress } as unknown as ShellServices;
+  // Home reads only the progress and shell services.
+  const shell = options.shell ?? (await makeShell());
+  const services = { progress, shell } as unknown as ShellServices;
   const onContinue = vi.fn();
   const onLibrary = vi.fn();
   render(
@@ -66,7 +81,7 @@ function mount(
 
 describe("HomeScreen", () => {
   it("a fresh start shows level 1, no streak and the first quest", async () => {
-    mount(makeProgress(testing.createInMemoryEventStore()));
+    await mount(makeProgress(testing.createInMemoryEventStore()));
     expect(await screen.findByText("Lesson grow")).toBeTruthy();
     expect(screen.getByText("Lv 1")).toBeTruthy();
     expect(screen.getByText("0 XP")).toBeTruthy();
@@ -75,14 +90,14 @@ describe("HomeScreen", () => {
   });
 
   it("Enter continues to the next quest", async () => {
-    const { onContinue } = mount(makeProgress(testing.createInMemoryEventStore()));
+    const { onContinue } = await mount(makeProgress(testing.createInMemoryEventStore()));
     await screen.findByText("Lesson grow");
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(onContinue).toHaveBeenCalledWith("demo", "01-grow");
   });
 
   it("does not react to Enter while it is not the visible screen", async () => {
-    const { onContinue } = mount(makeProgress(testing.createInMemoryEventStore()), {
+    const { onContinue } = await mount(makeProgress(testing.createInMemoryEventStore()), {
       active: false,
     });
     await screen.findByText("Lesson grow");
@@ -92,7 +107,7 @@ describe("HomeScreen", () => {
 
   it("shows XP, level and streak after a lesson is completed, and moves on to the next quest", async () => {
     const progress = makeProgress(testing.createInMemoryEventStore());
-    mount(progress);
+    await mount(progress);
     await screen.findByText("Lesson grow");
     await act(async () => {
       await progress.recordRun(GROW, "submit", PASS);
@@ -110,7 +125,7 @@ describe("HomeScreen", () => {
 
     const restarted = makeProgress(store);
     await restarted.load();
-    mount(restarted);
+    await mount(restarted);
     expect(await screen.findByText("48 XP")).toBeTruthy();
     expect(screen.getByText("Lv 1")).toBeTruthy();
     expect(screen.getByText("1 day")).toBeTruthy();
@@ -120,13 +135,15 @@ describe("HomeScreen", () => {
   it("offers to continue a lesson that is already started", async () => {
     const progress = makeProgress(testing.createInMemoryEventStore());
     await progress.lessonOpened({ ...GROW, lessonId: "shrink" });
-    mount(progress);
+    await mount(progress);
     expect(await screen.findByText("Lesson shrink")).toBeTruthy();
     expect(screen.getByText("Continue", { selector: "h2" })).toBeTruthy();
   });
 
   it("with no courses it says so and offers the library", async () => {
-    const { onLibrary } = mount(makeProgress(testing.createInMemoryEventStore()), { files: {} });
+    const { onLibrary } = await mount(makeProgress(testing.createInMemoryEventStore()), {
+      files: {},
+    });
     expect(await screen.findByText(/Add a course/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Open the Library/ }));
     expect(onLibrary).toHaveBeenCalled();
@@ -139,9 +156,49 @@ describe("HomeScreen", () => {
     await progress.recordRun(GROW, "submit", PASS); // Mon 9th
     clock.set("2026-11-11T10:00:00.000Z"); // Wed 11th: the 10th was missed
     await progress.recordRun({ ...GROW, lessonId: "shrink" }, "submit", PASS);
-    mount(progress);
+    await mount(progress);
     expect(await screen.findByText("2 days")).toBeTruthy(); // 9th and 11th, the 10th bridged
     expect(screen.getByText("1 of 2 left")).toBeTruthy();
     expect(document.querySelectorAll('[data-rest="true"]')).toHaveLength(1);
+  });
+
+  describe("portrait art slot", () => {
+    const theme = JSON.stringify({
+      ...(JSON.parse(shippedDefaults.themes["default-dark"] ?? "{}") as object),
+      format_version: 2,
+      name: "Fox",
+      art: { portrait: { file: "fox.png", alt: "A fox reading a book" } },
+    });
+
+    it("shows the portrait of the active theme", async () => {
+      URL.createObjectURL = () => "blob:test/1";
+      URL.revokeObjectURL = () => undefined;
+      try {
+        const shell = await makeShell(
+          { "settings/settings": JSON.stringify({ themes: { dark: "fox" } }), "theme/fox": theme },
+          { "fox/fox.png": testing.pngBytes(8, 8) },
+        );
+        expect(shell.state.issues).toEqual([]);
+        await mount(makeProgress(testing.createInMemoryEventStore()), { shell });
+        expect(await screen.findByAltText("A fox reading a book")).toBeTruthy();
+      } finally {
+        Reflect.deleteProperty(URL, "createObjectURL");
+        Reflect.deleteProperty(URL, "revokeObjectURL");
+      }
+    });
+
+    it("shows no portrait when the theme has none, or its image is missing", async () => {
+      await mount(makeProgress(testing.createInMemoryEventStore()));
+      await screen.findByText("Lesson grow");
+      expect(document.querySelector(".home-portrait")).toBeNull();
+      cleanup();
+      const shell = await makeShell({
+        "settings/settings": JSON.stringify({ themes: { dark: "fox" } }),
+        "theme/fox": theme,
+      });
+      await mount(makeProgress(testing.createInMemoryEventStore()), { shell });
+      await screen.findByText("Lesson grow");
+      expect(document.querySelector(".home-portrait")).toBeNull();
+    });
   });
 });
