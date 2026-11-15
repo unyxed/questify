@@ -31,6 +31,7 @@ export type ProgressEvent =
       readonly payload: LessonRef & {
         readonly costXp: number;
         readonly tier?: number | undefined;
+        readonly question?: string | undefined;
       };
     }
   | {

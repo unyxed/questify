@@ -2,6 +2,7 @@ import { ProgressUnavailableError } from "../domain/errors";
 import type { HintTier } from "../domain/hints";
 import { computeAward, hintPenalty, levelAt } from "../domain/progression";
 import {
+  lessonKey,
   lessonStatus,
   projectProgress,
   type ProgressSnapshot,
@@ -238,6 +239,20 @@ export class Progress {
       await this.#ensureLoaded();
       this.#reproject();
       const before = this.#snapshot;
+      const key = lessonKey(ref.courseId, ref.lessonId);
+      const lessonBefore = before.lessons.get(key);
+      if (options?.question === undefined && lessonBefore?.unlockedTiers.includes(tier)) {
+        return {
+          tier,
+          nominalCost: 0,
+          actualPenalty: 0,
+          levelBefore: before.level,
+          levelAfter: before.level,
+          xpAfter: before.xp,
+          unlockedTiers: lessonBefore.unlockedTiers,
+        };
+      }
+
       const day = this.today();
       const spentToday = before.hintPenalties.get(day) ?? 0;
       const penalty = hintPenalty({ cost: costXp, xp: before.xp, spentToday });
@@ -249,6 +264,7 @@ export class Progress {
           lessonId: ref.lessonId,
           tier,
           costXp,
+          ...(options?.question !== undefined ? { question: options.question } : {}),
         },
       });
 

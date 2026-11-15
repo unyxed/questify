@@ -30,7 +30,7 @@ export const EVENT_PAYLOADS = {
     failedCount: count,
   }),
   LessonCompleted: z.object({ ...lesson, courseVersion: nonEmpty, awardXp: count }),
-  HintRequested: z.object({ ...lesson, tier, costXp: count }),
+  HintRequested: z.object({ ...lesson, tier, costXp: count, question: z.string().optional() }),
   HintDelivered: z.object({
     ...lesson,
     tier,

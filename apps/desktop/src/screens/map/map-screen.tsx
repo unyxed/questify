@@ -1,6 +1,6 @@
 import { type app, domain, testing } from "@questify/core";
 import { Compass, List, Maximize2, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useProgress, useServices } from "../../shell/context";
 import { useLoadedCourses } from "../use-loaded-courses";
 import { MapCanvas } from "./map-canvas";
@@ -159,44 +159,50 @@ export function MapScreen(props: MapScreenProps) {
     zoom: ZOOM_DEFAULT,
   });
 
-  const handleOpenNode = (nodeId: string) => {
-    const node = roadmap.nodes.find((n) => n.id === nodeId);
-    if (!node) return;
+  const handleOpenNode = useCallback(
+    (nodeId: string) => {
+      const node = roadmap.nodes.find((n) => n.id === nodeId);
+      if (!node) return;
 
-    if (node.kind === "course" && node.ref) {
-      onOpenCourse?.(node.ref);
-    } else if (node.kind === "lesson" && node.ref) {
-      const [courseId, lessonId] = node.ref.split("/");
-      if (courseId && lessonId) {
-        onOpenLesson?.(courseId, lessonId);
+      if (node.kind === "course" && node.ref) {
+        onOpenCourse?.(node.ref);
+      } else if (node.kind === "lesson" && node.ref) {
+        const [courseId, lessonId] = node.ref.split("/");
+        if (courseId && lessonId) {
+          onOpenLesson?.(courseId, lessonId);
+        }
       }
-    }
-  };
+    },
+    [roadmap.nodes, onOpenCourse, onOpenLesson],
+  );
 
-  const handleToggleMark = (nodeId: string) => {
-    const node = roadmap.nodes.find((n) => n.id === nodeId);
-    if (!node || (node.kind !== "skill" && node.kind !== "milestone")) return;
+  const handleToggleMark = useCallback(
+    (nodeId: string) => {
+      const node = roadmap.nodes.find((n) => n.id === nodeId);
+      if (!node || (node.kind !== "skill" && node.kind !== "milestone")) return;
 
-    setMarkedNodeStates((prev) => {
-      const next = new Map(prev);
-      const current = next.get(nodeId);
-      let nextState: "started" | "done" | undefined;
-      if (!current) {
-        nextState = "started";
-        next.set(nodeId, "started");
-      } else if (current === "started") {
-        nextState = "done";
-        next.set(nodeId, "done");
-      } else {
-        nextState = undefined;
-        next.delete(nodeId);
-      }
-      onMarkNode?.(nodeId, nextState);
-      return next;
-    });
-  };
+      setMarkedNodeStates((prev) => {
+        const next = new Map(prev);
+        const current = next.get(nodeId);
+        let nextState: "started" | "done" | undefined;
+        if (!current) {
+          nextState = "started";
+          next.set(nodeId, "started");
+        } else if (current === "started") {
+          nextState = "done";
+          next.set(nodeId, "done");
+        } else {
+          nextState = undefined;
+          next.delete(nodeId);
+        }
+        onMarkNode?.(nodeId, nextState);
+        return next;
+      });
+    },
+    [roadmap.nodes, onMarkNode],
+  );
 
-  const handleFocusNext = () => {
+  const handleFocusNext = useCallback(() => {
     const nextId = findNextAvailableNode(roadmap.nodes, nodeStates);
     if (nextId) {
       setSelectedNodeId(nextId);
@@ -210,19 +216,19 @@ export function MapScreen(props: MapScreenProps) {
         }));
       }
     }
-  };
+  }, [roadmap.nodes, nodeStates, placement.nodes]);
 
-  const handleZoomIn = () => {
+  const handleZoomIn = useCallback(() => {
     setCamera((c) => ({ ...c, zoom: clampZoom(c.zoom + ZOOM_STEP) }));
-  };
+  }, []);
 
-  const handleZoomOut = () => {
+  const handleZoomOut = useCallback(() => {
     setCamera((c) => ({ ...c, zoom: clampZoom(c.zoom - ZOOM_STEP) }));
-  };
+  }, []);
 
-  const handleZoomReset = () => {
+  const handleZoomReset = useCallback(() => {
     setCamera({ x: 40, y: 40, zoom: ZOOM_DEFAULT });
-  };
+  }, []);
 
   // Keyboard navigation
   useEffect(() => {
@@ -305,7 +311,17 @@ export function MapScreen(props: MapScreenProps) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  });
+  }, [
+    placement,
+    roadmap.nodes,
+    selectedNodeId,
+    handleFocusNext,
+    handleOpenNode,
+    handleToggleMark,
+    handleZoomIn,
+    handleZoomOut,
+    handleZoomReset,
+  ]);
 
   return (
     <section className="view map-screen" aria-label="Roadmap Map">

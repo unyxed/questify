@@ -1,5 +1,6 @@
 import type { domain } from "@questify/core";
-import { useEffect, useRef } from "react";
+import type { Application, Container, Graphics } from "pixi.js";
+import { useEffect, useRef, useState } from "react";
 import { useServices } from "../../shell/context";
 import type { CameraState } from "./map-model";
 
@@ -39,14 +40,17 @@ export function MapCanvas(props: MapCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  // PixiJS rendering effect
+  const appRef = useRef<Application | null>(null);
+  const viewportRef = useRef<Container | null>(null);
+  const [appReady, setAppReady] = useState(false);
+
+  // 1. Initialize PixiJS application ONCE on mount
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const mounted = { current: true };
     const isMounted = (): boolean => mounted.current;
-    let cleanupApp: (() => void) | undefined;
 
     // Dynamically check WebGL support
     const gl =
@@ -58,10 +62,9 @@ export function MapCanvas(props: MapCanvasProps) {
       return;
     }
 
-    // Initialize PixiJS
     void (async () => {
       try {
-        const { Application, Container, Graphics, Text, TextStyle } = await import("pixi.js");
+        const { Application, Container } = await import("pixi.js");
         if (!isMounted()) return;
 
         const app = new Application();
@@ -76,19 +79,56 @@ export function MapCanvas(props: MapCanvasProps) {
         });
 
         if (!isMounted()) {
-          app.destroy(true, { children: true });
+          app.destroy(false, { children: true });
           return;
         }
-
-        cleanupApp = () => {
-          app.destroy(true, { children: true });
-        };
 
         const viewport = new Container();
         viewport.x = camera.x;
         viewport.y = camera.y;
         viewport.scale.set(camera.zoom);
         app.stage.addChild(viewport);
+
+        appRef.current = app;
+        viewportRef.current = viewport;
+        setAppReady(true);
+      } catch {
+        // Fallback gracefully
+      }
+    })();
+
+    return () => {
+      mounted.current = false;
+      const app = appRef.current;
+      if (app) {
+        appRef.current = null;
+        viewportRef.current = null;
+        app.destroy(false, { children: true });
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 2. Camera updates: update viewport position & zoom directly without WebGL recreation
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    viewport.x = camera.x;
+    viewport.y = camera.y;
+    viewport.scale.set(camera.zoom);
+  }, [camera.x, camera.y, camera.zoom]);
+
+  // 3. Scene content updates: draw edges, nodes and manage pulses
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport || !appReady) return;
+
+    let cleanupPulse: (() => void) | undefined;
+
+    void (async () => {
+      try {
+        const { Container, Graphics, Text, TextStyle } = await import("pixi.js");
+        viewport.removeChildren();
 
         // Draw edges
         const edgeGraphics = new Graphics();
@@ -132,7 +172,7 @@ export function MapCanvas(props: MapCanvasProps) {
         });
 
         const pulseItems: Array<{
-          graphic: InstanceType<typeof Graphics>;
+          graphic: Graphics;
           width: number;
           height: number;
         }> = [];
@@ -153,11 +193,9 @@ export function MapCanvas(props: MapCanvasProps) {
           const boxHeight = placed.height * 16;
 
           const box = new Graphics();
-          // Background fill
           box.roundRect(0, 0, boxWidth, boxHeight, 8);
           box.fill({ color: 0x1e293b, alpha: state === "locked" ? 0.5 : 0.9 });
 
-          // State border
           const borderColor = STATE_COLORS[state];
           box.stroke({
             width: isSelected ? 3 : 1.5,
@@ -177,7 +215,6 @@ export function MapCanvas(props: MapCanvasProps) {
             });
           }
 
-          // Node title
           const title = new Text({
             text: node?.title ?? placed.id,
             style: titleStyle,
@@ -186,17 +223,22 @@ export function MapCanvas(props: MapCanvasProps) {
           title.y = 8;
           nodeContainer.addChild(title);
 
-          // Node kind & hours
           const subText = `${node?.kind ?? "course"}${node?.hours ? ` • ${String(node.hours)}h` : ""}`;
           const subtitle = new Text({ text: subText, style: kindStyle });
           subtitle.x = 10;
           subtitle.y = 26;
           nodeContainer.addChild(subtitle);
 
-          // Interactive click
+          let lastClickTime = 0;
           nodeContainer.on("pointerdown", (e) => {
             e.stopPropagation();
-            onSelectNode(placed.id);
+            const now = Date.now();
+            if (now - lastClickTime < 350) {
+              onOpenNode(placed.id);
+            } else {
+              onSelectNode(placed.id);
+            }
+            lastClickTime = now;
           });
 
           viewport.addChild(nodeContainer);
@@ -230,11 +272,7 @@ export function MapCanvas(props: MapCanvasProps) {
             return true;
           });
 
-          const prevCleanup = cleanupApp;
-          cleanupApp = () => {
-            unsubScheduler();
-            prevCleanup();
-          };
+          cleanupPulse = unsubScheduler;
         }
       } catch {
         // Fallback gracefully
@@ -242,16 +280,15 @@ export function MapCanvas(props: MapCanvasProps) {
     })();
 
     return () => {
-      mounted.current = false;
-      cleanupApp?.();
+      cleanupPulse?.();
     };
   }, [
+    appReady,
     roadmap,
     placement,
     nodeStates,
     pulsingNodeIds,
     selectedNodeId,
-    camera,
     onSelectNode,
     onOpenNode,
     scheduler,

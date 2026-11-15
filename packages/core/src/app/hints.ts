@@ -72,6 +72,7 @@ export interface HintServiceDeps {
 export class HintService {
   readonly #progress: Progress;
   #provider: AIProvider | null;
+  readonly #inFlightUnlocks = new Set<string>();
 
   constructor(progressOrDeps: Progress | HintServiceDeps, provider?: AIProvider | null) {
     if ("snapshot" in progressOrDeps) {
@@ -209,119 +210,137 @@ export class HintService {
       throw new HintRequestError(can.reason);
     }
 
-    const authored = meta.hints.find((h) => h.tier === targetTier);
-    let hintText: string;
-    let source: "authored" | "ai" | "fallback";
-    let leakRejected = false;
-    let costXp = TIER_COSTS[targetTier];
+    const inFlightKey = `${ref.course}:${meta.id}:${String(targetTier)}`;
+    if (this.#inFlightUnlocks.has(inFlightKey)) {
+      throw new HintRequestError(
+        `Hint unlock is already in progress for Tier ${String(targetTier)}`,
+      );
+    }
+    this.#inFlightUnlocks.add(inFlightKey);
 
-    if (authored !== undefined) {
-      hintText = authored.text;
-      source = "authored";
-    } else {
-      if (this.#provider === null) {
-        throw new HintRequestError(
-          `No authored hint available for Tier ${String(targetTier)} and no AI provider is configured`,
-        );
-      }
+    try {
+      const authored = meta.hints.find((h) => h.tier === targetTier);
+      let hintText: string;
+      let source: "authored" | "ai" | "fallback";
+      let leakRejected = false;
+      let costXp = TIER_COSTS[targetTier];
 
-      // Generate AI hint using allowlisted context
-      const priorHints = this.getStatus(ref).unlockedHints.map((h) => ({
-        tier: h.tier,
-        text: h.text,
-      }));
-
-      const req = buildHintRequest({
-        courseId: ref.course,
-        lessonTitle: meta.title,
-        concept: meta.concept,
-        readme: ref.lesson.readme,
-        tier: targetTier,
-        files: options?.files,
-        lastTestReport: options?.lastTestReport,
-        priorHints,
-      });
-
-      const response = await this.#provider.complete(req);
-      const firstCheck = checkHintLeak({
-        tier: targetTier,
-        hintText: response.text,
-        solutionCode: options?.solutionCode,
-      });
-
-      if (firstCheck.passed) {
-        hintText = response.text;
-        source = "ai";
+      if (authored !== undefined) {
+        hintText = authored.text;
+        source = "authored";
       } else {
-        // Retry once with stricter instruction (docs/spec/hints.md)
-        const retryReq = {
-          ...req,
-          messages: [
-            ...req.messages,
-            {
-              role: "system" as const,
-              content:
-                "CRITICAL LEAK GUARD: Your previous hint leaked code or matched the solution. Never output the solution or code beyond tier limits. Strictly adhere to the tier definition.",
-            },
-            {
-              role: "user" as const,
-              content:
-                "Please give a high-level guiding hint following the strict tier rules without any code from the solution.",
-            },
-          ],
-        };
+        if (this.#provider === null) {
+          throw new HintRequestError(
+            `No authored hint available for Tier ${String(targetTier)} and no AI provider is configured`,
+          );
+        }
 
-        const retryResponse = await this.#provider.complete(retryReq);
-        const secondCheck = checkHintLeak({
+        // Generate AI hint using allowlisted context
+        const priorHints = this.getStatus(ref).unlockedHints.map((h) => ({
+          tier: h.tier,
+          text: h.text,
+        }));
+
+        const req = buildHintRequest({
+          courseId: ref.course,
+          lessonTitle: meta.title,
+          concept: meta.concept,
+          readme: ref.lesson.readme,
           tier: targetTier,
-          hintText: retryResponse.text,
+          files: options?.files,
+          lastTestReport: options?.lastTestReport,
+          priorHints,
+        });
+
+        const response = await this.#provider.complete(req);
+        const firstCheck = checkHintLeak({
+          tier: targetTier,
+          hintText: response.text,
           solutionCode: options?.solutionCode,
         });
 
-        if (secondCheck.passed) {
-          hintText = retryResponse.text;
+        if (firstCheck.passed) {
+          hintText = response.text;
           source = "ai";
         } else {
-          // On second rejection: show authored hint if exists, else generic nudge, and do not charge!
-          const fallbackAuthored = meta.hints.find((h) => h.tier === targetTier);
-          if (fallbackAuthored) {
-            hintText = fallbackAuthored.text;
+          // Retry once with stricter instruction (docs/spec/hints.md)
+          const retryReq = {
+            ...req,
+            messages: [
+              ...req.messages,
+              {
+                role: "system" as const,
+                content:
+                  "CRITICAL LEAK GUARD: Your previous hint leaked code or matched the solution. Never output the solution or code beyond tier limits. Strictly adhere to the tier definition.",
+              },
+              {
+                role: "user" as const,
+                content:
+                  "Please give a high-level guiding hint following the strict tier rules without any code from the solution.",
+              },
+            ],
+          };
+
+          const retryResponse = await this.#provider.complete(retryReq);
+          const secondCheck = checkHintLeak({
+            tier: targetTier,
+            hintText: retryResponse.text,
+            solutionCode: options?.solutionCode,
+          });
+
+          if (secondCheck.passed) {
+            hintText = retryResponse.text;
+            source = "ai";
           } else {
-            hintText =
-              "Think about the quest requirements step by step and verify what each function needs to return.";
+            // On second rejection: show authored hint if exists, else generic nudge, and do not charge!
+            const fallbackAuthored = meta.hints.find((h) => h.tier === targetTier);
+            if (fallbackAuthored) {
+              hintText = fallbackAuthored.text;
+            } else {
+              hintText =
+                "Think about the quest requirements step by step and verify what each function needs to return.";
+            }
+            source = "fallback";
+            leakRejected = true;
+            costXp = 0; // Do not charge for the failed attempt
           }
-          source = "fallback";
-          leakRejected = true;
-          costXp = 0; // Do not charge for the failed attempt
         }
       }
+
+      const outcome = await this.#progress.recordHint(
+        {
+          courseId: ref.course,
+          lessonId: meta.id,
+          courseVersion,
+          baseXp: meta.xp,
+        },
+        targetTier,
+        costXp,
+        source,
+        hintText,
+        { leakRejected, provider: this.#provider?.name },
+      );
+
+      return {
+        tier: targetTier,
+        name: TIER_NAMES[targetTier],
+        text: hintText,
+        outcome,
+      };
+    } finally {
+      this.#inFlightUnlocks.delete(inFlightKey);
     }
-
-    const outcome = await this.#progress.recordHint(
-      {
-        courseId: ref.course,
-        lessonId: meta.id,
-        courseVersion,
-        baseXp: meta.xp,
-      },
-      targetTier,
-      costXp,
-      source,
-      hintText,
-      { leakRejected, provider: this.#provider?.name },
-    );
-
-    return {
-      tier: targetTier,
-      name: TIER_NAMES[targetTier],
-      text: hintText,
-      outcome,
-    };
   }
 
-  async revealSolution(ref: QuestRef, courseVersion: string = "1.0"): Promise<void> {
+  async revealSolution(
+    ref: QuestRef,
+    courseVersion: string = "1.0",
+  ): Promise<{ readonly forfeited: boolean }> {
     const meta = ref.lesson.lesson;
-    if (meta === null) return;
+    if (meta === null) return { forfeited: false };
+
+    const status = lessonStatus(this.#progress.snapshot, ref.course, meta.id);
+    const alreadyCompleted = status.status === "completed";
 
     await this.#progress.recordSolutionRevealed({
       courseId: ref.course,
@@ -329,6 +348,7 @@ export class HintService {
       courseVersion,
       baseXp: meta.xp,
     });
+    return { forfeited: !alreadyCompleted };
   }
 
   async askQuestion(
@@ -357,14 +377,6 @@ export class HintService {
       );
     }
 
-    const today = this.#progress.today();
-    const spentToday = this.#progress.snapshot.hintPenalties.get(today) ?? 0;
-    const preview = previewHintCost({
-      tier: 1,
-      currentXp: this.#progress.snapshot.xp,
-      spentToday,
-    });
-
     const req = buildQuestionRequest({
       courseId: ref.course,
       lessonTitle: meta.title,
@@ -378,7 +390,6 @@ export class HintService {
     const response = await this.#provider.complete(req);
     let answer: string;
     let leakRejected = false;
-    let actualPenalty = preview.actualPenalty;
 
     const firstCheck = checkHintLeak({
       tier: 2,
@@ -417,13 +428,12 @@ export class HintService {
         answer = retryResponse.text;
       } else {
         leakRejected = true;
-        actualPenalty = 0;
         answer =
           "Focus on the error message and check how your function handles the specific test inputs.";
       }
     }
 
-    await this.#progress.recordHint(
+    const outcome = await this.#progress.recordHint(
       { courseId: ref.course, lessonId: meta.id, courseVersion, baseXp: meta.xp },
       1,
       leakRejected ? 0 : 5,
@@ -440,7 +450,7 @@ export class HintService {
       question: trimmed,
       answer,
       costXp: leakRejected ? 0 : 5,
-      actualPenalty,
+      actualPenalty: leakRejected ? 0 : outcome.actualPenalty,
       leakRejected,
       provider: this.#provider.name,
     };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeDayOf } from "../domain/days";
 import { HintRequestError, ProviderUnavailableError } from "../domain/errors";
+import { lessonStatus } from "../domain/progress-projection";
 import type { Lesson } from "../formats/lesson";
 import type { Clock } from "../ports/clock";
 import type { Logger } from "../ports/logger";
@@ -426,6 +427,17 @@ describe("HintService", () => {
       expect(status.tutorQA).toHaveLength(1);
       expect(status.tutorQA[0]?.question).toBe("What does IndexError mean?");
       expect(status.tutorQA[0]?.answer).toContain("IndexError happens");
+      // Tutor questions must NOT unlock Tier 1 or increment hintsUsed
+      expect(status.unlockedTiers).toEqual([]);
+      expect(status.nextTier).toBe(1);
+
+      const lessonState = lessonStatus(
+        progress.snapshot,
+        questRef.course,
+        questRef.lesson.lesson?.id ?? "",
+      );
+      expect(lessonState.hintsUsed).toBe(0);
+      expect(lessonState.unlockedTiers).toEqual([]);
     });
 
     it("protects with leak guard: retries and falls back without charge if leak persists", async () => {
@@ -447,6 +459,72 @@ describe("HintService", () => {
       expect(res.actualPenalty).toBe(0);
       expect(progress.snapshot.xp).toBe(xpBefore);
       expect(res.answer).toContain("Focus on the error message");
+    });
+
+    it("prevents concurrent in-flight unlock requests for the same tier", async () => {
+      const { progress, service, questRef } = makeFixture();
+      await progress.load();
+
+      // Slow AI provider that pauses
+      let finishComplete!: (val: string) => void;
+      const slowProvider = createFakeAIProvider({
+        answer: () =>
+          new Promise<string>((resolve) => {
+            finishComplete = resolve;
+          }),
+      });
+      service.setProvider(slowProvider);
+
+      // Lesson without authored hints so it calls AI provider
+      const baseLesson = questRef.lesson.lesson;
+      if (!baseLesson) throw new Error("Missing lesson fixture");
+      const lessonWithoutAuthored: Lesson = {
+        ...baseLesson,
+        hints: [],
+      };
+      const noAuthoredRef: QuestRef = {
+        ...questRef,
+        lesson: {
+          ...questRef.lesson,
+          lesson: lessonWithoutAuthored,
+        },
+      };
+
+      const firstCall = service.unlockHint(noAuthoredRef, "1.0", 1);
+      // Second concurrent call should be rejected immediately
+      await expect(service.unlockHint(noAuthoredRef, "1.0", 1)).rejects.toThrow(
+        /Hint unlock is already in progress/i,
+      );
+
+      finishComplete("Here is your hint.");
+      await firstCall;
+    });
+
+    it("reports forfeited accurately on revealSolution based on completion state", async () => {
+      const { progress, service, questRef } = makeFixture();
+      await progress.load();
+      const currentLesson = questRef.lesson.lesson;
+      if (!currentLesson) throw new Error("Missing lesson fixture");
+
+      // Before completion, reveal solution forfeits XP
+      const firstReveal = await service.revealSolution(questRef, "1.0");
+      expect(firstReveal.forfeited).toBe(true);
+
+      // Now complete the lesson
+      await progress.recordRun(
+        {
+          courseId: questRef.course,
+          lessonId: currentLesson.id,
+          courseVersion: "1.0",
+          baseXp: 20,
+        },
+        "submit",
+        PASS_REPORT,
+      );
+
+      // After completion, reveal solution does not forfeit XP
+      const secondReveal = await service.revealSolution(questRef, "1.0");
+      expect(secondReveal.forfeited).toBe(false);
     });
   });
 });

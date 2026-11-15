@@ -180,6 +180,50 @@ describe("InspectorPane", () => {
       await screen.findByText(/Solution revealed\. This quest will award 0 XP/i),
     ).toBeDefined();
     expect(await screen.findByText("x = 2")).toBeDefined();
+    expect(services.toasts.toasts.some((t) => t.message.includes("forfeited"))).toBe(true);
+  });
+
+  it("shows review message on reveal if lesson was already completed", async () => {
+    const { library, progress, services } = setupInspector();
+    await progress.load();
+    const loadedLesson = await library.loadLesson("demo", "01-grow");
+    const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+    await services.lessonSession.open(questRef);
+
+    // Complete the lesson first
+    await progress.recordRun(
+      {
+        courseId: "demo",
+        lessonId: "grow",
+        courseVersion: "0.1.0",
+        baseXp: 20,
+      },
+      "submit",
+      {
+        status: "passed",
+        tests: [],
+        stdoutTail: "",
+        stderrTail: "",
+        durationMs: 1,
+        truncated: false,
+      },
+    );
+
+    render(
+      <ShellProvider services={services}>
+        <InspectorPane questRef={questRef} courseVersion="0.1.0" />
+      </ShellProvider>,
+    );
+
+    const revealButton = screen.getByRole("button", { name: /Reveal Solution/i });
+    fireEvent.click(revealButton);
+    const confirmReveal = screen.getByRole("button", { name: /Confirm Reveal/i });
+    fireEvent.click(confirmReveal);
+
+    expect(await screen.findByText("x = 2")).toBeDefined();
+    expect(services.toasts.toasts.some((t) => t.message.includes("revealed for review"))).toBe(
+      true,
+    );
   });
 
   it("disables ask tutor button when no provider is configured", async () => {

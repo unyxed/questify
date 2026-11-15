@@ -164,14 +164,17 @@ export function projectProgress(
         const penalty = hintPenalty({ cost: event.payload.costXp, xp: state.xp, spentToday });
         state.xp -= penalty;
         state.penaltyByDay.set(day, spentToday + penalty);
+        const isQuestion = event.payload.question !== undefined;
         const tier = event.payload.tier;
         const unlockedTiers =
-          tier !== undefined && !before.unlockedTiers.includes(tier)
+          !isQuestion && tier !== undefined && !before.unlockedTiers.includes(tier)
             ? [...before.unlockedTiers, tier].sort((a, b) => a - b)
             : before.unlockedTiers;
         // The XP cost above applies at any time; the counter feeds struggle, so it stops at completion.
+        const hintsUsed =
+          !isQuestion && before.status !== "completed" ? before.hintsUsed + 1 : before.hintsUsed;
         touch(state, key, {
-          hintsUsed: before.status === "completed" ? before.hintsUsed : before.hintsUsed + 1,
+          hintsUsed,
           unlockedTiers,
         });
         break;

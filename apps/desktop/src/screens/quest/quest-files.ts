@@ -176,6 +176,11 @@ export class QuestFiles {
     try {
       await this.#deps.session.writeFile(this.#deps.ref, path, text);
     } catch (error) {
+      const written = this.#written.get(path);
+      if (written) {
+        const lastIdx = written.lastIndexOf(text);
+        if (lastIdx !== -1) written.splice(lastIdx, 1);
+      }
       this.#patch(path, {
         saved: current.saved,
         error: error instanceof Error ? error.message : "could not save",

@@ -23,6 +23,7 @@ export function InspectorPane(props: {
   const [confirmingHint, setConfirmingHint] = useState(false);
   const [confirmingReveal, setConfirmingReveal] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  const [localRevealed, setLocalRevealed] = useState(false);
   const [solutionTexts, setSolutionTexts] = useState<Record<string, string>>({});
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
@@ -30,6 +31,12 @@ export function InspectorPane(props: {
   const status = hintService.getStatus(questRef);
   const { lessonKind, unlockedHints, tutorQA, nextTier, nextPreview, canRequestNext, revealed } =
     status;
+  const isRevealed = revealed || localRevealed;
+  const lessonId = questRef.lesson.lesson?.id;
+  const lessonProgress = lessonId
+    ? domain.lessonStatus(progressSnapshot, questRef.course, lessonId)
+    : null;
+  const isCompleted = lessonProgress?.status === "completed";
 
   const questionPreview = domain.previewHintCost({
     tier: 1,
@@ -38,7 +45,7 @@ export function InspectorPane(props: {
   });
 
   useEffect(() => {
-    if (!revealed) return;
+    if (!isRevealed) return;
     const files = questRef.lesson.files.solution;
     let alive = true;
     Promise.all(
@@ -56,7 +63,7 @@ export function InspectorPane(props: {
     return () => {
       alive = false;
     };
-  }, [revealed, questRef, lessonSession]);
+  }, [isRevealed, questRef, lessonSession]);
 
   const handleUnlock = async () => {
     if (nextTier === null || !canRequestNext.allowed || unlocking) return;
@@ -85,13 +92,22 @@ export function InspectorPane(props: {
 
   const handleReveal = async () => {
     try {
-      await hintService.revealSolution(questRef, courseVersion ?? "1.0");
+      const outcome = await hintService.revealSolution(questRef, courseVersion ?? "1.0");
       setConfirmingReveal(false);
-      toasts.push({
-        severity: "warning",
-        title: "Solution Revealed",
-        message: "Reference solution revealed. Lesson completion XP is forfeited.",
-      });
+      setLocalRevealed(true);
+      if (outcome.forfeited) {
+        toasts.push({
+          severity: "warning",
+          title: "Solution Revealed",
+          message: "Reference solution revealed. Lesson completion XP is forfeited.",
+        });
+      } else {
+        toasts.push({
+          severity: "info",
+          title: "Solution Revealed",
+          message: "Reference solution revealed for review.",
+        });
+      }
     } catch (error) {
       toasts.push({
         severity: "error",
@@ -365,11 +381,17 @@ export function InspectorPane(props: {
           <Eye size={14} aria-hidden="true" />
           Reference Solution
         </h3>
-        {revealed ? (
+        {isRevealed ? (
           <div className="solution-revealed-card">
-            <p className="solution-warning">
-              Solution revealed. This quest will award 0 XP upon completion.
-            </p>
+            {isCompleted ? (
+              <p className="solution-warning">
+                Reference solution revealed for completed quest review.
+              </p>
+            ) : (
+              <p className="solution-warning">
+                Solution revealed. This quest will award 0 XP upon completion.
+              </p>
+            )}
             <div className="solution-code-files">
               {Object.entries(solutionTexts).map(([file, code]) => (
                 <div key={file} className="solution-file">
