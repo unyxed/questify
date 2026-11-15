@@ -189,6 +189,7 @@ export {
 } from "./roadmap-layout";
 export {
   DEFAULT_BLOB_SPRITE,
+  DEFAULT_NYX_SPRITE,
   PET_STATES,
   frameToRgba,
   getAnimationFrame,

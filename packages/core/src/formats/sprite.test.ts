@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_BLOB_SPRITE } from "../domain/pet";
+import { DEFAULT_BLOB_SPRITE, DEFAULT_NYX_SPRITE } from "../domain/pet";
 import { parseSprite, SpriteSchema, type Sprite } from "./sprite";
 
 const VALID_BLOB_TOML = `
@@ -44,6 +44,11 @@ loop = true
 `;
 
 describe("Sprite format", () => {
+  it("DEFAULT_NYX_SPRITE is strictly valid against SpriteSchema", () => {
+    const parsed = SpriteSchema.safeParse(DEFAULT_NYX_SPRITE);
+    expect(parsed.success).toBe(true);
+  });
+
   it("DEFAULT_BLOB_SPRITE is strictly valid against SpriteSchema", () => {
     const parsed = SpriteSchema.safeParse(DEFAULT_BLOB_SPRITE);
     expect(parsed.success).toBe(true);

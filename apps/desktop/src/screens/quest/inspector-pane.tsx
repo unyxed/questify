@@ -1,6 +1,7 @@
 import { type app, domain } from "@questify/core";
 import { Lightbulb, Eye, ShieldAlert, Sparkles, Check, X, MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PetCanvas } from "../../canvas";
 import { useProgress, useServices } from "../../shell/context";
 import type { QuestRun } from "./quest-run";
 
@@ -16,7 +17,7 @@ export function InspectorPane(props: {
   run?: QuestRun | null;
 }) {
   const { questRef, courseVersion, run } = props;
-  const { hintService, lessonSession, toasts } = useServices();
+  const { hintService, lessonSession, toasts, petStore } = useServices();
   // Subscribes to live progress updates
   const progressSnapshot = useProgress();
 
@@ -121,6 +122,7 @@ export function InspectorPane(props: {
     const trimmed = question.trim();
     if (!trimmed || asking) return;
     setAsking(true);
+    petStore.dispatch({ type: "ai_busy", busy: true });
     try {
       const editableFiles = questRef.lesson.lesson?.run?.edit ?? questRef.lesson.files.starter;
       const fileEntries = await Promise.all(
@@ -157,7 +159,7 @@ export function InspectorPane(props: {
       setQuestion("");
       toasts.push({
         severity: "info",
-        title: "Tutor Answered",
+        title: "Nyx Answered",
         message:
           res.actualPenalty === 0
             ? "Answer provided for 0 XP (protected by level floor)."
@@ -171,6 +173,7 @@ export function InspectorPane(props: {
       });
     } finally {
       setAsking(false);
+      petStore.dispatch({ type: "ai_busy", busy: false });
     }
   };
 
@@ -310,7 +313,11 @@ export function InspectorPane(props: {
                   <strong>You:</strong> {item.question}
                 </div>
                 <div className="tutor-qa-answer">
-                  <strong>Tutor:</strong> {item.answer}
+                  <div className="tutor-qa-author">
+                    <PetCanvas scale={1} state="happy" ariaLabel="Nyx" />
+                    <strong>Nyx:</strong>
+                  </div>
+                  <div className="tutor-qa-text">{item.answer}</div>
                 </div>
               </div>
             ))}
@@ -321,10 +328,26 @@ export function InspectorPane(props: {
       {/* Ask Tutor Section */}
       {lessonKind !== "project" && (
         <div className="inspector-section ask-tutor-section">
-          <h3 className="section-title">
-            <Sparkles size={14} aria-hidden="true" />
-            Ask Tutor
-          </h3>
+          <div className="nyx-tutor-card">
+            <div className="nyx-tutor-avatar">
+              <PetCanvas
+                scale={2}
+                state={asking ? "thinking" : isRevealed ? "oops" : "focus"}
+                ariaLabel="Nyx the Arctic Fox"
+              />
+            </div>
+            <div className="nyx-tutor-info">
+              <div className="nyx-tutor-name">
+                <span>Nyx</span>
+                <span className="nyx-tutor-tag">Arctic AI Guide</span>
+              </div>
+              <span className="nyx-tutor-role">
+                {asking
+                  ? "Consulting the starlight for your answer..."
+                  : "Ask questions, diagnose errors, or explore concepts."}
+              </span>
+            </div>
+          </div>
           <form
             className="ask-tutor-form"
             onSubmit={(e) => {
@@ -334,7 +357,7 @@ export function InspectorPane(props: {
           >
             <textarea
               className="ask-tutor-input"
-              placeholder="Ask a question about this quest or an error..."
+              placeholder="Ask Nyx about this quest, concepts, or errors..."
               value={question}
               onChange={(e) => {
                 setQuestion(e.target.value);
@@ -368,7 +391,7 @@ export function InspectorPane(props: {
                 }}
               >
                 <Sparkles size={13} aria-hidden="true" />
-                {asking ? "Thinking..." : "Ask Tutor"}
+                {asking ? "Thinking..." : "Ask Nyx"}
               </button>
             </div>
           </form>

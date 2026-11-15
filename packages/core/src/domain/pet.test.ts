@@ -60,8 +60,9 @@ describe("pet domain", () => {
     expect(frame).toBeDefined();
     if (!frame) return;
 
-    const rgba = frameToRgba(frame, DEFAULT_BLOB_SPRITE.palette, 8, 8);
-    expect(rgba.length).toBe(8 * 8 * 4);
+    const [width, height] = DEFAULT_BLOB_SPRITE.size;
+    const rgba = frameToRgba(frame, DEFAULT_BLOB_SPRITE.palette, width, height);
+    expect(rgba.length).toBe(width * height * 4);
 
     // First pixel is '.', so it should be completely transparent RGBA (0, 0, 0, 0)
     expect(rgba[0]).toBe(0);
@@ -69,10 +70,11 @@ describe("pet domain", () => {
     expect(rgba[2]).toBe(0);
     expect(rgba[3]).toBe(0);
 
-    // Second pixel is 'o' (#e08a6b -> 224, 138, 107, 255)
-    expect(rgba[4]).toBe(224);
-    expect(rgba[5]).toBe(138);
-    expect(rgba[6]).toBe(107);
-    expect(rgba[7]).toBe(255);
+    // Pixel at index 3 is 'd' (#0f172a -> 15, 23, 42, 255)
+    const offset = 3 * 4;
+    expect(rgba[offset]).toBe(15);
+    expect(rgba[offset + 1]).toBe(23);
+    expect(rgba[offset + 2]).toBe(42);
+    expect(rgba[offset + 3]).toBe(255);
   });
 });

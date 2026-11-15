@@ -245,7 +245,7 @@ describe("InspectorPane", () => {
     );
 
     expect(screen.getByText(/AI provider not configured/i)).toBeDefined();
-    const askButton = screen.getByRole("button", { name: /Ask Tutor/i });
+    const askButton = screen.getByRole("button", { name: /Ask (Tutor|Nyx)/i });
     expect(askButton.hasAttribute("disabled")).toBe(true);
   });
 
@@ -268,7 +268,7 @@ describe("InspectorPane", () => {
     const textarea = screen.getByRole("textbox", { name: /Ask the tutor a question/i });
     fireEvent.change(textarea, { target: { value: "How do I double the value?" } });
 
-    const askButton = screen.getByRole("button", { name: /Ask Tutor/i });
+    const askButton = screen.getByRole("button", { name: /Ask (Tutor|Nyx)/i });
     expect(askButton.hasAttribute("disabled")).toBe(false);
 
     fireEvent.click(askButton);

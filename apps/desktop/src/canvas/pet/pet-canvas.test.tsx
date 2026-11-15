@@ -118,19 +118,19 @@ describe("PetCanvas", () => {
 
     const canvas = container.querySelector("canvas") as HTMLCanvasElement;
     expect(canvas).toBeDefined();
-    // 8x8 base sprite scaled at 4x -> 32x32
-    expect(canvas.width).toBe(32);
-    expect(canvas.height).toBe(32);
+    // 16x16 base sprite scaled at 4x -> 64x64
+    expect(canvas.width).toBe(64);
+    expect(canvas.height).toBe(64);
     expect(canvas.style.imageRendering).toBe("pixelated");
 
-    // Re-render at 2x scale -> 16x16
+    // Re-render at 2x scale -> 32x32
     rerender(
       <Wrapper services={services}>
         <PetCanvas scale={2} state="idle" />
       </Wrapper>,
     );
-    expect(canvas.width).toBe(16);
-    expect(canvas.height).toBe(16);
+    expect(canvas.width).toBe(32);
+    expect(canvas.height).toBe(32);
   });
 
   it("renders every one of the 10 documented pet states crisply without throwing", () => {
