@@ -62,7 +62,7 @@ Legend: `[ ]` todo, `[x]` done.
 
 ## M6 - Map v1 ([roadmap-format](spec/roadmap-format.md))
 
-- [ ] **M6.1 Model + validator.** Cycle detection, R-rules. *Done when:* a cyclic fixture is rejected.
+- [x] **M6.1 Model + validator.** Cycle detection, R-rules. *Done when:* a cyclic fixture is rejected. _Status: pure domain graph model, deterministic 3-color DFS cycle detection with exact cycle path reporting, topological sort, and R-rules (R001-R008: valid TOML, format_version 1, unique node IDs, existing requirements, ref for course/lesson, 200 node limit, slug validation for lane/group, group hierarchy cycle checks, and positive hours). Proven by unit tests, cyclic fixture rejection, and dependency layer checks._
 - [ ] **M6.2 Layered layout.** Deterministic layers and ordering. *Done when:* golden tests pass on three fixtures.
 - [ ] **M6.3 Map canvas.** PixiJS nodes and edges, state colors, camera pan/zoom, selection, list view toggle. *Done when:* keyboard and mouse navigation work and a visual test matches.
 - [ ] **M6.4 Progress binding.** *Done when:* completing a lesson changes its node from available to done with a pulse.

@@ -161,3 +161,15 @@ export {
   type LeakCheckResult,
   type LeakGuardOptions,
 } from "./leak-guard";
+export {
+  findCycle,
+  findGroupCycle,
+  resolveNodeState,
+  topologicalSort,
+  validateRoadmap,
+  type NodeState,
+  type RoadmapFinding,
+  type RoadmapProgressContext,
+  type RoadmapRuleId,
+  type RoadmapValidationResult,
+} from "./roadmap";

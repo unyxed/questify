@@ -17,4 +17,10 @@ export {
   type FakeAIProviderOptions,
 } from "./fake-ai-provider";
 export * as progressEvents from "./progress-events";
+export {
+  SAMPLE_ROADMAP_CYCLIC_TOML,
+  SAMPLE_ROADMAP_DIAMOND_TOML,
+  SAMPLE_ROADMAP_GPU,
+  SAMPLE_ROADMAP_GPU_TOML,
+} from "./sample-roadmap";
 export { asciiBytes, jpegBytes, pngBytes, webpBytes } from "./image-fixtures";

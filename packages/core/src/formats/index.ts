@@ -31,6 +31,16 @@ export {
   type ParseResult,
 } from "./parse";
 export {
+  NodeKindSchema,
+  RoadmapFileSchema,
+  RoadmapNodeSchema,
+  parseRoadmapFile,
+  stringifyRoadmapFile,
+  type NodeKind,
+  type RoadmapFile,
+  type RoadmapNode,
+} from "./roadmap";
+export {
   SettingsSchema,
   fileNameSchema,
   parseSettingsFile,
