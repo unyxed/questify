@@ -4,6 +4,25 @@
   color-scheme: dark light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+
+  /* Motion tokens (docs/spec/motion.md) */
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 300ms;
+  --motion-duration-slow: 500ms;
+  --motion-duration-slower: 800ms;
+  --motion-ease-linear: linear;
+  --motion-ease-in: cubic-bezier(0.32, 0, 0.67, 0);
+  --motion-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-ease-spring-soft: cubic-bezier(0.25, 1, 0.5, 1);
+  --motion-ease-spring-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-reduce-motion="true"] {
+  --motion-duration-fast: 0ms;
+  --motion-duration-base: 0ms;
+  --motion-duration-slow: 0ms;
+  --motion-duration-slower: 0ms;
 }
 
 *,

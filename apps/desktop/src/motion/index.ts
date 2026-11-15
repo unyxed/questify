@@ -7,3 +7,32 @@ export {
   type Scheduler,
   type Tick,
 } from "./scheduler";
+
+export {
+  createSpringEasing,
+  estimateSpringDuration,
+  evaluateSpring,
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  SPRING_CONFIGS,
+  type DurationToken,
+  type EasingFn,
+  type EasingToken,
+  type SpringConfig,
+  type SpringToken,
+} from "./tokens";
+
+export { createTween, type Tween, type TweenOptions } from "./tween";
+
+export {
+  action,
+  createTimeline,
+  delay,
+  parallel,
+  sequence,
+  tween,
+  type Timeline,
+  type TimelineOptions,
+  type TimelineStep,
+  type TweenStepOptions,
+} from "./timeline";
