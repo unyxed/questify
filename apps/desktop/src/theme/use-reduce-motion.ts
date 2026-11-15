@@ -13,6 +13,9 @@ export function resolveReduceMotion(
 const QUERY = "(prefers-reduced-motion: reduce)";
 
 function subscribe(listener: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => undefined;
+  }
   const query = window.matchMedia(QUERY);
   query.addEventListener("change", listener);
   return () => {
@@ -23,6 +26,13 @@ function subscribe(listener: () => void): () => void {
 /** True when animation should be replaced by instant state changes. Updates live. */
 export function useReduceMotion(): boolean {
   const { settings } = useShellState();
-  const os = useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches);
+  const os = useSyncExternalStore(
+    subscribe,
+    () =>
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia(QUERY).matches
+        : false,
+    () => false,
+  );
   return resolveReduceMotion(settings.reduceMotion, os);
 }

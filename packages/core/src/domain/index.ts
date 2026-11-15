@@ -187,3 +187,15 @@ export {
   type Placement,
   type Point,
 } from "./roadmap-layout";
+export {
+  DEFAULT_BLOB_SPRITE,
+  PET_STATES,
+  frameToRgba,
+  getAnimationFrame,
+  parseHexColor,
+  type ActiveFrameResult,
+  type PetState,
+  type Sprite,
+  type SpriteAnimation,
+  type SpriteFrame,
+} from "./pet";

@@ -1,0 +1,302 @@
+format_version = 1
+name = "blob"
+size = [8, 8]
+
+[palette]
+o = "#e08a6b"
+e = "#2b1a14"
+m = "#2b1a14"
+p = "#f4a6a0"
+w = "#ffffff"
+g = "#fbbf24"
+z = "#94a3b8"
+
+[frames.idle_0]
+rows = [
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  "oeooooeo",
+  "opommopo",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+]
+
+[frames.idle_1]
+rows = [
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  "oeooooeo",
+  "opommopo",
+  "oooooooo",
+  ".oooooo.",
+  ".oo..oo.",
+]
+
+[frames.focus_0]
+rows = [
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  ".eeeeee.",
+  "opommopo",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+]
+
+[frames.focus_1]
+rows = [
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  ".eeeeee.",
+  "opommopo",
+  "oooooooo",
+  ".oooooo.",
+  ".oo..oo.",
+]
+
+[frames.thinking_0]
+rows = [
+  "..o....o",
+  "..oo..oo",
+  ".ooooooo",
+  ".oeoooeo",
+  "opommopo",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+]
+
+[frames.thinking_1]
+rows = [
+  "..o....o",
+  "..oo..oo",
+  ".ooooooo",
+  "..eoooeo",
+  "opommopo",
+  "oooooooo",
+  ".oooooo.",
+  ".oo..oo.",
+]
+
+[frames.happy_0]
+rows = [
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  "oeooooeo",
+  "opowwopo",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+]
+
+[frames.happy_1]
+rows = [
+  ".oo..oo.",
+  "oooooooo",
+  "oeooooeo",
+  "opowwopo",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+  "........",
+]
+
+[frames.celebrate_0]
+rows = [
+  "w.o..o.w",
+  ".oooooo.",
+  "oeooooeo",
+  "opowwopo",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+  "........",
+]
+
+[frames.celebrate_1]
+rows = [
+  ".wo..ow.",
+  "oooooooo",
+  "oeooooeo",
+  "opowwopo",
+  "oooooooo",
+  ".oooooo.",
+  "..oooo..",
+  "........",
+]
+
+[frames.levelup_0]
+rows = [
+  ".gggggg.",
+  ".oo..oo.",
+  "oooooooo",
+  "oweeeewo",
+  "opowwopo",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+]
+
+[frames.levelup_1]
+rows = [
+  "wggggggw",
+  "oooooooo",
+  "oweeeewo",
+  "opowwopo",
+  "oooooooo",
+  ".oooooo.",
+  ".oo..oo.",
+  "........",
+]
+
+[frames.oops_0]
+rows = [
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  "o.eoo.eo",
+  "opoeeopo",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+]
+
+[frames.oops_1]
+rows = [
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  "o.eoo.eo",
+  "opoeeopo",
+  "oooooooo",
+  ".oooooo.",
+  ".oo..oo.",
+]
+
+[frames.hint_0]
+rows = [
+  "...gg...",
+  ".oo..oo.",
+  "oooooooo",
+  "oeooooeo",
+  "opommopo",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+]
+
+[frames.hint_1]
+rows = [
+  "..gggg..",
+  ".oo..oo.",
+  "oooooooo",
+  "oeooooeo",
+  "opommopo",
+  "oooooooo",
+  ".oooooo.",
+  ".oo..oo.",
+]
+
+[frames.sleepy_0]
+rows = [
+  ".....zz.",
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  ".eeeeee.",
+  "op....po",
+  ".oooooo.",
+  ".o.oo.o.",
+]
+
+[frames.sleepy_1]
+rows = [
+  "....zz..",
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  ".eeeeee.",
+  "op....po",
+  ".oooooo.",
+  ".oo..oo.",
+]
+
+[frames.proud_0]
+rows = [
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  "oeooooeo",
+  "wpmmopmw",
+  "oooooooo",
+  ".oooooo.",
+  ".o.oo.o.",
+]
+
+[frames.proud_1]
+rows = [
+  ".o....o.",
+  ".oo..oo.",
+  "oooooooo",
+  "oeooooeo",
+  "wpmmopmw",
+  "oooooooo",
+  ".oooooo.",
+  ".oo..oo.",
+]
+
+[animations.idle]
+frames = ["idle_0", "idle_1"]
+fps = 2
+loop = true
+
+[animations.focus]
+frames = ["focus_0", "focus_1"]
+fps = 2
+loop = true
+
+[animations.thinking]
+frames = ["thinking_0", "thinking_1"]
+fps = 3
+loop = true
+
+[animations.happy]
+frames = ["happy_0", "happy_1"]
+fps = 4
+loop = true
+
+[animations.celebrate]
+frames = ["celebrate_0", "celebrate_1"]
+fps = 4
+loop = true
+
+[animations.levelup]
+frames = ["levelup_0", "levelup_1"]
+fps = 4
+loop = true
+
+[animations.oops]
+frames = ["oops_0", "oops_1"]
+fps = 2
+loop = true
+
+[animations.hint]
+frames = ["hint_0", "hint_1"]
+fps = 3
+loop = true
+
+[animations.sleepy]
+frames = ["sleepy_0", "sleepy_1"]
+fps = 1
+loop = true
+
+[animations.proud]
+frames = ["proud_0", "proud_1"]
+fps = 2
+loop = true

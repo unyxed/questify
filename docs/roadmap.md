@@ -70,7 +70,7 @@ Legend: `[ ]` todo, `[x]` done.
 ## M7 - Motion, pet, rewards ([motion](spec/motion.md), [pet-and-animation](spec/pet-and-animation.md))
 
 - [x] **M7.1 Motion tokens + scheduler + timeline helper.** Deterministic fake clock. *Done when:* tween/timeline property tests pass and an idle app runs no loop. _Status: motion tokens (durations, easings, analytical damped harmonic oscillator springs for soft/snappy/bouncy), createTween with target guarantees, createTimeline choreography builder (sequence, parallel, delay, action, tween), and CSS motion variables matching design-language.md. Proven by deterministic fake clock tests, fast-check property tests (exact target settlement, action single-fire, stop cleanup), and reduce-motion zero-frame idle loop guarantees._
-- [ ] **M7.2 Pet canvas.** Sprite format, atlas, states. *Done when:* every state renders crisply at integer scales.
+- [x] **M7.2 Pet canvas.** Sprite format, atlas, states. *Done when:* every state renders crisply at integer scales. _Status: 8x8 sprite format with Zod validator, 10 documented states (idle, focus, thinking, happy, celebrate, levelup, oops, hint, sleepy, proud) in default blob sprite, nearest-neighbor integer scaling texture atlas, PixiJS WebGL with Canvas 2D fallback, and dock integration. Proven by format validation, frame math, and scaling tests._
 - [ ] **M7.3 Reactions + speech.** *Done when:* a passing submit makes the pet celebrate.
 - [ ] **M7.4 Reward sequences.** XP count-up, ring fill, level-up, test cascade, all skippable and reduce-motion safe. *Done when:* each plays and adaptive degradation kicks in under a throttled benchmark.
 

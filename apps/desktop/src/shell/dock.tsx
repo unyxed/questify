@@ -1,5 +1,6 @@
-import { Flame, Sparkles } from "lucide-react";
+import { Flame } from "lucide-react";
 import type { ReactNode } from "react";
+import { PetCanvas } from "../canvas/pet/pet-canvas";
 import { homeNumbers } from "../screens/home/home-model";
 import { XpRing as Ring } from "../views/xp-ring/xp-ring";
 import { useProgress, useShellState } from "./context";
@@ -63,7 +64,7 @@ function Widget({ id }: { id: string }) {
     case "pet":
       return (
         <Item title="Pet">
-          <Sparkles size={16} strokeWidth={1.6} aria-hidden="true" />
+          <PetCanvas scale={2} state="idle" ariaLabel="Companion Pet" />
         </Item>
       );
     case "hint":
