@@ -66,42 +66,6 @@ export function buildCommands(ctx: CommandContext): CommandDef[] {
       keywords: ["night"],
       run: set({ theme: "dark" }),
     },
-    {
-      id: "theme.glass",
-      group: "Theme",
-      title: "Theme: liquid glass",
-      keywords: ["glass", "blur", "translucent", "frosted"],
-      run: set({ themes: { light: "glass-light", dark: "glass-dark" } }),
-    },
-    {
-      id: "theme.studio",
-      group: "Theme",
-      title: "Theme: studio (portrait)",
-      keywords: ["portrait", "art", "image", "picture"],
-      // studio is a dark-only theme: pin the mode so it shows even when the mode was light or system-light.
-      run: set({ theme: "dark", themes: { light: "default-light", dark: "studio-dark" } }),
-    },
-    {
-      id: "theme.default",
-      group: "Theme",
-      title: "Theme: default look",
-      keywords: ["flat", "reset", "original"],
-      run: set({ themes: { light: "default-light", dark: "default-dark" } }),
-    },
-    {
-      id: "glass.auto",
-      group: "Theme",
-      title: "Glass: follow the theme",
-      keywords: ["blur", "translucent", "transparency"],
-      run: set({ glass: "auto" }),
-    },
-    {
-      id: "glass.off",
-      group: "Theme",
-      title: "Glass: off (flat surfaces)",
-      keywords: ["blur", "translucent", "transparency", "performance"],
-      run: set({ glass: "off" }),
-    },
     ...SHIPPED_LAYOUTS.map((l) => ({
       id: `layout.${l.name}`,
       group: "Layout",

@@ -78,8 +78,6 @@ describe("derived defaults (a theme without the new groups)", () => {
   const palettes: Record<string, Pick<ThemeColors, "bg" | "surface" | "line" | "accent">> = {
     "default-dark": { bg: "#0e0f12", surface: "#16181d", line: "#262a31", accent: "#5b8cff" },
     "default-light": { bg: "#f1f2f5", surface: "#ffffff", line: "#d9dce2", accent: "#2f5fe0" },
-    "glass-dark": { bg: "#0d0f14", surface: "#161922", line: "#252a38", accent: "#0a84ff" },
-    "glass-light": { bg: "#f0f2f5", surface: "#ffffff", line: "#d8dce2", accent: "#0071e3" },
   };
 
   it.each(Object.entries(palettes))(

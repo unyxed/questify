@@ -83,41 +83,56 @@ describe("themeToCssVars: the original variables never change (ADR 0015)", () =>
   });
 });
 
+const sampleGlass: app.ResolvedTheme = {
+  name: "sample-glass",
+  scheme: "dark",
+  font: { ui: "system-ui", mono: "monospace", display: "system-ui" },
+  radius: { sm: 4, md: 8, lg: 12 },
+  colors: {
+    bg: "#0d0f14",
+    surface: "#161922",
+    line: "#252a38",
+    text: "#f2f4f8",
+    muted: "#8e95a5",
+    accent: "#0a84ff",
+    focus: "#0a84ff",
+    success: "#30d158",
+    warn: "#ffd60a",
+    danger: "#ff453a",
+  },
+  extras: {
+    surface2: "#1c202a",
+    surface3: "#222734",
+    heat: ["#252a38", "#1a4e88", "#1560af", "#0f72d7", "#0a84ff"],
+    states: { locked: "#8e95a5", available: "#0a84ff", in_progress: "#ffd60a", done: "#30d158" },
+    glass: { blur: 26, saturate: 145, tint: 0.65, requestedTint: 0.65, edge: 0.45, shadow: 0.5 },
+    backdrop: { angle: 135, stops: ["#0b0e17", "#161c2b", "#0d131f"] },
+  },
+};
+
 describe("liquid glass", () => {
   it("is active only when the theme has it, the setting allows it and the OS allows it", async () => {
-    const glass = await shipped("glass-dark", "dark");
     const flat = await shipped("default-dark", "dark");
-    expect(glassActive(glass, "auto", false)).toBe(true);
-    expect(glassActive(glass, "off", false)).toBe(false);
-    expect(glassActive(glass, "auto", true)).toBe(false); // reduced transparency wins
+    expect(glassActive(sampleGlass, "auto", false)).toBe(true);
+    expect(glassActive(sampleGlass, "off", false)).toBe(false);
+    expect(glassActive(sampleGlass, "auto", true)).toBe(false); // reduced transparency wins
     expect(glassActive(flat, "auto", false)).toBe(false);
   });
 
-  it("builds its variables from the theme's own tokens", async () => {
-    const theme = await shipped("glass-dark", "dark");
-    const vars = glassCssVars(theme);
+  it("builds its variables from the theme's own tokens", () => {
+    const vars = glassCssVars(sampleGlass);
     expect(vars["--glass-blur"]).toBe("26px");
     expect(vars["--glass-saturate"]).toBe("145%");
-    expect(vars["--glass-bg"]).toBe(`color-mix(in srgb, ${theme.colors.surface} 65%, transparent)`);
-    expect(vars["--glass-edge"]).toContain(theme.colors.text);
+    expect(vars["--glass-bg"]).toBe(
+      `color-mix(in srgb, ${sampleGlass.colors.surface} 65%, transparent)`,
+    );
+    expect(vars["--glass-edge"]).toContain(sampleGlass.colors.text);
     expect(vars["--glass-shadow"]).toMatch(/^0 10px 32px color-mix\(/);
     for (const name of Object.keys(vars)) expect(OPTIONAL_CSS_VARS).toContain(name);
   });
 
-  it("paints the backdrop as a gradient at the theme's angle", async () => {
-    const theme = await shipped("glass-dark", "dark");
-    expect(backdropCssVar(theme)).toBe("linear-gradient(135deg, #0b0e17, #161c2b, #0d131f)");
+  it("paints the backdrop as a gradient at the theme's angle", () => {
+    expect(backdropCssVar(sampleGlass)).toBe("linear-gradient(135deg, #0b0e17, #161c2b, #0d131f)");
     expect(OPTIONAL_CSS_VARS).toContain("--backdrop");
-  });
-
-  it("the shipped glass themes pass the contrast rules without any warning", async () => {
-    // shipped() asserts there are no issues, which includes contrast and glass.tint warnings
-    for (const [name, scheme] of [
-      ["glass-dark", "dark"],
-      ["glass-light", "light"],
-    ] as const) {
-      const theme = await shipped(name, scheme);
-      expect(theme.extras.glass?.tint).toBe(theme.extras.glass?.requestedTint);
-    }
   });
 });

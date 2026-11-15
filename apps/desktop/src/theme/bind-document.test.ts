@@ -28,6 +28,36 @@ function stubMedia(state: { transparency: boolean }) {
 const root = () => document.documentElement;
 const prop = (name: string) => root().style.getPropertyValue(name);
 
+const sampleGlassJson = JSON.stringify({
+  format_version: 2,
+  name: "sample-glass",
+  scheme: "dark",
+  colors: {
+    bg: "#0d0f14",
+    surface: "#161922",
+    line: "#252a38",
+    text: "#f2f4f8",
+    muted: "#8e95a5",
+    accent: "#0a84ff",
+    focus: "#0a84ff",
+    success: "#30d158",
+    warn: "#ffd60a",
+    danger: "#ff453a",
+  },
+  font: { ui: "system-ui", mono: "monospace" },
+  radius: { sm: 6, md: 10, lg: 16 },
+  glass: { blur: 26, saturate: 145, tint: 0.65, edge: 0.45, shadow: 0.5 },
+  backdrop: { gradient: { stops: ["#0b0e17", "#161c2b", "#0d131f"], angle: 135 } },
+});
+
+const testDefaults = {
+  ...shippedDefaults,
+  themes: {
+    ...shippedDefaults.themes,
+    "sample-glass": sampleGlassJson,
+  },
+};
+
 let state: { transparency: boolean };
 let shell: app.ShellConfig;
 let space: testing.InMemoryUserSpace;
@@ -36,7 +66,7 @@ let stop: () => void;
 beforeEach(async () => {
   state = { transparency: false };
   space = testing.createInMemoryUserSpace();
-  shell = new app.ShellConfig({ userSpace: space, defaults: shippedDefaults, known });
+  shell = new app.ShellConfig({ userSpace: space, defaults: testDefaults, known });
   await shell.start("dark");
 });
 afterEach(() => {
@@ -67,7 +97,7 @@ describe("bindDocument: liquid glass", () => {
   it("switches glass on for a glass theme and paints the backdrop", async () => {
     stubMedia(state);
     stop = bindDocument(shell);
-    await useTheme("glass-dark");
+    await useTheme("sample-glass");
     expect(root().dataset["glass"]).toBe("on");
     expect(prop("--glass-blur")).toBe("26px");
     expect(prop("--backdrop")).toContain("linear-gradient(135deg");
@@ -76,7 +106,7 @@ describe("bindDocument: liquid glass", () => {
   it("the glass setting turns it off and back on live", async () => {
     stubMedia(state);
     stop = bindDocument(shell);
-    await useTheme("glass-dark");
+    await useTheme("sample-glass");
     await shell.updateSettings({ glass: "off" });
     expect(root().dataset["glass"]).toBe("off");
     expect(prop("--glass-bg")).toBe("");
@@ -89,7 +119,7 @@ describe("bindDocument: liquid glass", () => {
   it("the OS reduced-transparency preference turns glass off live, and back on", async () => {
     const media = stubMedia(state);
     stop = bindDocument(shell);
-    await useTheme("glass-dark");
+    await useTheme("sample-glass");
     expect(root().dataset["glass"]).toBe("on");
     state.transparency = true;
     media.announce();
@@ -102,7 +132,7 @@ describe("bindDocument: liquid glass", () => {
   it("going back to a flat theme removes every glass variable and the backdrop", async () => {
     stubMedia(state);
     stop = bindDocument(shell);
-    await useTheme("glass-dark");
+    await useTheme("sample-glass");
     await useTheme("default-dark");
     expect(root().dataset["glass"]).toBe("off");
     for (const name of [
