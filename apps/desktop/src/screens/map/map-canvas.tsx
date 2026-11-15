@@ -1,0 +1,241 @@
+import type { domain } from "@questify/core";
+import { useEffect, useRef } from "react";
+import type { CameraState } from "./map-model";
+
+export interface MapCanvasProps {
+  readonly roadmap: domain.RoadmapGraph;
+  readonly placement: domain.Placement;
+  readonly nodeStates: ReadonlyMap<string, domain.NodeState>;
+  readonly selectedNodeId: string;
+  readonly camera: CameraState;
+  readonly onSelectNode: (nodeId: string) => void;
+  readonly onOpenNode: (nodeId: string) => void;
+  readonly onCameraChange: (camera: CameraState) => void;
+}
+
+const STATE_COLORS: Record<domain.NodeState, number> = {
+  done: 0x22c55e,
+  in_progress: 0x3b82f6,
+  available: 0xf59e0b,
+  locked: 0x64748b,
+};
+
+export function MapCanvas(props: MapCanvasProps) {
+  const {
+    roadmap,
+    placement,
+    nodeStates,
+    selectedNodeId,
+    camera,
+    onSelectNode,
+    onOpenNode,
+    onCameraChange,
+  } = props;
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  // PixiJS rendering effect
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const mounted = { current: true };
+    const isMounted = (): boolean => mounted.current;
+    let cleanupApp: (() => void) | undefined;
+
+    // Dynamically check WebGL support
+    const gl =
+      canvas.getContext("webgl2") ||
+      canvas.getContext("webgl") ||
+      canvas.getContext("experimental-webgl");
+    if (!gl) {
+      // In jsdom or systems without WebGL, skip PixiJS initialization
+      return;
+    }
+
+    // Initialize PixiJS
+    void (async () => {
+      try {
+        const { Application, Container, Graphics, Text, TextStyle } = await import("pixi.js");
+        if (!isMounted()) return;
+
+        const app = new Application();
+        await app.init({
+          canvas,
+          width: canvas.clientWidth || 800,
+          height: canvas.clientHeight || 600,
+          backgroundAlpha: 0,
+          antialias: true,
+          resolution: window.devicePixelRatio || 1,
+          autoDensity: true,
+        });
+
+        if (!isMounted()) {
+          app.destroy(true, { children: true });
+          return;
+        }
+
+        cleanupApp = () => {
+          app.destroy(true, { children: true });
+        };
+
+        const viewport = new Container();
+        viewport.x = camera.x;
+        viewport.y = camera.y;
+        viewport.scale.set(camera.zoom);
+        app.stage.addChild(viewport);
+
+        // Draw edges
+        const edgeGraphics = new Graphics();
+        viewport.addChild(edgeGraphics);
+
+        for (const edge of placement.edges) {
+          const fromState = nodeStates.get(edge.from) ?? "locked";
+          const edgeColor = fromState === "done" ? 0x3b82f6 : 0x475569;
+          const edgeAlpha = fromState === "locked" ? 0.3 : 0.8;
+
+          edgeGraphics.stroke({
+            width: 2,
+            color: edgeColor,
+            alpha: edgeAlpha,
+          });
+
+          if (edge.points.length > 0) {
+            const first = edge.points[0];
+            if (first) {
+              edgeGraphics.moveTo(first.x * 6, first.y * 16);
+              for (let i = 1; i < edge.points.length; i++) {
+                const pt = edge.points[i];
+                if (pt) edgeGraphics.lineTo(pt.x * 6, pt.y * 16);
+              }
+            }
+          }
+        }
+
+        // Draw nodes
+        const titleStyle = new TextStyle({
+          fontFamily: "Inter Variable, sans-serif",
+          fontSize: 12,
+          fill: 0xffffff,
+          fontWeight: "500",
+        });
+
+        const kindStyle = new TextStyle({
+          fontFamily: "Inter Variable, sans-serif",
+          fontSize: 10,
+          fill: 0x94a3b8,
+        });
+
+        for (const placed of placement.nodes) {
+          const node = roadmap.nodes.find((n) => n.id === placed.id);
+          const state = nodeStates.get(placed.id) ?? "locked";
+          const isSelected = placed.id === selectedNodeId;
+
+          const nodeContainer = new Container();
+          nodeContainer.x = placed.x * 6;
+          nodeContainer.y = placed.y * 16;
+          nodeContainer.eventMode = "static";
+          nodeContainer.cursor = "pointer";
+
+          const boxWidth = placed.width * 6;
+          const boxHeight = placed.height * 16;
+
+          const box = new Graphics();
+          // Background fill
+          box.roundRect(0, 0, boxWidth, boxHeight, 8);
+          box.fill({ color: 0x1e293b, alpha: state === "locked" ? 0.5 : 0.9 });
+
+          // State border
+          const borderColor = STATE_COLORS[state];
+          box.stroke({
+            width: isSelected ? 3 : 1.5,
+            color: isSelected ? 0x60a5fa : borderColor,
+            alpha: state === "locked" ? 0.4 : 1.0,
+          });
+
+          nodeContainer.addChild(box);
+
+          // Node title
+          const title = new Text({
+            text: node?.title ?? placed.id,
+            style: titleStyle,
+          });
+          title.x = 10;
+          title.y = 8;
+          nodeContainer.addChild(title);
+
+          // Node kind & hours
+          const subText = `${node?.kind ?? "course"}${node?.hours ? ` • ${String(node.hours)}h` : ""}`;
+          const subtitle = new Text({ text: subText, style: kindStyle });
+          subtitle.x = 10;
+          subtitle.y = 26;
+          nodeContainer.addChild(subtitle);
+
+          // Interactive click
+          nodeContainer.on("pointerdown", (e) => {
+            e.stopPropagation();
+            onSelectNode(placed.id);
+          });
+
+          viewport.addChild(nodeContainer);
+        }
+      } catch {
+        // Fallback gracefully
+      }
+    })();
+
+    return () => {
+      mounted.current = false;
+      cleanupApp?.();
+    };
+  }, [roadmap, placement, nodeStates, selectedNodeId, camera, onSelectNode, onOpenNode]);
+
+  // Pointer drag for camera pan
+  const isDragging = useRef(false);
+  const dragStart = useRef({ x: 0, y: 0 });
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    isDragging.current = true;
+    dragStart.current = { x: e.clientX - camera.x, y: e.clientY - camera.y };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!isDragging.current) return;
+    onCameraChange({
+      ...camera,
+      x: e.clientX - dragStart.current.x,
+      y: e.clientY - dragStart.current.y,
+    });
+  };
+
+  const handlePointerUp = () => {
+    isDragging.current = false;
+  };
+
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+    const newZoom = Math.min(2.0, Math.max(0.5, camera.zoom * zoomFactor));
+    onCameraChange({
+      ...camera,
+      zoom: newZoom,
+    });
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className="map-canvas-container"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={handlePointerUp}
+      onWheel={handleWheel}
+      role="application"
+      aria-label="Interactive roadmap canvas"
+    >
+      <canvas ref={canvasRef} className="map-canvas" aria-label="Roadmap canvas" />
+    </div>
+  );
+}

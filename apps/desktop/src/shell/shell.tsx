@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { HomeScreen } from "../screens/home/home-screen";
 import { LibraryScreen } from "../screens/library/library-screen";
+import { MapScreen } from "../screens/map/map-screen";
 import { QuestScreen } from "../screens/quest/quest-screen";
 import { SettingsScreen } from "../screens/settings/settings-screen";
 import { StatsScreen } from "../screens/stats/stats-screen";
@@ -110,6 +111,18 @@ export function Shell() {
         );
       case "settings":
         return <SettingsScreen />;
+      case "map":
+        return (
+          <MapScreen
+            onOpenLesson={(course, lesson) => {
+              setOpenLesson({ course, lesson });
+              setScreen("quest");
+            }}
+            onOpenCourse={() => {
+              setScreen("library");
+            }}
+          />
+        );
       default:
         return <ScreenPlaceholder id={screen} />;
     }
