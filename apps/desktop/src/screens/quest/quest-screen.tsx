@@ -7,6 +7,7 @@ import { PaneGrid } from "../../shell/pane-grid";
 import { useReduceMotion } from "../../theme/use-reduce-motion";
 import type { LibraryController } from "../library/library-controller";
 import { EditorPane } from "./editor-pane";
+import { InspectorPane } from "./inspector-pane";
 import { LessonPane } from "./lesson-pane";
 import type { QuestRun, RunState } from "./quest-run";
 import { TestsPane } from "./tests-pane";
@@ -190,6 +191,14 @@ export function QuestScreen(props: {
   const renderView = (id: string): ReactNode | undefined => {
     if (current.state !== "ready") return undefined;
     if (id === "lesson") return <LessonPane lesson={current.lesson} />;
+    if (id === "inspector") {
+      return (
+        <InspectorPane
+          questRef={{ course: open.course, lesson: current.lesson }}
+          courseVersion={courseVersion}
+        />
+      );
+    }
     if (ready === null) return undefined;
     if (id === "editor") {
       return (

@@ -28,7 +28,18 @@ export type ProgressEvent =
   | {
       readonly type: "HintRequested";
       readonly at: string;
-      readonly payload: LessonRef & { readonly costXp: number };
+      readonly payload: LessonRef & {
+        readonly costXp: number;
+        readonly tier?: number | undefined;
+      };
     }
-  | { readonly type: "HintDelivered"; readonly at: string; readonly payload: LessonRef }
+  | {
+      readonly type: "HintDelivered";
+      readonly at: string;
+      readonly payload: LessonRef & {
+        readonly tier?: number | undefined;
+        readonly source?: "authored" | "ai" | undefined;
+        readonly text?: string | undefined;
+      };
+    }
   | { readonly type: "SolutionRevealed"; readonly at: string; readonly payload: LessonRef };

@@ -1,0 +1,217 @@
+import { describe, expect, it } from "vitest";
+import { makeDayOf } from "../domain/days";
+import { HintRequestError } from "../domain/errors";
+import type { Lesson } from "../formats/lesson";
+import type { Clock } from "../ports/clock";
+import type { Logger } from "../ports/logger";
+import { createInMemoryEventStore } from "../testing/in-memory-event-store";
+import type { LoadedLesson } from "./course-library";
+import { EventLog } from "./event-log";
+import { HintService } from "./hints";
+import type { QuestRef } from "./lesson-session";
+import { Progress } from "./progress";
+
+const DUMMY_LOGGER: Logger = {
+  info: () => undefined,
+  warn: () => undefined,
+  error: () => undefined,
+  debug: () => undefined,
+};
+
+function makeFixture(
+  overrides: {
+    initialXp?: number;
+    lessonOverrides?: Partial<Lesson>;
+  } = {},
+) {
+  let currentTime = "2026-11-20T12:00:00.000Z";
+  const clock: Clock = {
+    now: () => new Date(currentTime),
+  };
+  const store = createInMemoryEventStore();
+  const log = new EventLog({ store, clock, logger: DUMMY_LOGGER });
+  const dayOf = makeDayOf(() => 0, 4);
+  const progress = new Progress({
+    log,
+    clock,
+    dayOf,
+    logger: DUMMY_LOGGER,
+  });
+
+  const lessonData: Lesson = {
+    format_version: 1,
+    id: "lesson-1",
+    title: "Lesson One",
+    kind: "code",
+    concept: "Testing hints",
+    difficulty: 2,
+    estimated_minutes: 10,
+    xp: 20,
+    xp_rationale: "Quick test",
+    provenance: { teaching: "human", practice: "human" },
+    sources: [],
+    hints: [
+      { tier: 1, text: "Look at the input parameter." },
+      { tier: 2, text: "Try returning a new array." },
+    ],
+    skills: [],
+    steps: [],
+    ...overrides.lessonOverrides,
+  };
+
+  const loaded: LoadedLesson = {
+    folder: "01-lesson",
+    lesson: lessonData,
+    readme: "Do the task",
+    files: {
+      starter: ["solution.ts"],
+      solution: ["solution.ts"],
+      tests: ["tests.ts"],
+      testsHidden: [],
+      broken: [],
+    },
+    hasTraceability: false,
+    traceability: null,
+    problems: [],
+  };
+
+  const questRef: QuestRef = {
+    course: "course-a",
+    lesson: loaded,
+  };
+
+  const service = new HintService(progress);
+
+  return {
+    progress,
+    service,
+    questRef,
+    setTime: (t: string) => {
+      currentTime = t;
+    },
+  };
+}
+
+const PASS_REPORT = {
+  status: "passed" as const,
+  tests: [],
+  stdoutTail: "",
+  stderrTail: "",
+  durationMs: 10,
+  truncated: false,
+};
+
+describe("HintService", () => {
+  it("provides initial hint status for a quest with authored hints", async () => {
+    const { progress, service, questRef } = makeFixture();
+    await progress.load();
+
+    const status = service.getStatus(questRef);
+    expect(status.lessonKind).toBe("code");
+    expect(status.unlockedTiers).toEqual([]);
+    expect(status.unlockedHints).toEqual([]);
+    expect(status.nextTier).toBe(1);
+    expect(status.revealed).toBe(false);
+    expect(status.canRequestNext).toEqual({ allowed: true });
+    expect(status.nextPreview).toMatchObject({
+      tier: 1,
+      nominalCost: 5,
+      actualPenalty: 0, // 0 XP level 1 floor is 0
+      atLevelFloor: true,
+    });
+  });
+
+  it("unlocks tier 1 hint, charges XP, and records events", async () => {
+    const { progress, service, questRef } = makeFixture();
+    await progress.load();
+
+    // First give learner 200 XP so they have room above level 1 floor
+    await progress.recordRun(
+      { courseId: "course-a", lessonId: "starter-quest", courseVersion: "1.0", baseXp: 200 },
+      "submit",
+      PASS_REPORT,
+    );
+
+    const unlock = await service.unlockHint(questRef, "1.0");
+    expect(unlock.tier).toBe(1);
+    expect(unlock.name).toBe("Nudge");
+    expect(unlock.text).toBe("Look at the input parameter.");
+    expect(unlock.outcome.actualPenalty).toBe(5);
+
+    const statusAfter = service.getStatus(questRef);
+    expect(statusAfter.unlockedTiers).toEqual([1]);
+    expect(statusAfter.unlockedHints).toHaveLength(1);
+    expect(statusAfter.unlockedHints[0]).toEqual({
+      tier: 1,
+      name: "Nudge",
+      text: "Look at the input parameter.",
+      source: "authored",
+    });
+    expect(statusAfter.nextTier).toBe(2);
+    expect(statusAfter.nextPreview?.nominalCost).toBe(15);
+  });
+
+  it("unlocks sequential tiers (tier 1 then tier 2)", async () => {
+    const { progress, service, questRef } = makeFixture();
+    await progress.load();
+
+    await service.unlockHint(questRef, "1.0", 1);
+    const unlock2 = await service.unlockHint(questRef, "1.0", 2);
+
+    expect(unlock2.tier).toBe(2);
+    expect(unlock2.name).toBe("Pointer");
+    expect(unlock2.text).toBe("Try returning a new array.");
+
+    const status = service.getStatus(questRef);
+    expect(status.unlockedTiers).toEqual([1, 2]);
+    expect(status.unlockedHints).toHaveLength(2);
+    // Since only 2 hints were authored, nextTier 3 cannot be requested
+    expect(status.nextTier).toBe(3);
+    expect(status.canRequestNext.allowed).toBe(false);
+  });
+
+  it("refuses to unlock out of order", async () => {
+    const { progress, service, questRef } = makeFixture();
+    await progress.load();
+
+    await expect(service.unlockHint(questRef, "1.0", 2)).rejects.toThrow(HintRequestError);
+  });
+
+  it("disallows hints on project lessons", async () => {
+    const { progress, service, questRef } = makeFixture({
+      lessonOverrides: { kind: "project" },
+    });
+    await progress.load();
+
+    const status = service.getStatus(questRef);
+    expect(status.canRequestNext.allowed).toBe(false);
+    expect(status.canRequestNext).toMatchObject({
+      allowed: false,
+      reason: "Project lessons disable hints",
+    });
+
+    await expect(service.unlockHint(questRef, "1.0", 1)).rejects.toThrow(HintRequestError);
+  });
+
+  it("reveals solution, updates status, and forfeits XP on pass", async () => {
+    const { progress, service, questRef } = makeFixture();
+    await progress.load();
+
+    expect(service.getStatus(questRef).revealed).toBe(false);
+
+    await service.revealSolution(questRef);
+
+    expect(service.getStatus(questRef).revealed).toBe(true);
+
+    // Passing the test after revealing solution awards 0 XP
+    const outcome = await progress.recordRun(
+      { courseId: questRef.course, lessonId: "lesson-1", courseVersion: "1.0", baseXp: 50 },
+      "submit",
+      PASS_REPORT,
+    );
+
+    expect(outcome.completed).toBe(true);
+    expect(outcome.award?.awarded).toBe(0);
+    expect(outcome.award?.revealed).toBe(true);
+  });
+});

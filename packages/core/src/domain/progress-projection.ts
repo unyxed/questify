@@ -17,6 +17,8 @@ export interface LessonStatus {
   readonly hintsUsed: number;
   /** The solution was revealed before the lesson was completed. */
   readonly revealed: boolean;
+  /** Tiers that have been unlocked for this lesson (sorted ascending). */
+  readonly unlockedTiers: readonly number[];
 }
 
 export interface ProjectionContext {
@@ -39,6 +41,8 @@ export interface ProgressSnapshot {
   readonly lessons: ReadonlyMap<string, LessonStatus>;
   /** First completions per learner day; its keys are the active days (streak and heatmap read it). */
   readonly activity: ReadonlyMap<Day, number>;
+  /** Hint penalties charged per learner day. */
+  readonly hintPenalties: ReadonlyMap<Day, number>;
   /** Events skipped, so the caller can log them. */
   readonly ignored: { readonly future: number; readonly invalidTime: number };
 }
@@ -50,6 +54,7 @@ const NEW_LESSON: LessonStatus = {
   xpAwarded: 0,
   hintsUsed: 0,
   revealed: false,
+  unlockedTiers: [],
 };
 
 /** Unambiguous map key for a lesson (ids are not guaranteed to avoid any separator). */
@@ -149,16 +154,29 @@ export function projectProgress(
         const penalty = hintPenalty({ cost: event.payload.costXp, xp: state.xp, spentToday });
         state.xp -= penalty;
         state.penaltyByDay.set(day, spentToday + penalty);
+        const tier = event.payload.tier;
+        const unlockedTiers =
+          tier !== undefined && !before.unlockedTiers.includes(tier)
+            ? [...before.unlockedTiers, tier].sort((a, b) => a - b)
+            : before.unlockedTiers;
         // The XP cost above applies at any time; the counter feeds struggle, so it stops at completion.
         touch(state, key, {
           hintsUsed: before.status === "completed" ? before.hintsUsed : before.hintsUsed + 1,
+          unlockedTiers,
         });
+        break;
+      }
+      case "HintDelivered": {
+        const tier = event.payload.tier;
+        if (tier !== undefined && !before.unlockedTiers.includes(tier)) {
+          touch(state, key, {
+            unlockedTiers: [...before.unlockedTiers, tier].sort((a, b) => a - b),
+          });
+        }
         break;
       }
       case "SolutionRevealed":
         touch(state, key, { revealed: before.status === "completed" ? before.revealed : true });
-        break;
-      case "HintDelivered":
         break;
     }
     return state;
@@ -173,6 +191,7 @@ export function projectProgress(
     streak: summarizeStreak(acc.activity.keys(), context.dayOf(context.now)),
     lessons: acc.lessons,
     activity: acc.activity,
+    hintPenalties: acc.penaltyByDay,
     ignored: { future: acc.future, invalidTime: acc.invalidTime },
   };
 }

@@ -50,10 +50,17 @@ export { EventLog, type EventLogDeps, type LoadedEvents } from "./event-log";
 export {
   Progress,
   type AwardBreakdown,
+  type HintRecordOutcome,
   type LessonProgressRef,
   type ProgressDeps,
   type RunOutcome,
 } from "./progress";
+export {
+  HintService,
+  type HintStatus,
+  type HintStatusItem,
+  type UnlockedHintResult,
+} from "./hints";
 export {
   REVEAL_STRUGGLE,
   WEAKEST_LIMIT,

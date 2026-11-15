@@ -133,6 +133,7 @@ export function bootstrap(): ReactElement {
       opener: createTauriOpener(),
     }),
     progress,
+    hintService: new app.HintService(progress),
     scheduler: createScheduler(),
   };
   return createElement(ShellProvider, { services, children: createElement(Shell) });

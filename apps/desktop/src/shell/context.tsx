@@ -15,6 +15,8 @@ export interface ShellServices {
   readonly lessonSession: app.LessonSession;
   /** XP, level, streak and lesson status from the event log; records finished runs (M3.4). */
   readonly progress: app.Progress;
+  /** Hint unlocks, cost previews and solution reveal (M5.1). */
+  readonly hintService: app.HintService;
   /** The one animation loop of the window (idle means no loop). */
   readonly scheduler: Scheduler;
 }

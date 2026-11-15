@@ -62,12 +62,14 @@ describe("projectProgress: golden log", () => {
       xpAwarded: 120,
       hintsUsed: 0,
       revealed: false,
+      unlockedTiers: [],
     });
     expect(lessonStatus(p, "c", "b")).toMatchObject({
       status: "completed",
       attempts: 2,
       failedSubmits: 1,
       hintsUsed: 1,
+      unlockedTiers: [1],
     });
     expect(lessonStatus(p, "c", "c")).toMatchObject({ status: "completed", revealed: true });
     expect(lessonStatus(p, "c", "d")).toMatchObject({ status: "in_progress", attempts: 0 });

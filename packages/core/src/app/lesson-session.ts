@@ -68,6 +68,12 @@ export class LessonSession {
     return this.#deps.opener.openInZed(this.keyOf(ref));
   }
 
+  /** Reads a file from the lesson's reference solution folder. */
+  readSolutionFile(ref: QuestRef, relativePath: string): Promise<string | null> {
+    const path = `lessons/${ref.lesson.folder}/solution/${relativePath}`;
+    return this.#deps.repo.readText(ref.course, path);
+  }
+
   /**
    * Runs the lesson tests against the workspace as it is on disk right now (callers save first).
    * Throws `RunRequestError` when the lesson cannot be run, `RunCancelledError` when `signal`

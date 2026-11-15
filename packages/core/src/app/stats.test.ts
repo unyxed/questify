@@ -172,6 +172,7 @@ describe("computeStats: edges", () => {
         xpAwarded: 10,
         hintsUsed: 2,
         revealed: true,
+        unlockedTiers: [],
       }),
     ).toBe(7);
   });

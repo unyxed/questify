@@ -88,6 +88,7 @@ export async function setup(
     toasts,
     lessonSession,
     progress,
+    hintService: new app.HintService(progress),
     scheduler: createScheduler({ request: () => 1, cancel: () => undefined }),
   };
   const onBack = vi.fn();

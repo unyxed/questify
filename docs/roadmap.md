@@ -53,7 +53,7 @@ Legend: `[ ]` todo, `[x]` done.
 
 ## M5 - Hints and AI providers ([hints](spec/hints.md), [ai-providers](spec/ai-providers.md))
 
-- [ ] **M5.1 Authored hints.** Inspector panel with cost preview, penalties as events, daily cap, level floor. *Done when:* all tiers cost the specified XP and never drop a level.
+- [x] **M5.1 Authored hints.** Inspector panel with cost preview, penalties as events, daily cap, level floor. *Done when:* all tiers cost the specified XP and never drop a level. _Status: pure domain models, tier costs (5, 15, 40 XP), sequential unlocks, project lesson rejection, level-floor preservation, and the 100 XP daily cap proven by fast-check properties and golden tests. HintService connects progress event recording (HintRequested, HintDelivered, SolutionRevealed) with authored hint text. Quest screen features an InspectorPane with live cost preview, keyboard shortcut 'h', modal confirmation, free re-reading, and reference solution reveal._
 - [ ] **M5.2 Provider port + fake.** *Done when:* service tests run hints through the fake.
 - [ ] **M5.3 First real adapter.** `claude_code_cli` via the host. *Done when:* a tier-2 hint is produced for the example lesson.
 - [ ] **M5.4 Leak guard.** *Done when:* a fixture hint containing the solution is refused.

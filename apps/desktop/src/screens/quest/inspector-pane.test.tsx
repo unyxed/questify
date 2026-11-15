@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+import { app, domain, testing } from "@questify/core";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { createScheduler } from "../../motion";
+import { ShellProvider, type ShellServices } from "../../shell/context";
+import { known } from "../../shell/registry";
+import { ToastStore } from "../../shell/toast-store";
+import type { WindowControls } from "../../shell/window-controls";
+import { shippedDefaults } from "../../userspace/defaults";
+import { LibraryController } from "../library/library-controller";
+import { InspectorPane } from "./inspector-pane";
+
+afterEach(cleanup);
+
+const noWindow: WindowControls = {
+  minimize: () => Promise.resolve(),
+  toggleMaximize: () => Promise.resolve(),
+  close: () => Promise.resolve(),
+  isMaximized: () => Promise.resolve(false),
+  onMaximizedChange: () => Promise.resolve(() => undefined),
+};
+
+function setupInspector(options: { initialXp?: number; kind?: "code" | "project" } = {}) {
+  const sample = testing.sampleCourseFiles();
+  if (options.kind === "project") {
+    const key = "demo/lessons/01-grow/lesson.toml";
+    const toml = sample[key] ?? "";
+    sample[key] = toml.replace('kind = "code"', 'kind = "project"');
+  }
+  const repo = testing.createInMemoryCourseRepo(sample);
+  const library = new app.CourseLibrary({ repo });
+  const controller = new LibraryController(library, Promise.resolve(), () => []);
+  const workspace = testing.createInMemoryWorkspace(repo);
+  const runner = testing.createScriptedTestRunner(() => ({ junitXml: "" }));
+  const opener = testing.createRecordingOpener();
+  const lessonSession = new app.LessonSession({ repo, workspace, runner, opener });
+  const space = testing.createInMemoryUserSpace();
+  const shell = new app.ShellConfig({ userSpace: space, defaults: shippedDefaults, known });
+  const toasts = new ToastStore();
+  const clock = testing.createFixedClock("2026-11-20T12:00:00.000Z");
+  const logger = testing.createRecordingLogger();
+  const store = testing.createInMemoryEventStore();
+  const progress = new app.Progress({
+    log: new app.EventLog({ store, clock, logger }),
+    clock,
+    dayOf: domain.makeDayOf(() => 0),
+    logger,
+  });
+  const hintService = new app.HintService(progress);
+
+  const services: ShellServices = {
+    shell,
+    libraryController: controller,
+    windowControls: noWindow,
+    toasts,
+    lessonSession,
+    progress,
+    hintService,
+    scheduler: createScheduler({ request: () => 1, cancel: () => undefined }),
+  };
+
+  return {
+    library,
+    progress,
+    hintService,
+    services,
+  };
+}
+
+describe("InspectorPane", () => {
+  it("renders initial state with next tier and cost preview", async () => {
+    const { library, progress, services } = setupInspector();
+    await progress.load();
+    const loadedLesson = await library.loadLesson("demo", "01-grow");
+    const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+
+    render(
+      <ShellProvider services={services}>
+        <InspectorPane questRef={questRef} courseVersion="0.1.0" />
+      </ShellProvider>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Inspector" })).toBeDefined();
+    expect(screen.getByText(/No hints unlocked yet/i)).toBeDefined();
+    expect(screen.getByText(/Next: Tier 1/i)).toBeDefined();
+    // At Level 1 (0 XP), penalty is 0 due to level floor
+    expect(screen.getByText(/0 XP \(Free\)/i)).toBeDefined();
+    expect(screen.getByText(/Protected by level floor/i)).toBeDefined();
+  });
+
+  it("unlocks hint when confirmed via modal and displays hint text", async () => {
+    const { library, progress, services } = setupInspector();
+    await progress.load();
+    const loadedLesson = await library.loadLesson("demo", "01-grow");
+    const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+
+    render(
+      <ShellProvider services={services}>
+        <InspectorPane questRef={questRef} courseVersion="0.1.0" />
+      </ShellProvider>,
+    );
+
+    const unlockButton = screen.getByRole("button", { name: /Unlock Hint/i });
+    fireEvent.click(unlockButton);
+
+    // Modal opens
+    expect(screen.getByRole("dialog")).toBeDefined();
+    expect(screen.getByText(/Unlock Tier 1 Hint\?/i)).toBeDefined();
+
+    const confirmButton = screen.getByRole("button", { name: /Unlock Hint Enter/i });
+    fireEvent.click(confirmButton);
+
+    // Unlocked hint text appears in list
+    expect(await screen.findByText(/What happens to the original\?/i)).toBeDefined();
+    expect(screen.getByText(/Tier 1: Nudge/i)).toBeDefined();
+  });
+
+  it("disables hints for project lessons", async () => {
+    const { library, progress, services } = setupInspector({ kind: "project" });
+    await progress.load();
+    const loadedLesson = await library.loadLesson("demo", "01-grow");
+    const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+
+    render(
+      <ShellProvider services={services}>
+        <InspectorPane questRef={questRef} courseVersion="0.1.0" />
+      </ShellProvider>,
+    );
+
+    expect(screen.getByText(/Project lessons disable hints/i)).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Unlock Hint/i })).toBeNull();
+  });
+
+  it("reveals reference solution when confirmed", async () => {
+    const { library, progress, services } = setupInspector();
+    await progress.load();
+    const loadedLesson = await library.loadLesson("demo", "01-grow");
+    const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+
+    render(
+      <ShellProvider services={services}>
+        <InspectorPane questRef={questRef} courseVersion="0.1.0" />
+      </ShellProvider>,
+    );
+
+    const revealButton = screen.getByRole("button", { name: /Reveal Solution/i });
+    fireEvent.click(revealButton);
+
+    // Modal opens
+    expect(screen.getByRole("dialog")).toBeDefined();
+    expect(screen.getByText(/Reveal Reference Solution\?/i)).toBeDefined();
+
+    const confirmReveal = screen.getByRole("button", { name: /Confirm Reveal/i });
+    fireEvent.click(confirmReveal);
+
+    // Solution code is now displayed
+    expect(
+      await screen.findByText(/Solution revealed\. This quest will award 0 XP/i),
+    ).toBeDefined();
+    expect(await screen.findByText("x = 2")).toBeDefined();
+  });
+});

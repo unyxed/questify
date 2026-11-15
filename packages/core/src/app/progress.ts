@@ -1,5 +1,6 @@
 import { ProgressUnavailableError } from "../domain/errors";
-import { computeAward, levelAt } from "../domain/progression";
+import type { HintTier } from "../domain/hints";
+import { computeAward, hintPenalty, levelAt } from "../domain/progression";
 import {
   lessonStatus,
   projectProgress,
@@ -39,6 +40,16 @@ export interface AwardBreakdown {
   readonly failedSubmits: number;
   readonly hintsUsed: number;
   readonly revealed: boolean;
+}
+
+export interface HintRecordOutcome {
+  readonly tier: HintTier;
+  readonly nominalCost: number;
+  readonly actualPenalty: number;
+  readonly levelBefore: number;
+  readonly levelAfter: number;
+  readonly xpAfter: number;
+  readonly unlockedTiers: readonly number[];
 }
 
 /** What one run changed, for the results display. */
@@ -204,6 +215,80 @@ export class Progress {
         levelAfter,
         levelUp: levelAfter > before.level,
       };
+    });
+  }
+
+  /**
+   * Records that a hint was requested and delivered for a lesson.
+   * Emits HintRequested with the tier and nominal price, then HintDelivered with the source and optional text.
+   */
+  recordHint(
+    ref: LessonProgressRef,
+    tier: HintTier,
+    costXp: number,
+    source: "authored" | "ai" = "authored",
+    text?: string,
+  ): Promise<HintRecordOutcome> {
+    return this.#enqueue(async () => {
+      await this.#ensureLoaded();
+      this.#reproject();
+      const before = this.#snapshot;
+      const day = this.today();
+      const spentToday = before.hintPenalties.get(day) ?? 0;
+      const penalty = hintPenalty({ cost: costXp, xp: before.xp, spentToday });
+
+      await this.#record({
+        type: "HintRequested",
+        payload: {
+          courseId: ref.courseId,
+          lessonId: ref.lessonId,
+          tier,
+          costXp,
+        },
+      });
+
+      await this.#record({
+        type: "HintDelivered",
+        payload: {
+          courseId: ref.courseId,
+          lessonId: ref.lessonId,
+          tier,
+          source,
+          ...(text !== undefined ? { text } : {}),
+        },
+      });
+
+      const after = this.#snapshot;
+      const lesson = lessonStatus(after, ref.courseId, ref.lessonId);
+      return {
+        tier,
+        nominalCost: costXp,
+        actualPenalty: penalty,
+        levelBefore: before.level,
+        levelAfter: after.level,
+        xpAfter: after.xp,
+        unlockedTiers: lesson.unlockedTiers,
+      };
+    });
+  }
+
+  /**
+   * Records that the reference solution was revealed for a lesson.
+   * If the lesson is already completed, it changes nothing.
+   */
+  recordSolutionRevealed(ref: LessonProgressRef): Promise<void> {
+    return this.#enqueue(async () => {
+      await this.#ensureLoaded();
+      this.#reproject();
+      const status = lessonStatus(this.#snapshot, ref.courseId, ref.lessonId);
+      if (status.revealed || status.status === "completed") return;
+      await this.#record({
+        type: "SolutionRevealed",
+        payload: {
+          courseId: ref.courseId,
+          lessonId: ref.lessonId,
+        },
+      });
     });
   }
 

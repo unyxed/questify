@@ -6,6 +6,7 @@ export { contrastRatio, luminance, mixHex, normalizeHex } from "./color";
 export {
   CourseLoadError,
   CourseNotFoundError,
+  HintRequestError,
   InvalidColorError,
   InvalidEventError,
   ProgressUnavailableError,
@@ -82,6 +83,18 @@ export {
   type AwardInput,
   type HintPenaltyInput,
 } from "./progression";
+export {
+  TIER_COSTS,
+  TIER_NAMES,
+  canRequestTier,
+  isTierValid,
+  nextUnlockableTier,
+  previewHintCost,
+  type CanRequestResult,
+  type HintCostPreview,
+  type HintTier,
+  type HintTierName,
+} from "./hints";
 export {
   DEFAULT_FREEZE_RULES,
   summarizeStreak,

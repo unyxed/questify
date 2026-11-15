@@ -38,10 +38,11 @@ export const hint = (
   lesson: string,
   costXp: number,
   course?: string,
+  tier: number = 1,
 ): ProgressEvent => ({
   type: "HintRequested",
   at,
-  payload: { ...L(lesson, course), costXp },
+  payload: { ...L(lesson, course), costXp, tier },
 });
 
 export const revealed = (at: string, lesson: string, course?: string): ProgressEvent => ({

@@ -1,0 +1,385 @@
+import type { app } from "@questify/core";
+import { Lightbulb, Eye, ShieldAlert, Sparkles, Check, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useProgress, useServices } from "../../shell/context";
+
+const TIER_DESCRIPTIONS: Record<number, string> = {
+  1: "A guiding observation or question. No code.",
+  2: "Names the concept or function to use, with at most 3 lines of code.",
+  3: "Step-by-step approach outline with partial code.",
+};
+
+export function InspectorPane(props: { questRef: app.QuestRef; courseVersion: string | null }) {
+  const { questRef, courseVersion } = props;
+  const { hintService, lessonSession, toasts } = useServices();
+  // Subscribes to live progress updates
+  useProgress();
+
+  const [confirmingHint, setConfirmingHint] = useState(false);
+  const [confirmingReveal, setConfirmingReveal] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [solutionTexts, setSolutionTexts] = useState<Record<string, string>>({});
+
+  const status = hintService.getStatus(questRef);
+  const { lessonKind, unlockedHints, nextTier, nextPreview, canRequestNext, revealed } = status;
+
+  useEffect(() => {
+    if (!revealed) return;
+    const files = questRef.lesson.files.solution;
+    let alive = true;
+    Promise.all(
+      files.map(async (file) => {
+        const text = await lessonSession.readSolutionFile(questRef, file);
+        return [file, text ?? ""] as const;
+      }),
+    )
+      .then((entries) => {
+        if (alive) {
+          setSolutionTexts(Object.fromEntries(entries));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [revealed, questRef, lessonSession]);
+
+  const handleUnlock = async () => {
+    if (nextTier === null || !canRequestNext.allowed || unlocking) return;
+    setUnlocking(true);
+    try {
+      const result = await hintService.unlockHint(questRef, courseVersion ?? "1.0", nextTier);
+      setConfirmingHint(false);
+      toasts.push({
+        severity: "info",
+        title: `Hint Unlocked: Tier ${String(result.tier)}`,
+        message:
+          result.outcome.actualPenalty === 0
+            ? "Unlocked for 0 XP (protected by level floor)."
+            : `Unlocked for ${String(result.outcome.actualPenalty)} XP.`,
+      });
+    } catch (error) {
+      toasts.push({
+        severity: "error",
+        title: "Could not unlock hint",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    } finally {
+      setUnlocking(false);
+    }
+  };
+
+  const handleReveal = async () => {
+    try {
+      await hintService.revealSolution(questRef, courseVersion ?? "1.0");
+      setConfirmingReveal(false);
+      toasts.push({
+        severity: "warning",
+        title: "Solution Revealed",
+        message: "Reference solution revealed. Lesson completion XP is forfeited.",
+      });
+    } catch (error) {
+      toasts.push({
+        severity: "error",
+        title: "Could not reveal solution",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  };
+
+  // Global 'h' shortcut opens the hint modal
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (confirmingHint || confirmingReveal) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setConfirmingHint(false);
+          setConfirmingReveal(false);
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (confirmingHint) void handleUnlock();
+          if (confirmingReveal) void handleReveal();
+        }
+        return;
+      }
+
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest(".cm-editor, input, textarea, [role='dialog'], [cmdk-root]") != null) {
+        return;
+      }
+
+      if (e.key === "h" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (canRequestNext.allowed) {
+          e.preventDefault();
+          setConfirmingHint(true);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  });
+
+  return (
+    <section className="view inspector-view" aria-label="Inspector">
+      <h2 className="view-title">Inspector</h2>
+      <p className="view-blurb">Hints, guidance, and solution controls for this quest.</p>
+
+      {/* Unlocked Hints List (Free to re-read) */}
+      <div className="inspector-section">
+        <h3 className="section-title">
+          <Lightbulb size={14} aria-hidden="true" />
+          Hints ({String(unlockedHints.length)})
+        </h3>
+        {unlockedHints.length === 0 ? (
+          <p className="hint-empty">No hints unlocked yet.</p>
+        ) : (
+          <ul className="unlocked-hints-list">
+            {unlockedHints.map((h) => (
+              <li key={h.tier} className="unlocked-hint-item">
+                <div className="hint-header">
+                  <span className="hint-tier-tag">
+                    Tier {String(h.tier)}: {h.name}
+                  </span>
+                  <span className="hint-free-badge">Unlocked</span>
+                </div>
+                <div className="hint-body">{h.text}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Next Hint Unlock Card */}
+      {lessonKind === "project" ? (
+        <div className="hint-blocked-notice">
+          <ShieldAlert size={14} aria-hidden="true" />
+          <span>Project lessons disable hints. Solve this challenge on your own!</span>
+        </div>
+      ) : nextTier !== null ? (
+        <div className="next-hint-card">
+          <div className="next-hint-header">
+            <h4>
+              Next: Tier {String(nextTier)} ({nextPreview ? String(nextPreview.tier) : ""})
+            </h4>
+            {nextPreview && (
+              <span className="hint-cost-pill">
+                {nextPreview.actualPenalty === 0
+                  ? "0 XP (Free)"
+                  : `${String(nextPreview.actualPenalty)} XP`}
+              </span>
+            )}
+          </div>
+          <p className="hint-desc">{TIER_DESCRIPTIONS[nextTier] ?? ""}</p>
+          {nextPreview?.atLevelFloor && (
+            <p className="hint-notice level-floor">
+              <ShieldAlert size={12} aria-hidden="true" />
+              Protected by level floor: penalty stops at your current level.
+            </p>
+          )}
+          {nextPreview?.atDailyCap && (
+            <p className="hint-notice daily-cap">
+              <ShieldAlert size={12} aria-hidden="true" />
+              Daily 100 XP hint penalty cap reached.
+            </p>
+          )}
+
+          {canRequestNext.allowed ? (
+            <button
+              type="button"
+              className="hint-unlock-button"
+              disabled={unlocking}
+              onClick={() => {
+                setConfirmingHint(true);
+              }}
+            >
+              <Sparkles size={14} aria-hidden="true" />
+              Unlock Hint <kbd>h</kbd>
+            </button>
+          ) : (
+            <p className="hint-unavailable">{canRequestNext.reason}</p>
+          )}
+        </div>
+      ) : (
+        <div className="all-hints-unlocked">
+          <Check size={14} aria-hidden="true" />
+          <span>All hints have been unlocked for this quest.</span>
+        </div>
+      )}
+
+      {/* Solution Reveal Section */}
+      <div className="inspector-section solution-section">
+        <h3 className="section-title">
+          <Eye size={14} aria-hidden="true" />
+          Reference Solution
+        </h3>
+        {revealed ? (
+          <div className="solution-revealed-card">
+            <p className="solution-warning">
+              Solution revealed. This quest will award 0 XP upon completion.
+            </p>
+            <div className="solution-code-files">
+              {Object.entries(solutionTexts).map(([file, code]) => (
+                <div key={file} className="solution-file">
+                  <div className="solution-file-name">{file}</div>
+                  <pre className="solution-code">
+                    <code>{code}</code>
+                  </pre>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="solution-hidden-card">
+            <p className="solution-blurb">
+              Stuck? You can reveal the reference solution. Doing so forfeits the lesson XP award,
+              but your streak and completion progress will still count.
+            </p>
+            <button
+              type="button"
+              className="reveal-solution-button"
+              onClick={() => {
+                setConfirmingReveal(true);
+              }}
+            >
+              Reveal Solution
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Hint Confirmation Modal */}
+      {confirmingHint && nextPreview && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onClick={() => {
+            setConfirmingHint(false);
+          }}
+        >
+          <div
+            className="pane hint-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hint-modal-title"
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
+          >
+            <div className="modal-header">
+              <h3 id="hint-modal-title">Unlock Tier {String(nextTier)} Hint?</h3>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => {
+                  setConfirmingHint(false);
+                }}
+                aria-label="Close dialog"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <p className="modal-desc">
+              {nextTier !== null ? (TIER_DESCRIPTIONS[nextTier] ?? "") : ""}
+            </p>
+            <div className="modal-cost-breakdown">
+              <span>Cost:</span>
+              <strong>
+                {nextPreview.actualPenalty === 0
+                  ? "0 XP (Protected by level floor)"
+                  : `${String(nextPreview.actualPenalty)} XP`}
+              </strong>
+            </div>
+            {nextPreview.atLevelFloor && (
+              <p className="hint-notice level-floor">
+                Your XP will not drop below your current level threshold.
+              </p>
+            )}
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-cancel"
+                onClick={() => {
+                  setConfirmingHint(false);
+                }}
+              >
+                Cancel <kbd>Esc</kbd>
+              </button>
+              <button
+                type="button"
+                className="modal-confirm"
+                disabled={unlocking}
+                onClick={() => {
+                  void handleUnlock();
+                }}
+              >
+                Unlock Hint <kbd>Enter</kbd>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Solution Reveal Confirmation Modal */}
+      {confirmingReveal && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onClick={() => {
+            setConfirmingReveal(false);
+          }}
+        >
+          <div
+            className="pane hint-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reveal-modal-title"
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
+          >
+            <div className="modal-header">
+              <h3 id="reveal-modal-title">Reveal Reference Solution?</h3>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => {
+                  setConfirmingReveal(false);
+                }}
+                aria-label="Close dialog"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <p className="modal-desc danger-note">
+              Revealing the solution will forfeit 100% of the XP award for this lesson. Your streak
+              and progress completion will still count.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-cancel"
+                onClick={() => {
+                  setConfirmingReveal(false);
+                }}
+              >
+                Cancel <kbd>Esc</kbd>
+              </button>
+              <button
+                type="button"
+                className="modal-confirm danger"
+                onClick={() => {
+                  void handleReveal();
+                }}
+              >
+                Confirm Reveal <kbd>Enter</kbd>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

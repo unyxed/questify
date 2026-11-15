@@ -97,6 +97,14 @@ export class RunCancelledError extends Error {
   }
 }
 
+/** A hint request was refused because it violated hint rules (e.g. project lesson, skipped tier). */
+export class HintRequestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "HintRequestError";
+  }
+}
+
 /** The app tried to record an event that does not match its schema: a programming error. */
 export class InvalidEventError extends Error {
   constructor(

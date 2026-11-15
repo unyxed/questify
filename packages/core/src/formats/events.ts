@@ -31,7 +31,12 @@ export const EVENT_PAYLOADS = {
   }),
   LessonCompleted: z.object({ ...lesson, courseVersion: nonEmpty, awardXp: count }),
   HintRequested: z.object({ ...lesson, tier, costXp: count }),
-  HintDelivered: z.object({ ...lesson, tier, source: z.enum(["authored", "ai"]) }),
+  HintDelivered: z.object({
+    ...lesson,
+    tier,
+    source: z.enum(["authored", "ai"]),
+    text: z.string().optional(),
+  }),
   SolutionRevealed: z.object({ ...lesson }),
 } as const;
 
