@@ -190,6 +190,31 @@
   box-shadow: 0 0 0 1px var(--color-accent);
 }
 
+.map-node-item.state-locked {
+  opacity: 0.6;
+}
+
+.map-node-item.pulsing {
+  animation: node-pulse-done 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes node-pulse-done {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--state-done) 70%, transparent);
+    border-color: var(--state-done);
+  }
+  40% {
+    transform: scale(1.02);
+    box-shadow: 0 0 16px 4px color-mix(in srgb, var(--state-done) 50%, transparent);
+    border-color: var(--state-done);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
 .node-item-main {
   display: flex;
   align-items: center;

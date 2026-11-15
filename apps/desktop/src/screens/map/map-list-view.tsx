@@ -5,9 +5,11 @@ import type { ReactNode } from "react";
 export interface MapListViewProps {
   readonly nodes: readonly domain.RoadmapNode[];
   readonly nodeStates: ReadonlyMap<string, domain.NodeState>;
+  readonly pulsingNodeIds?: ReadonlySet<string> | undefined;
   readonly selectedNodeId: string;
   readonly onSelectNode: (nodeId: string) => void;
   readonly onOpenNode: (nodeId: string) => void;
+  readonly onToggleMark?: ((nodeId: string) => void) | undefined;
 }
 
 function StateIcon({ state }: { state: domain.NodeState }): ReactNode {
@@ -25,7 +27,15 @@ function StateIcon({ state }: { state: domain.NodeState }): ReactNode {
 }
 
 export function MapListView(props: MapListViewProps) {
-  const { nodes, nodeStates, selectedNodeId, onSelectNode, onOpenNode } = props;
+  const {
+    nodes,
+    nodeStates,
+    pulsingNodeIds,
+    selectedNodeId,
+    onSelectNode,
+    onOpenNode,
+    onToggleMark,
+  } = props;
 
   // Group nodes by lane (or 'General' if no lane)
   const laneGroups = new Map<string, domain.RoadmapNode[]>();
@@ -45,11 +55,15 @@ export function MapListView(props: MapListViewProps) {
             {groupNodes.map((node) => {
               const state = nodeStates.get(node.id) ?? "locked";
               const isSelected = node.id === selectedNodeId;
+              const isPulsing = pulsingNodeIds?.has(node.id) ?? false;
 
               return (
                 <li
                   key={node.id}
-                  className={`map-node-item state-${state} ${isSelected ? "selected" : ""}`}
+                  className={`map-node-item state-${state} ${isSelected ? "selected" : ""} ${isPulsing ? "pulsing" : ""}`}
+                  data-node-id={node.id}
+                  data-state={state}
+                  data-pulsing={isPulsing ? "true" : "false"}
                   tabIndex={0}
                   onClick={() => {
                     onSelectNode(node.id);
@@ -92,6 +106,24 @@ export function MapListView(props: MapListViewProps) {
                         }}
                       >
                         {state === "done" ? "Review" : "Open"}
+                      </button>
+                    )}
+                    {(node.kind === "milestone" || node.kind === "skill") && onToggleMark && (
+                      <button
+                        type="button"
+                        className="node-action-button"
+                        disabled={state === "locked"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleMark(node.id);
+                        }}
+                        title="Toggle mark status (m)"
+                      >
+                        {state === "done"
+                          ? "Reset"
+                          : state === "in_progress"
+                            ? "Mark done"
+                            : "Start"}
                       </button>
                     )}
                   </div>

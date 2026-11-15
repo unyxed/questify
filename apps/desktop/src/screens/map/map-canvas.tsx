@@ -1,11 +1,13 @@
 import type { domain } from "@questify/core";
 import { useEffect, useRef } from "react";
+import { useServices } from "../../shell/context";
 import type { CameraState } from "./map-model";
 
 export interface MapCanvasProps {
   readonly roadmap: domain.RoadmapGraph;
   readonly placement: domain.Placement;
   readonly nodeStates: ReadonlyMap<string, domain.NodeState>;
+  readonly pulsingNodeIds?: ReadonlySet<string> | undefined;
   readonly selectedNodeId: string;
   readonly camera: CameraState;
   readonly onSelectNode: (nodeId: string) => void;
@@ -25,6 +27,7 @@ export function MapCanvas(props: MapCanvasProps) {
     roadmap,
     placement,
     nodeStates,
+    pulsingNodeIds,
     selectedNodeId,
     camera,
     onSelectNode,
@@ -32,6 +35,7 @@ export function MapCanvas(props: MapCanvasProps) {
     onCameraChange,
   } = props;
 
+  const { scheduler } = useServices();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -127,10 +131,17 @@ export function MapCanvas(props: MapCanvasProps) {
           fill: 0x94a3b8,
         });
 
+        const pulseItems: Array<{
+          graphic: InstanceType<typeof Graphics>;
+          width: number;
+          height: number;
+        }> = [];
+
         for (const placed of placement.nodes) {
           const node = roadmap.nodes.find((n) => n.id === placed.id);
           const state = nodeStates.get(placed.id) ?? "locked";
           const isSelected = placed.id === selectedNodeId;
+          const isPulsing = pulsingNodeIds?.has(placed.id) ?? false;
 
           const nodeContainer = new Container();
           nodeContainer.x = placed.x * 6;
@@ -156,6 +167,16 @@ export function MapCanvas(props: MapCanvasProps) {
 
           nodeContainer.addChild(box);
 
+          if (isPulsing) {
+            const pulseGraphic = new Graphics();
+            nodeContainer.addChild(pulseGraphic);
+            pulseItems.push({
+              graphic: pulseGraphic,
+              width: boxWidth,
+              height: boxHeight,
+            });
+          }
+
           // Node title
           const title = new Text({
             text: node?.title ?? placed.id,
@@ -180,6 +201,41 @@ export function MapCanvas(props: MapCanvasProps) {
 
           viewport.addChild(nodeContainer);
         }
+
+        if (pulseItems.length > 0) {
+          const PULSE_DURATION_MS = 800;
+          let pulseElapsed = 0;
+          const unsubScheduler = scheduler.subscribe((dtMs) => {
+            pulseElapsed += dtMs;
+            const t = Math.min(1, pulseElapsed / PULSE_DURATION_MS);
+            for (const item of pulseItems) {
+              const expand = 8 * Math.sin(t * Math.PI);
+              const alpha = Math.max(0, 1 - t);
+              item.graphic.clear();
+              item.graphic.roundRect(
+                -expand,
+                -expand,
+                item.width + expand * 2,
+                item.height + expand * 2,
+                8 + expand,
+              );
+              item.graphic.stroke({ width: 3, color: STATE_COLORS.done, alpha });
+            }
+            if (t >= 1) {
+              for (const item of pulseItems) {
+                item.graphic.clear();
+              }
+              return false;
+            }
+            return true;
+          });
+
+          const prevCleanup = cleanupApp;
+          cleanupApp = () => {
+            unsubScheduler();
+            prevCleanup();
+          };
+        }
       } catch {
         // Fallback gracefully
       }
@@ -189,7 +245,17 @@ export function MapCanvas(props: MapCanvasProps) {
       mounted.current = false;
       cleanupApp?.();
     };
-  }, [roadmap, placement, nodeStates, selectedNodeId, camera, onSelectNode, onOpenNode]);
+  }, [
+    roadmap,
+    placement,
+    nodeStates,
+    pulsingNodeIds,
+    selectedNodeId,
+    camera,
+    onSelectNode,
+    onOpenNode,
+    scheduler,
+  ]);
 
   // Pointer drag for camera pan
   const isDragging = useRef(false);

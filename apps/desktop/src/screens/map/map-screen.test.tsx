@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { app, domain, testing } from "@questify/core";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createScheduler } from "../../motion";
 import { ShellProvider, type ShellServices } from "../../shell/context";
@@ -179,5 +179,262 @@ describe("MapScreen (M6.3)", () => {
     fireEvent.click(zoomInBtn);
     fireEvent.click(zoomOutBtn);
     fireEvent.click(resetZoomBtn);
+  });
+
+  it("completing a lesson changes its node from available to done with a pulse (M6.4)", async () => {
+    vi.useFakeTimers();
+    const { services, progress } = setupTestEnvironment();
+    await progress.load();
+
+    const testRoadmap: domain.RoadmapGraph = {
+      format_version: 1,
+      id: "lesson-chain",
+      title: "Lesson Chain Roadmap",
+      goal: "Demonstrate completion pulse",
+      nodes: [
+        {
+          id: "intro-lesson",
+          title: "Introduction Lesson",
+          kind: "lesson",
+          ref: "demo-course/01-intro",
+          requires: [],
+          hours: 2,
+        },
+        {
+          id: "adv-lesson",
+          title: "Advanced Lesson",
+          kind: "lesson",
+          ref: "demo-course/02-advanced",
+          requires: ["intro-lesson"],
+          hours: 4,
+        },
+      ],
+    };
+
+    render(
+      <ShellProvider services={services}>
+        <MapScreen roadmap={testRoadmap} />
+      </ShellProvider>,
+    );
+
+    // Switch to accessible list view
+    fireEvent.click(screen.getByRole("button", { name: /Switch to list view/i }));
+
+    const introItem = screen.getByText("Introduction Lesson").closest("li");
+    const advItem = screen.getByText("Advanced Lesson").closest("li");
+    expect(introItem).not.toBeNull();
+    expect(advItem).not.toBeNull();
+    if (!introItem || !advItem) return;
+
+    // Initially intro is available, adv is locked
+    expect(introItem.dataset.state).toBe("available");
+    expect(introItem.dataset.pulsing).toBe("false");
+    expect(advItem.dataset.state).toBe("locked");
+    expect(within(advItem).getByRole("button", { name: "Open" })).toHaveProperty("disabled", true);
+
+    // Complete intro lesson
+    const passingReport: domain.TestReport = {
+      status: "passed",
+      tests: [],
+      stdoutTail: "",
+      stderrTail: "",
+      durationMs: 1,
+      truncated: false,
+    };
+
+    await act(async () => {
+      await progress.recordRun(
+        {
+          courseId: "demo-course",
+          lessonId: "01-intro",
+          courseVersion: "1.0.0",
+          baseXp: 50,
+        },
+        "submit",
+        passingReport,
+      );
+    });
+
+    // Intro node is now done with a pulse!
+    expect(introItem.dataset.state).toBe("done");
+    expect(introItem.dataset.pulsing).toBe("true");
+    expect(introItem.classList.contains("pulsing")).toBe(true);
+    expect(within(introItem).getByRole("button", { name: "Review" })).toBeDefined();
+
+    // Dependent advanced lesson is unlocked!
+    expect(advItem.dataset.state).toBe("available");
+    expect(within(advItem).getByRole("button", { name: "Open" })).toHaveProperty("disabled", false);
+
+    // Advance timers past pulse duration (1000ms)
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
+
+    // Pulse is cleared, node remains done
+    expect(introItem.dataset.pulsing).toBe("false");
+    expect(introItem.classList.contains("pulsing")).toBe(false);
+    expect(introItem.dataset.state).toBe("done");
+
+    vi.useRealTimers();
+  });
+
+  it("marks a milestone node with 'm' key toggling progress and triggering pulse (M6.4)", async () => {
+    vi.useFakeTimers();
+    const { services, progress } = setupTestEnvironment();
+    await progress.load();
+
+    const milestoneRoadmap: domain.RoadmapGraph = {
+      format_version: 1,
+      id: "milestone-map",
+      title: "Milestone Roadmap",
+      goal: "Demonstrate manual milestone marking",
+      nodes: [
+        {
+          id: "m1",
+          title: "First Project Milestone",
+          kind: "milestone",
+          requires: [],
+        },
+        {
+          id: "m2",
+          title: "Second Milestone",
+          kind: "milestone",
+          requires: ["m1"],
+        },
+      ],
+    };
+
+    render(
+      <ShellProvider services={services}>
+        <MapScreen roadmap={milestoneRoadmap} />
+      </ShellProvider>,
+    );
+
+    // Switch to list view
+    fireEvent.click(screen.getByRole("button", { name: /Switch to list view/i }));
+
+    const m1Item = screen.getByText("First Project Milestone").closest("li");
+    const m2Item = screen.getByText("Second Milestone").closest("li");
+    expect(m1Item).not.toBeNull();
+    expect(m2Item).not.toBeNull();
+    if (!m1Item || !m2Item) return;
+
+    expect(m1Item.dataset.state).toBe("available");
+    expect(m2Item.dataset.state).toBe("locked");
+
+    // Select m1 item
+    fireEvent.click(m1Item);
+
+    // Press 'm' to mark as started (in_progress)
+    act(() => {
+      fireEvent.keyDown(window, { key: "m" });
+    });
+    expect(m1Item.dataset.state).toBe("in_progress");
+    expect(m2Item.dataset.state).toBe("locked");
+
+    // Press 'm' again to mark as done
+    act(() => {
+      fireEvent.keyDown(window, { key: "m" });
+    });
+    expect(m1Item.dataset.state).toBe("done");
+    expect(m1Item.dataset.pulsing).toBe("true");
+
+    // Dependent milestone m2 unlocks
+    expect(m2Item.dataset.state).toBe("available");
+
+    // Advance timer past pulse
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
+    expect(m1Item.dataset.pulsing).toBe("false");
+    expect(m1Item.dataset.state).toBe("done");
+
+    vi.useRealTimers();
+  });
+
+  it("completing all lessons of a course transitions course node from available to done with pulse (M6.4)", async () => {
+    vi.useFakeTimers();
+    const { services, progress } = setupTestEnvironment();
+    await progress.load();
+
+    const courseMap: domain.RoadmapGraph = {
+      format_version: 1,
+      id: "course-chain",
+      title: "Course Chain",
+      goal: "Demonstrate course completion binding",
+      nodes: [
+        {
+          id: "cpp-basics-node",
+          title: "C++ Basics Course",
+          kind: "course",
+          ref: "cpp-basics",
+          requires: [],
+        },
+        {
+          id: "memory-node",
+          title: "Memory Model Course",
+          kind: "course",
+          ref: "cpp-memory",
+          requires: ["cpp-basics-node"],
+        },
+      ],
+    };
+
+    render(
+      <ShellProvider services={services}>
+        <MapScreen roadmap={courseMap} />
+      </ShellProvider>,
+    );
+
+    // Switch to list view
+    fireEvent.click(screen.getByRole("button", { name: /Switch to list view/i }));
+
+    const cppItem = screen.getByText("C++ Basics Course").closest("li");
+    const memItem = screen.getByText("Memory Model Course").closest("li");
+    expect(cppItem).not.toBeNull();
+    expect(memItem).not.toBeNull();
+    if (!cppItem || !memItem) return;
+
+    expect(cppItem.dataset.state).toBe("available");
+    expect(memItem.dataset.state).toBe("locked");
+
+    const passingReport: domain.TestReport = {
+      status: "passed",
+      tests: [],
+      stdoutTail: "",
+      stderrTail: "",
+      durationMs: 1,
+      truncated: false,
+    };
+
+    // Complete the lesson of cpp-basics
+    await act(async () => {
+      await progress.recordRun(
+        {
+          courseId: "cpp-basics",
+          lessonId: "01-types",
+          courseVersion: "1.0.0",
+          baseXp: 40,
+        },
+        "submit",
+        passingReport,
+      );
+    });
+
+    // Course node is now done with a pulse!
+    expect(cppItem.dataset.state).toBe("done");
+    expect(cppItem.dataset.pulsing).toBe("true");
+
+    // Memory model course is now unlocked!
+    expect(memItem.dataset.state).toBe("available");
+
+    // Advance timer past pulse
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
+    expect(cppItem.dataset.pulsing).toBe("false");
+    expect(cppItem.dataset.state).toBe("done");
+
+    vi.useRealTimers();
   });
 });

@@ -1,7 +1,8 @@
-import { domain, testing } from "@questify/core";
+import { type app, domain, testing } from "@questify/core";
 import { Compass, List, Maximize2, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useProgress } from "../../shell/context";
+import { useProgress, useServices } from "../../shell/context";
+import { useLoadedCourses } from "../use-loaded-courses";
 import { MapCanvas } from "./map-canvas";
 import { MapListView } from "./map-list-view";
 import {
@@ -18,13 +19,36 @@ import "./map.css";
 
 export interface MapScreenProps {
   readonly roadmap?: domain.RoadmapGraph | undefined;
+  readonly courses?: readonly app.LoadedCourse[] | undefined;
   readonly onOpenLesson?: ((courseId: string, lessonId: string) => void) | undefined;
   readonly onOpenCourse?: ((courseId: string) => void) | undefined;
+  readonly onMarkNode?:
+    ((nodeId: string, state: "started" | "done" | undefined) => void) | undefined;
 }
 
 export function MapScreen(props: MapScreenProps) {
-  const { onOpenLesson, onOpenCourse } = props;
+  const { onOpenLesson, onOpenCourse, onMarkNode } = props;
+  const services = useServices();
   const progressSnapshot = useProgress();
+  const loadedCoursesResult = useLoadedCourses(services.libraryController);
+
+  const availableCourses = useMemo(() => {
+    if (props.courses) return props.courses;
+    return loadedCoursesResult.state === "ready" ? loadedCoursesResult.courses : [];
+  }, [props.courses, loadedCoursesResult]);
+
+  const coursesMap = useMemo(() => {
+    const map = new Map<string, app.LoadedCourse>();
+    for (const c of availableCourses) {
+      map.set(c.folder, c);
+      map.set(c.course.id, c);
+    }
+    return map;
+  }, [availableCourses]);
+
+  const [markedNodeStates, setMarkedNodeStates] = useState<ReadonlyMap<string, "started" | "done">>(
+    new Map(),
+  );
 
   // Use passed roadmap or default to sample GPU roadmap
   const roadmap: domain.RoadmapGraph = useMemo(
@@ -40,11 +64,21 @@ export function MapScreen(props: MapScreenProps) {
     const states = new Map<string, domain.NodeState>();
     const progressContext: domain.RoadmapProgressContext = {
       isCourseCompleted: (courseId) => {
-        // Check if all lessons of course are completed
+        const loaded = coursesMap.get(courseId);
+        if (loaded && loaded.lessons.length > 0) {
+          return loaded.lessons.every((entry) => {
+            const meta = entry.lesson;
+            if (!meta) return false;
+            return domain.lessonStatus(progressSnapshot, courseId, meta.id).status === "completed";
+          });
+        }
+
+        // Fallback when courses are not yet loaded in library
+        const prefix = `${String(courseId.length)}:${courseId}`;
         let total = 0;
         let completed = 0;
         for (const [key, status] of progressSnapshot.lessons.entries()) {
-          if (key.startsWith(`${courseId}/`)) {
+          if (key.startsWith(prefix)) {
             total++;
             if (status.status === "completed") completed++;
           }
@@ -52,30 +86,70 @@ export function MapScreen(props: MapScreenProps) {
         return total > 0 && completed === total;
       },
       courseCompletedLessons: (courseId) => {
+        const loaded = coursesMap.get(courseId);
+        if (loaded && loaded.lessons.length > 0) {
+          return loaded.lessons.filter((entry) => {
+            const meta = entry.lesson;
+            return (
+              meta !== null &&
+              domain.lessonStatus(progressSnapshot, courseId, meta.id).status === "completed"
+            );
+          }).length;
+        }
+
+        const prefix = `${String(courseId.length)}:${courseId}`;
         let completed = 0;
         for (const [key, status] of progressSnapshot.lessons.entries()) {
-          if (key.startsWith(`${courseId}/`) && status.status === "completed") {
+          if (key.startsWith(prefix) && status.status === "completed") {
             completed++;
           }
         }
         return completed;
       },
       isLessonCompleted: (courseId, lessonId) => {
-        const key = `${courseId}/${lessonId}`;
-        return progressSnapshot.lessons.get(key)?.status === "completed";
+        return domain.lessonStatus(progressSnapshot, courseId, lessonId).status === "completed";
       },
+      markedNodeStates,
     };
 
     for (const node of roadmap.nodes) {
       states.set(node.id, domain.resolveNodeState(node.id, roadmap, progressContext));
     }
     return states;
-  }, [roadmap, progressSnapshot]);
+  }, [roadmap, progressSnapshot, coursesMap, markedNodeStates]);
 
   const stats = useMemo(
     () => computeRoadmapStats(roadmap.nodes, nodeStates),
     [roadmap, nodeStates],
   );
+
+  // Pulse effect tracking
+  const [prevNodeStates, setPrevNodeStates] = useState(nodeStates);
+  const [pulsingNodeIds, setPulsingNodeIds] = useState<ReadonlySet<string>>(new Set());
+
+  if (prevNodeStates !== nodeStates) {
+    setPrevNodeStates(nodeStates);
+    const newlyDone = new Set<string>();
+    for (const [nodeId, newState] of nodeStates.entries()) {
+      const prevState = prevNodeStates.get(nodeId);
+      if (prevState !== undefined && prevState !== "done" && newState === "done") {
+        newlyDone.add(nodeId);
+      }
+    }
+    if (newlyDone.size > 0) {
+      setPulsingNodeIds(newlyDone);
+    }
+  }
+
+  useEffect(() => {
+    if (pulsingNodeIds.size === 0) return;
+    const timer = setTimeout(() => {
+      setPulsingNodeIds(new Set());
+    }, 1000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [pulsingNodeIds]);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string>(() => roadmap.nodes[0]?.id ?? "");
   const [viewMode, setViewMode] = useState<MapViewMode>("canvas");
@@ -97,6 +171,29 @@ export function MapScreen(props: MapScreenProps) {
         onOpenLesson?.(courseId, lessonId);
       }
     }
+  };
+
+  const handleToggleMark = (nodeId: string) => {
+    const node = roadmap.nodes.find((n) => n.id === nodeId);
+    if (!node || (node.kind !== "skill" && node.kind !== "milestone")) return;
+
+    setMarkedNodeStates((prev) => {
+      const next = new Map(prev);
+      const current = next.get(nodeId);
+      let nextState: "started" | "done" | undefined;
+      if (!current) {
+        nextState = "started";
+        next.set(nodeId, "started");
+      } else if (current === "started") {
+        nextState = "done";
+        next.set(nodeId, "done");
+      } else {
+        nextState = undefined;
+        next.delete(nodeId);
+      }
+      onMarkNode?.(nodeId, nextState);
+      return next;
+    });
   };
 
   const handleFocusNext = () => {
@@ -160,6 +257,13 @@ export function MapScreen(props: MapScreenProps) {
           e.preventDefault();
           if (selectedNodeId) {
             handleOpenNode(selectedNodeId);
+          }
+          break;
+        case "m":
+        case "M":
+          if (!e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            handleToggleMark(selectedNodeId);
           }
           break;
         case "f":
@@ -290,6 +394,7 @@ export function MapScreen(props: MapScreenProps) {
             roadmap={roadmap}
             placement={placement}
             nodeStates={nodeStates}
+            pulsingNodeIds={pulsingNodeIds}
             selectedNodeId={selectedNodeId}
             camera={camera}
             onSelectNode={setSelectedNodeId}
@@ -300,9 +405,11 @@ export function MapScreen(props: MapScreenProps) {
           <MapListView
             nodes={roadmap.nodes}
             nodeStates={nodeStates}
+            pulsingNodeIds={pulsingNodeIds}
             selectedNodeId={selectedNodeId}
             onSelectNode={setSelectedNodeId}
             onOpenNode={handleOpenNode}
+            onToggleMark={handleToggleMark}
           />
         )}
       </div>
