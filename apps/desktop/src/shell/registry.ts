@@ -2,8 +2,8 @@ import type { formats } from "@questify/core";
 import {
   BookMarked,
   Compass,
+  GitFork,
   Map as MapIcon,
-  Network,
   SlidersHorizontal,
   Swords,
   Trophy,
@@ -38,7 +38,7 @@ export const RAIL: Readonly<Record<string, RailMeta>> = {
   home: { label: "Home", icon: Compass },
   quest: { label: "Quest", icon: Swords },
   map: { label: "Map", icon: MapIcon },
-  tree: { label: "Skill tree", icon: Network },
+  tree: { label: "Skill tree", icon: GitFork },
   library: { label: "Library", icon: BookMarked },
   stats: { label: "Stats", icon: Trophy },
   settings: { label: "Settings", icon: SlidersHorizontal },
