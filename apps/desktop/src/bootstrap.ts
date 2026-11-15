@@ -77,7 +77,13 @@ export function bootstrap(): ReactElement {
     logger.setLevel(config.logging.level).catch(() => undefined);
     const aiProvider = config.ai.provider;
     if (aiProvider !== "none") {
-      hintService.setProvider(createTauriAIProvider(aiProvider));
+      hintService.setProvider(
+        createTauriAIProvider(aiProvider, {
+          openaiConfig: config.ai.openai_compat_http,
+          anthropicConfig: config.ai.anthropic_http,
+          timeoutSeconds: config.ai.timeout_seconds,
+        }),
+      );
       logger.info(`ai: configured provider ${aiProvider}`);
     } else {
       hintService.setProvider(null);

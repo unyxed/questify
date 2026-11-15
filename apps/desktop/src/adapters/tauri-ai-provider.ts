@@ -1,6 +1,17 @@
 import { domain, type ports } from "@questify/core";
 import { invoke } from "@tauri-apps/api/core";
 
+interface HostOpenAiConfig {
+  base_url?: string | undefined;
+  model?: string | undefined;
+  api_key_env?: string | undefined;
+}
+
+interface HostAnthropicConfig {
+  model?: string | undefined;
+  api_key_env?: string | undefined;
+}
+
 interface HostAiRequest {
   provider: string;
   system?: string;
@@ -9,6 +20,8 @@ interface HostAiRequest {
   max_output_tokens?: number;
   timeout_seconds?: number;
   response_format?: string;
+  openai_config?: HostOpenAiConfig;
+  anthropic_config?: HostAnthropicConfig;
 }
 
 interface HostAiResponse {
@@ -27,11 +40,32 @@ interface HostProviderStatus {
 
 let aiCounter = 0;
 
+export interface TauriAIProviderOptions {
+  readonly openaiConfig?:
+    | {
+        readonly base_url?: string | undefined;
+        readonly model?: string | undefined;
+        readonly api_key_env?: string | undefined;
+      }
+    | undefined;
+  readonly anthropicConfig?:
+    | {
+        readonly model?: string | undefined;
+        readonly api_key_env?: string | undefined;
+      }
+    | undefined;
+  readonly timeoutSeconds?: number | undefined;
+}
+
 /**
  * Creates an AIProvider backed by the Rust host (Tauri command).
- * Executes CLI subprocesses (claude_code_cli, antigravity_cli) or HTTP adapters safely.
+ * Executes CLI subprocesses (claude_code_cli, antigravity_cli, codex_cli, opencode_cli)
+ * or HTTP adapters (openai_compat_http, anthropic_http) safely.
  */
-export function createTauriAIProvider(providerName: string): ports.AIProvider {
+export function createTauriAIProvider(
+  providerName: string,
+  options?: TauriAIProviderOptions,
+): ports.AIProvider {
   return {
     name: providerName,
     capabilities: {
@@ -49,8 +83,16 @@ export function createTauriAIProvider(providerName: string): ports.AIProvider {
         purpose: req.purpose,
         ...(req.system !== undefined ? { system: req.system } : {}),
         ...(req.maxOutputTokens !== undefined ? { max_output_tokens: req.maxOutputTokens } : {}),
-        ...(req.timeoutSeconds !== undefined ? { timeout_seconds: req.timeoutSeconds } : {}),
+        ...(req.timeoutSeconds !== undefined
+          ? { timeout_seconds: req.timeoutSeconds }
+          : options?.timeoutSeconds !== undefined
+            ? { timeout_seconds: options.timeoutSeconds }
+            : {}),
         ...(req.responseFormat !== undefined ? { response_format: req.responseFormat.type } : {}),
+        ...(options?.openaiConfig !== undefined ? { openai_config: options.openaiConfig } : {}),
+        ...(options?.anthropicConfig !== undefined
+          ? { anthropic_config: options.anthropicConfig }
+          : {}),
       };
 
       try {
