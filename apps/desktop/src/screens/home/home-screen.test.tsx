@@ -2,7 +2,9 @@
 import { app, domain, testing, type ports } from "@questify/core";
 import { act, cleanup, configure, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createScheduler } from "../../motion";
 import { ShellProvider, type ShellServices } from "../../shell/context";
+import { PetStore } from "../../shell/pet-store";
 import { known } from "../../shell/registry";
 import { shippedDefaults } from "../../userspace/defaults";
 import { LibraryController } from "../library/library-controller";
@@ -63,7 +65,9 @@ async function mount(
   );
   // Home reads only the progress and shell services.
   const shell = options.shell ?? (await makeShell());
-  const services = { progress, shell } as unknown as ShellServices;
+  const scheduler = createScheduler();
+  const petStore = new PetStore({ scheduler });
+  const services = { progress, shell, scheduler, petStore } as unknown as ShellServices;
   const onContinue = vi.fn();
   const onLibrary = vi.fn();
   render(
@@ -87,6 +91,9 @@ describe("HomeScreen", () => {
     expect(screen.getByText("0 XP")).toBeTruthy();
     expect(screen.getByText("0 days")).toBeTruthy();
     expect(screen.getByText("Start your next quest")).toBeTruthy();
+    expect(screen.getByText("Attributes")).toBeTruthy();
+    expect(screen.getByText("Vitals")).toBeTruthy();
+    expect(screen.getByText("Nyx")).toBeTruthy();
   });
 
   it("Enter continues to the next quest", async () => {

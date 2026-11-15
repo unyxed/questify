@@ -217,3 +217,15 @@ export {
   type RewardSegment,
   type RewardSequencePlan,
 } from "./reward";
+export {
+  computeRadarChart,
+  deriveRpgStats,
+  deriveRpgVitals,
+  type RadarAxisInput,
+  type RadarAxisModel,
+  type RadarChartModel,
+  type RadarOptions,
+  type RadarPoint,
+  type RadarWebRing,
+  type RpgVitals,
+} from "./radar-chart";

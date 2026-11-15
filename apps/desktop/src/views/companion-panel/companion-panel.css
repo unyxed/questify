@@ -1,0 +1,90 @@
+/* Interactive Nyx Companion Panel. Tokens only, no raw colors. */
+
+.companion-panel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--color-surface2, var(--color-surface));
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg, 8px);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  transition: all var(--motion-duration-fast, 150ms) var(--motion-ease-out, ease-out);
+}
+
+.companion-panel:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-line));
+}
+
+.companion-panel:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.companion-avatar-box {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md, 6px);
+  position: relative;
+}
+
+.companion-speech-area {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.companion-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.companion-name {
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--font-display, var(--font-ui));
+  color: var(--color-text);
+  letter-spacing: 0.02em;
+}
+
+.companion-role {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm, 4px);
+  letter-spacing: 0.05em;
+}
+
+.companion-speech {
+  font-size: 12px;
+  color: var(--color-muted);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.companion-speech em {
+  font-style: normal;
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.companion-poke-hint {
+  font-size: 10px;
+  color: var(--color-muted);
+  opacity: 0.7;
+}

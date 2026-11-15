@@ -1,0 +1,87 @@
+/* Radar stat chart (spider web). Tokens only, no raw colors. */
+
+.radar-chart-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.radar-svg {
+  display: block;
+  overflow: visible;
+}
+
+.radar-web-ring {
+  fill: none;
+  stroke: var(--color-line);
+  stroke-width: 1px;
+  opacity: 0.6;
+}
+
+.radar-web-ring[data-outer="true"] {
+  stroke-width: 1.5px;
+  opacity: 0.9;
+}
+
+.radar-spoke {
+  stroke: var(--color-line);
+  stroke-width: 1px;
+  opacity: 0.5;
+  stroke-dasharray: 2 2;
+}
+
+.radar-data-polygon {
+  fill: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  stroke: var(--color-accent);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  transition: all var(--motion-duration-fast, 150ms) var(--motion-ease-out, ease-out);
+}
+
+.radar-vertex {
+  fill: var(--color-bg);
+  stroke: var(--color-accent);
+  stroke-width: 2px;
+  transition: r var(--motion-duration-fast, 150ms) var(--motion-ease-out, ease-out);
+}
+
+.radar-vertex:hover {
+  r: 5px;
+  fill: var(--color-accent);
+}
+
+.radar-axis-label {
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--color-muted);
+  text-anchor: middle;
+  dominant-baseline: central;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.radar-stat-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.radar-stat-tag {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-surface2, var(--color-surface));
+  border: 1px solid var(--color-line);
+  color: var(--color-muted);
+}
+
+.radar-stat-tag strong {
+  color: var(--color-text);
+  margin-left: 2px;
+}

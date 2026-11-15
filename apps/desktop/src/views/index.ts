@@ -6,3 +6,6 @@ export {
   RewardSequenceCard,
   type RewardSequenceCardProps,
 } from "./reward-sequence/reward-sequence-card";
+export { RadarChart, type RadarChartProps } from "./radar-chart/radar-chart";
+export { RpgVitals, type RpgVitalsProps } from "./rpg-vitals/rpg-vitals";
+export { CompanionPanel, type CompanionPanelProps } from "./companion-panel/companion-panel";
