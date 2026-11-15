@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { HomeScreen } from "../screens/home/home-screen";
 import { LibraryScreen } from "../screens/library/library-screen";
 import { QuestScreen } from "../screens/quest/quest-screen";
+import { SettingsScreen } from "../screens/settings/settings-screen";
 import { StatsScreen } from "../screens/stats/stats-screen";
 import { CommandBar } from "./command-bar";
 import { useServices, useShellState } from "./context";
@@ -107,6 +108,8 @@ export function Shell() {
             }}
           />
         );
+      case "settings":
+        return <SettingsScreen />;
       default:
         return <ScreenPlaceholder id={screen} />;
     }

@@ -4,6 +4,7 @@ import { createLocalDayOf, createSystemClock } from "./adapters/system-clock";
 import { createTauriAIProvider } from "./adapters/tauri-ai-provider";
 import { createTauriConfigStore } from "./adapters/tauri-config-store";
 import { createTauriCourseRepo } from "./adapters/tauri-course-repo";
+import { createTauriDiagnostics } from "./adapters/tauri-diagnostics";
 import { createTauriEventStore } from "./adapters/tauri-event-store";
 import { createTauriLogger } from "./adapters/tauri-logger";
 import { createTauriOpener } from "./adapters/tauri-opener";
@@ -150,6 +151,8 @@ export function bootstrap(): ReactElement {
     }),
     progress,
     hintService,
+    appConfig,
+    diagnostics: createTauriDiagnostics(),
     scheduler: createScheduler(),
   };
   return createElement(ShellProvider, { services, children: createElement(Shell) });

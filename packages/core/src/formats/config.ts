@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ParseResult } from "./parse";
-import { parseTomlWith } from "./toml";
+import { parseTomlWith, stringifyToml } from "./toml";
 
 /** A WSL distro name such as `Ubuntu-22.04` or `Debian`; never a path. */
 const distroName = z
@@ -66,4 +66,8 @@ export type Config = z.infer<typeof ConfigSchema>;
 
 export function parseConfigFile(text: string): ParseResult<Config> {
   return parseTomlWith(text, ConfigSchema, "config file");
+}
+
+export function serializeConfigFile(config: Config): string {
+  return stringifyToml(config);
 }

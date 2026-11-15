@@ -8,5 +8,8 @@ export function createTauriConfigStore(): ports.ConfigStore {
       await invoke("config_ensure_default", { content });
     },
     read: () => invoke<string | null>("config_read"),
+    async write(content) {
+      await invoke("config_write", { content });
+    },
   };
 }

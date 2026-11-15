@@ -88,6 +88,42 @@ pub fn write(level: &str, message: &str) {
     }
 }
 
+/// Reads the newest log file from `log_dir` and returns at most `max_lines` recent lines.
+pub fn read_recent(log_dir: &Path, max_lines: usize) -> Result<Vec<String>, String> {
+    if !log_dir.is_dir() {
+        return Ok(Vec::new());
+    }
+
+    let mut log_files = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(log_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file() {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if name.starts_with("questify") && name.ends_with(".log") {
+                    log_files.push(path);
+                }
+            }
+        }
+    }
+
+    if log_files.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    log_files.sort();
+    let newest = &log_files[log_files.len() - 1];
+
+    let content = std::fs::read_to_string(newest).map_err(|e| e.to_string())?;
+    let lines: Vec<String> = content.lines().map(|s| s.to_string()).collect();
+    let count = lines.len();
+    if count <= max_lines {
+        Ok(lines)
+    } else {
+        Ok(lines[count - max_lines..].to_vec())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,5 +227,23 @@ mod tests {
     fn rejects_unknown_levels() {
         assert!(filter_for("loud").is_err());
         assert!(filter_for("debug").is_ok());
+    }
+
+    #[test]
+    fn read_recent_returns_latest_lines_and_handles_missing_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(
+            read_recent(&dir.path().join("missing"), 10).unwrap(),
+            Vec::<String>::new()
+        );
+
+        let log_file = dir.path().join("questify.2026-11-15.log");
+        std::fs::write(&log_file, "line1\nline2\nline3\nline4\n").unwrap();
+
+        let all = read_recent(dir.path(), 10).unwrap();
+        assert_eq!(all, vec!["line1", "line2", "line3", "line4"]);
+
+        let recent2 = read_recent(dir.path(), 2).unwrap();
+        assert_eq!(recent2, vec!["line3", "line4"]);
     }
 }

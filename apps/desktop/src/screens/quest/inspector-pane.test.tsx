@@ -48,6 +48,15 @@ function setupInspector(options: { initialXp?: number; kind?: "code" | "project"
     logger,
   });
   const hintService = new app.HintService(progress);
+  const appConfig = new app.AppConfig({
+    store: testing.createInMemoryConfigStore(),
+    defaultText: 'format_version = 1\n[logging]\nlevel = "info"\n',
+  });
+  const diagnostics = {
+    checkProvider: () => Promise.resolve({ available: true }),
+    readRecentLogs: () => Promise.resolve([]),
+    openFolder: () => Promise.resolve(),
+  };
 
   const services: ShellServices = {
     shell,
@@ -57,6 +66,8 @@ function setupInspector(options: { initialXp?: number; kind?: "code" | "project"
     lessonSession,
     progress,
     hintService,
+    appConfig,
+    diagnostics,
     scheduler: createScheduler({ request: () => 1, cancel: () => undefined }),
   };
 

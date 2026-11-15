@@ -1,4 +1,4 @@
-import { parse } from "smol-toml";
+import { parse, stringify } from "smol-toml";
 import type { z } from "zod";
 import { fileProblem, validateWith, type ParseResult } from "./parse";
 
@@ -12,4 +12,9 @@ export function parseTomlWith<T>(text: string, schema: z.ZodType<T>, what: strin
     return fileProblem(`${what} is not valid TOML${detail ? `: ${detail}` : ""}`);
   }
   return validateWith(raw, schema, what);
+}
+
+/** Serializes an object or record to TOML text. */
+export function stringifyToml(value: unknown): string {
+  return stringify(value);
 }

@@ -13,6 +13,10 @@ export function createInMemoryConfigStore(): InMemoryConfigStore {
       return Promise.resolve();
     },
     read: () => Promise.resolve(store.text),
+    write(content) {
+      store.text = content;
+      return Promise.resolve();
+    },
   };
   return store;
 }

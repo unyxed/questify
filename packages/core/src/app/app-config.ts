@@ -1,4 +1,10 @@
-import { parseConfigFile, type Config } from "../formats/config";
+import {
+  ConfigSchema,
+  parseConfigFile,
+  serializeConfigFile,
+  type AIConfig,
+  type Config,
+} from "../formats/config";
 import type { ConfigStore } from "../ports/config-store";
 
 export interface ConfigIssue {
@@ -64,6 +70,21 @@ export class AppConfig {
             message,
           })),
         };
+    for (const listener of [...this.#listeners]) listener();
+  }
+
+  async updateAI(patch: Partial<AIConfig>): Promise<void> {
+    const updatedAi = { ...this.#state.config.ai, ...patch };
+    const updatedConfig: Config = { ...this.#state.config, ai: updatedAi };
+    const validated = ConfigSchema.safeParse(updatedConfig);
+    if (!validated.success) {
+      throw new Error(`Invalid config: ${validated.error.message}`);
+    }
+    const tomlText = serializeConfigFile(validated.data);
+    if (this.#deps.store.write) {
+      await this.#deps.store.write(tomlText);
+    }
+    this.#state = { ...this.#state, config: validated.data, issues: [] };
     for (const listener of [...this.#listeners]) listener();
   }
 }

@@ -53,4 +53,16 @@ describe("AppConfig.load", () => {
     await config.load();
     expect(calls).toBe(1);
   });
+
+  it("updateAI updates provider, writes to store, and notifies subscribers", async () => {
+    await config.load();
+    let notified = 0;
+    config.subscribe(() => (notified += 1));
+
+    await config.updateAI({ provider: "antigravity_cli", timeout_seconds: 45 });
+    expect(config.state.config.ai.provider).toBe("antigravity_cli");
+    expect(config.state.config.ai.timeout_seconds).toBe(45);
+    expect(store.text).toContain("antigravity_cli");
+    expect(notified).toBe(1);
+  });
 });

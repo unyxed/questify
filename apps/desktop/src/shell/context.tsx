@@ -2,6 +2,7 @@ import type { app, domain } from "@questify/core";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import type { Scheduler } from "../motion";
 import type { LibraryController } from "../screens/library/library-controller";
+import type { Diagnostics } from "./diagnostics";
 import type { Toast, ToastStore } from "./toast-store";
 import type { WindowControls } from "./window-controls";
 
@@ -17,6 +18,10 @@ export interface ShellServices {
   readonly progress: app.Progress;
   /** Hint unlocks, cost previews and solution reveal (M5.1). */
   readonly hintService: app.HintService;
+  /** App config from config.toml (M0.5, M5.6). */
+  readonly appConfig: app.AppConfig;
+  /** Host diagnostics, logs, and system folders (M5.6). */
+  readonly diagnostics: Diagnostics;
   /** The one animation loop of the window (idle means no loop). */
   readonly scheduler: Scheduler;
 }
@@ -53,4 +58,17 @@ export function useToasts(): readonly Toast[] {
 export function useProgress(): domain.ProgressSnapshot {
   const { progress } = useServices();
   return useSyncExternalStore(progress.subscribe, () => progress.snapshot);
+}
+
+/** The live app configuration (config.toml). Re-renders when config changes. */
+export function useAppConfig(): app.AppConfigState {
+  const { appConfig } = useServices();
+  return useSyncExternalStore(
+    (listener) => appConfig.subscribe(listener),
+    () => appConfig.state,
+  );
+}
+
+export function useDiagnostics(): Diagnostics {
+  return useServices().diagnostics;
 }

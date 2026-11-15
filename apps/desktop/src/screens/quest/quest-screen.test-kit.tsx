@@ -81,6 +81,16 @@ export async function setup(
     dayOf: domain.makeDayOf(() => 0),
     logger,
   });
+  const appConfig = new app.AppConfig({
+    store: testing.createInMemoryConfigStore(),
+    defaultText: 'format_version = 1\n[logging]\nlevel = "info"\n',
+  });
+  const diagnostics = {
+    checkProvider: () => Promise.resolve({ available: true }),
+    readRecentLogs: () => Promise.resolve([]),
+    openFolder: () => Promise.resolve(),
+  };
+
   const services: ShellServices = {
     shell,
     libraryController: controller,
@@ -89,6 +99,8 @@ export async function setup(
     lessonSession,
     progress,
     hintService: new app.HintService(progress),
+    appConfig,
+    diagnostics,
     scheduler: createScheduler({ request: () => 1, cancel: () => undefined }),
   };
   const onBack = vi.fn();

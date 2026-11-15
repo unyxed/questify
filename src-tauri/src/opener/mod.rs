@@ -39,6 +39,22 @@ pub fn open_in_zed(dir: &Path) -> Result<(), String> {
     open_with("zed", dir)
 }
 
+/// Opens a directory in the host's native file explorer (explorer / open / xdg-open).
+pub fn open_folder(dir: &Path) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        open_with("explorer", dir)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        open_with("open", dir)
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        open_with("xdg-open", dir)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

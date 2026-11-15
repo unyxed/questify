@@ -26,6 +26,12 @@ pub fn read(config_dir: &Path) -> Result<Option<String>, String> {
     }
 }
 
+/// Overwrites config.toml atomically with the given text.
+pub fn write(config_dir: &Path, content: &str) -> Result<(), String> {
+    let path = config_dir.join(FILE_NAME);
+    write_atomic(&path, content)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,5 +58,16 @@ mod tests {
         let nested = root.path().join("not").join("yet");
         ensure_default(&nested, "x").unwrap();
         assert!(nested.join(FILE_NAME).is_file());
+    }
+
+    #[test]
+    fn writes_replaces_config_content() {
+        let dir = tempfile::tempdir().unwrap();
+        ensure_default(dir.path(), "# default\n").unwrap();
+        write(dir.path(), "provider = 'codex_cli'\n").unwrap();
+        assert_eq!(
+            read(dir.path()).unwrap().as_deref(),
+            Some("provider = 'codex_cli'\n")
+        );
     }
 }
