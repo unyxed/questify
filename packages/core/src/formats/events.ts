@@ -34,8 +34,10 @@ export const EVENT_PAYLOADS = {
   HintDelivered: z.object({
     ...lesson,
     tier,
-    source: z.enum(["authored", "ai"]),
+    source: z.enum(["authored", "ai", "fallback"]),
     text: z.string().optional(),
+    leak_rejected: z.boolean().optional(),
+    provider: z.string().optional(),
   }),
   SolutionRevealed: z.object({ ...lesson }),
 } as const;

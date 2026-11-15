@@ -302,4 +302,68 @@ describe("HintService", () => {
 
     await expect(service.unlockHint(questRef, "1.0", 3)).rejects.toThrow(ProviderUnavailableError);
   });
+
+  it("leak guard: retries when candidate hint leaks solution, and accepts clean second attempt", async () => {
+    const { progress, service, questRef } = makeFixture();
+    await progress.load();
+
+    await service.unlockHint(questRef, "1.0", 1);
+    await service.unlockHint(questRef, "1.0", 2);
+
+    const solutionCode =
+      "def grow(items, x):\n  new_items = items.copy()\n  new_items.append(x)\n  return new_items";
+
+    // First attempt leaks solution; second attempt gives clean high-level hint
+    let callCount = 0;
+    const fake = createFakeAIProvider({
+      answer: () => {
+        callCount += 1;
+        if (callCount === 1) {
+          return "Here is the exact code:\n```python\ndef grow(items, x):\n  new_items = items.copy()\n  new_items.append(x)\n  return new_items\n```";
+        }
+        return "Step 1: Duplicate the input array.\nStep 2: Add x to the duplicate.\nStep 3: Return the duplicate.";
+      },
+    });
+    service.setProvider(fake);
+
+    const res = await service.unlockHint(questRef, "1.0", 3, { solutionCode });
+    expect(callCount).toBe(2);
+    expect(res.tier).toBe(3);
+    expect(res.text).toContain("Step 1: Duplicate the input array");
+    expect(fake.requests[1]?.messages.some((m) => m.content.includes("CRITICAL LEAK GUARD"))).toBe(
+      true,
+    );
+  });
+
+  it("leak guard: on second rejection falls back to safe nudge without charging XP penalty (M5.4 Done when)", async () => {
+    const { progress, service, questRef } = makeFixture();
+    await progress.load();
+
+    await service.unlockHint(questRef, "1.0", 1);
+    await service.unlockHint(questRef, "1.0", 2);
+
+    const solutionCode =
+      "def grow(items, x):\n  new_items = items.copy()\n  new_items.append(x)\n  return new_items";
+
+    // Provider persistently outputs the reference solution
+    const fake = createFakeAIProvider({
+      answer:
+        "```python\ndef grow(items, x):\n  new_items = items.copy()\n  new_items.append(x)\n  return new_items\n```",
+    });
+    service.setProvider(fake);
+
+    const xpBefore = progress.snapshot.xp;
+    const res = await service.unlockHint(questRef, "1.0", 3, { solutionCode });
+
+    // Delivered fallback hint
+    expect(res.tier).toBe(3);
+    expect(res.text).toContain("requirements step by step");
+    expect(res.outcome.nominalCost).toBe(0);
+    expect(res.outcome.actualPenalty).toBe(0);
+    expect(progress.snapshot.xp).toBe(xpBefore); // Free of charge!
+
+    // Check status reflects fallback
+    const status = service.getStatus(questRef);
+    expect(status.unlockedHints[2]?.source).toBe("fallback");
+  });
 });

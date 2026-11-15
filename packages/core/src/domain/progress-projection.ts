@@ -26,7 +26,7 @@ export interface LessonStatus {
 export interface DeliveredHint {
   readonly tier: number;
   readonly text?: string | undefined;
-  readonly source?: "authored" | "ai" | undefined;
+  readonly source?: "authored" | "ai" | "fallback" | undefined;
 }
 
 export interface ProjectionContext {

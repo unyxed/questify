@@ -10,6 +10,7 @@ import {
   type HintTier,
   type HintTierName,
 } from "../domain/hints";
+import { checkHintLeak } from "../domain/leak-guard";
 import { lessonStatus } from "../domain/progress-projection";
 import type { TestReport } from "../domain/test-report";
 import type { AIProvider } from "../ports/ai-provider";
@@ -21,7 +22,7 @@ export interface HintStatusItem {
   readonly tier: HintTier;
   readonly name: HintTierName;
   readonly text: string;
-  readonly source: "authored" | "ai";
+  readonly source: "authored" | "ai" | "fallback";
 }
 
 export interface HintStatus {
@@ -153,6 +154,7 @@ export class HintService {
     options?: {
       readonly files?: Record<string, string> | undefined;
       readonly lastTestReport?: TestReport | null | undefined;
+      readonly solutionCode?: string | null | undefined;
     },
   ): Promise<UnlockedHintResult> {
     const meta = ref.lesson.lesson;
@@ -177,7 +179,9 @@ export class HintService {
 
     const authored = meta.hints.find((h) => h.tier === targetTier);
     let hintText: string;
-    let source: "authored" | "ai";
+    let source: "authored" | "ai" | "fallback";
+    let leakRejected = false;
+    let costXp = TIER_COSTS[targetTier];
 
     if (authored !== undefined) {
       hintText = authored.text;
@@ -207,11 +211,60 @@ export class HintService {
       });
 
       const response = await this.#provider.complete(req);
-      hintText = response.text;
-      source = "ai";
+      const firstCheck = checkHintLeak({
+        tier: targetTier,
+        hintText: response.text,
+        solutionCode: options?.solutionCode,
+      });
+
+      if (firstCheck.passed) {
+        hintText = response.text;
+        source = "ai";
+      } else {
+        // Retry once with stricter instruction (docs/spec/hints.md)
+        const retryReq = {
+          ...req,
+          messages: [
+            ...req.messages,
+            {
+              role: "system" as const,
+              content:
+                "CRITICAL LEAK GUARD: Your previous hint leaked code or matched the solution. Never output the solution or code beyond tier limits. Strictly adhere to the tier definition.",
+            },
+            {
+              role: "user" as const,
+              content:
+                "Please give a high-level guiding hint following the strict tier rules without any code from the solution.",
+            },
+          ],
+        };
+
+        const retryResponse = await this.#provider.complete(retryReq);
+        const secondCheck = checkHintLeak({
+          tier: targetTier,
+          hintText: retryResponse.text,
+          solutionCode: options?.solutionCode,
+        });
+
+        if (secondCheck.passed) {
+          hintText = retryResponse.text;
+          source = "ai";
+        } else {
+          // On second rejection: show authored hint if exists, else generic nudge, and do not charge!
+          const fallbackAuthored = meta.hints.find((h) => h.tier === targetTier);
+          if (fallbackAuthored) {
+            hintText = fallbackAuthored.text;
+          } else {
+            hintText =
+              "Think about the quest requirements step by step and verify what each function needs to return.";
+          }
+          source = "fallback";
+          leakRejected = true;
+          costXp = 0; // Do not charge for the failed attempt
+        }
+      }
     }
 
-    const costXp = TIER_COSTS[targetTier];
     const outcome = await this.#progress.recordHint(
       {
         courseId: ref.course,
@@ -223,6 +276,7 @@ export class HintService {
       costXp,
       source,
       hintText,
+      { leakRejected, provider: this.#provider?.name },
     );
 
     return {

@@ -146,3 +146,18 @@ export {
   type ArtScrimInput,
   type ResolvedArtScrim,
 } from "./art-scrim";
+export {
+  checkHintLeak,
+  extractCodeBlocks,
+  countCodeBlockLines,
+  normalizeCodeTokens,
+  jaccardSimilarity,
+  longestSharedTokenRun,
+  LEAK_SIMILARITY_THRESHOLD_DEFAULT,
+  LEAK_SIMILARITY_THRESHOLD_TIER_3,
+  LEAK_MAX_SHARED_TOKENS,
+  LEAK_MAX_CODE_LINES_TIER_2,
+  type CheckHintLeakParams,
+  type LeakCheckResult,
+  type LeakGuardOptions,
+} from "./leak-guard";

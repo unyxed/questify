@@ -226,8 +226,12 @@ export class Progress {
     ref: LessonProgressRef,
     tier: HintTier,
     costXp: number,
-    source: "authored" | "ai" = "authored",
+    source: "authored" | "ai" | "fallback" = "authored",
     text?: string,
+    options?: {
+      readonly leakRejected?: boolean | undefined;
+      readonly provider?: string | undefined;
+    },
   ): Promise<HintRecordOutcome> {
     return this.#enqueue(async () => {
       await this.#ensureLoaded();
@@ -255,6 +259,8 @@ export class Progress {
           tier,
           source,
           ...(text !== undefined ? { text } : {}),
+          ...(options?.leakRejected !== undefined ? { leak_rejected: options.leakRejected } : {}),
+          ...(options?.provider !== undefined ? { provider: options.provider } : {}),
         },
       });
 

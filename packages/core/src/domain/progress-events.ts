@@ -38,8 +38,10 @@ export type ProgressEvent =
       readonly at: string;
       readonly payload: LessonRef & {
         readonly tier?: number | undefined;
-        readonly source?: "authored" | "ai" | undefined;
+        readonly source?: "authored" | "ai" | "fallback" | undefined;
         readonly text?: string | undefined;
+        readonly leak_rejected?: boolean | undefined;
+        readonly provider?: string | undefined;
       };
     }
   | { readonly type: "SolutionRevealed"; readonly at: string; readonly payload: LessonRef };
