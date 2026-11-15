@@ -229,3 +229,23 @@ export {
   type RadarWebRing,
   type RpgVitals,
 } from "./radar-chart";
+export {
+  SKILL_TIERS,
+  SKILL_TIER_INDEX,
+  SKILL_TIER_THRESHOLDS,
+  mergeSkillRegistries,
+  projectSkillTree,
+  skillTierAt,
+  validateSkillGraph,
+  type LessonSkillBinding,
+  type MergedSkillRegistry,
+  type ProjectSkillTreeOptions,
+  type SkillDefinition,
+  type SkillGraphValidation,
+  type SkillLessonRef,
+  type SkillNodeState,
+  type SkillRegistryMergeFinding,
+  type SkillTier,
+  type SkillTierReachedEvent,
+  type SkillTreeSnapshot,
+} from "./skill-tree";

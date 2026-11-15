@@ -84,7 +84,7 @@ Legend: `[ ]` todo, `[x]` done.
 
 ## M9 - Skill tree ([skill-tree](spec/skill-tree.md))
 
-- [ ] **M9.1 Skill model + projection.** `skills.toml`, shares, tiers, unlock, merged registry. *Done when:* a golden event log yields expected skill XP and tiers.
+- [x] **M9.1 Skill model + projection.** `skills.toml`, shares, tiers, unlock, merged registry. *Done when:* a golden event log yields expected skill XP and tiers. _Status: pure domain models, tier thresholds (none <20%, novice 20-44%, apprentice 45-69%, adept 70-99%, master >=100%), registry merging with first-seen resolution and conflict diagnosis, DAG graph validation for missing parents and cycles, unlock evaluation where root nodes start unlocked and child nodes unlock as soon as any parent reaches Novice or higher, and pure event log projection generating chronological SkillTierReached events, lesson refs, next best quests, and optional freshness tracking. Proven by fast-check property tests and a multi-stage golden event log replay._
 - [ ] **M9.2 Tree canvas.** Pan, zoom, details, next-best-quest, list view. *Done when:* navigation tests and visual tests pass.
 - [ ] **M9.3 Auto-update + effects.** Tier-up burst and edge light-up after a lesson. *Done when:* finishing a lesson updates the tree and plays the effect.
 
