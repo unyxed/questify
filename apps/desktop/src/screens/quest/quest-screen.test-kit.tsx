@@ -5,6 +5,7 @@ import { app, domain, testing, type ports } from "@questify/core";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import { createScheduler } from "../../motion";
+import { PetStore } from "../../shell/pet-store";
 import { ShellProvider, type ShellServices } from "../../shell/context";
 import { known } from "../../shell/registry";
 import { ToastStore } from "../../shell/toast-store";
@@ -91,6 +92,9 @@ export async function setup(
     openFolder: () => Promise.resolve(),
   };
 
+  const scheduler = createScheduler({ request: () => 1, cancel: () => undefined });
+  const petStore = new PetStore({ scheduler });
+
   const services: ShellServices = {
     shell,
     libraryController: controller,
@@ -101,7 +105,8 @@ export async function setup(
     hintService: new app.HintService(progress),
     appConfig,
     diagnostics,
-    scheduler: createScheduler({ request: () => 1, cancel: () => undefined }),
+    scheduler,
+    petStore,
   };
   const onBack = vi.fn();
   render(

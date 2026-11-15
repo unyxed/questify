@@ -1,5 +1,6 @@
 import type { app, domain } from "@questify/core";
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import type { PetStateView, PetStore } from "./pet-store";
 import type { Scheduler } from "../motion";
 import type { LibraryController } from "../screens/library/library-controller";
 import type { Diagnostics } from "./diagnostics";
@@ -24,6 +25,8 @@ export interface ShellServices {
   readonly diagnostics: Diagnostics;
   /** The one animation loop of the window (idle means no loop). */
   readonly scheduler: Scheduler;
+  /** Reactive state of the companion pet (M7.2, M7.3). */
+  readonly petStore: PetStore;
 }
 
 const ServicesContext = createContext<ShellServices | null>(null);
@@ -71,4 +74,10 @@ export function useAppConfig(): app.AppConfigState {
 
 export function useDiagnostics(): Diagnostics {
   return useServices().diagnostics;
+}
+
+/** The live companion pet state (state, speech, particles). Re-renders on pet reactions. */
+export function usePetState(): PetStateView {
+  const { petStore } = useServices();
+  return useSyncExternalStore(petStore.subscribe, () => petStore.state);
 }

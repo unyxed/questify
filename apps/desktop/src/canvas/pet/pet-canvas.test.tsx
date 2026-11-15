@@ -11,6 +11,7 @@ import type { WindowControls } from "../../shell/window-controls";
 import { shippedDefaults } from "../../userspace/defaults";
 import { LibraryController } from "../../screens/library/library-controller";
 import { PetCanvas } from "./pet-canvas";
+import { PetStore } from "../../shell/pet-store";
 
 function createFakeFrames() {
   let next = 1;
@@ -80,6 +81,10 @@ function setupTestEnvironment(customScheduler?: Scheduler) {
     openFolder: () => Promise.resolve(),
   };
 
+  const scheduler =
+    customScheduler ?? createScheduler({ request: () => 1, cancel: () => undefined });
+  const petStore = new PetStore({ scheduler });
+
   const services: ShellServices = {
     shell,
     libraryController: controller,
@@ -90,7 +95,8 @@ function setupTestEnvironment(customScheduler?: Scheduler) {
     hintService,
     appConfig,
     diagnostics,
-    scheduler: customScheduler ?? createScheduler({ request: () => 1, cancel: () => undefined }),
+    scheduler,
+    petStore,
   };
 
   return services;

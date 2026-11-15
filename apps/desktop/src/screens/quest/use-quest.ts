@@ -1,5 +1,6 @@
 import type { app } from "@questify/core";
 import { useEffect, useState } from "react";
+import { useServices } from "../../shell/context";
 import { QuestFiles } from "./quest-files";
 import { QuestRun } from "./quest-run";
 
@@ -26,6 +27,7 @@ export function useQuest(
   lesson: app.LoadedLesson | null,
   courseVersion: string | null,
 ): QuestSetup {
+  const { petStore } = useServices();
   const [setup, setSetup] = useState<{ key: string; value: QuestSetup } | null>(null);
   const key = lesson === null ? "" : `${course}/${lesson.folder}`;
 
@@ -47,6 +49,9 @@ export function useQuest(
         progressRef === null
           ? undefined
           : (kind, report) => progress.recordRun(progressRef, kind, report),
+      onEvent: (event) => {
+        petStore.dispatch(event);
+      },
     });
     const life = { alive: true };
     let unwatch: (() => void) | null = null;
@@ -85,7 +90,7 @@ export function useQuest(
       unwatch?.();
       files.dispose();
     };
-  }, [session, progress, course, lesson, courseVersion, key]);
+  }, [session, progress, petStore, course, lesson, courseVersion, key]);
 
   return setup?.key === key ? setup.value : { state: "preparing" };
 }

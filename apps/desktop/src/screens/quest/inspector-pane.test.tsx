@@ -3,6 +3,7 @@ import { app, domain, type ports, testing } from "@questify/core";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createScheduler } from "../../motion";
+import { PetStore } from "../../shell/pet-store";
 import { ShellProvider, type ShellServices } from "../../shell/context";
 import { known } from "../../shell/registry";
 import { ToastStore } from "../../shell/toast-store";
@@ -64,6 +65,9 @@ function setupInspector(
     openFolder: () => Promise.resolve(),
   };
 
+  const scheduler = createScheduler({ request: () => 1, cancel: () => undefined });
+  const petStore = new PetStore({ scheduler });
+
   const services: ShellServices = {
     shell,
     libraryController: controller,
@@ -74,7 +78,8 @@ function setupInspector(
     hintService,
     appConfig,
     diagnostics,
-    scheduler: createScheduler({ request: () => 1, cancel: () => undefined }),
+    scheduler,
+    petStore,
   };
 
   return {

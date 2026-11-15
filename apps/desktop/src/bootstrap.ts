@@ -13,6 +13,7 @@ import { createTauriUserSpace } from "./adapters/tauri-user-space";
 import { createTauriWindowControls } from "./adapters/tauri-window";
 import { createTauriWorkspace } from "./adapters/tauri-workspace";
 import { createScheduler } from "./motion";
+import { PetStore } from "./shell/pet-store";
 import { LibraryController } from "./screens/library/library-controller";
 import { ShellProvider, type ShellServices } from "./shell/context";
 import { known } from "./shell/registry";
@@ -134,6 +135,26 @@ export function bootstrap(): ReactElement {
     });
   });
 
+  const scheduler = createScheduler();
+  const petStore = new PetStore({ scheduler });
+
+  let prevLevel = progress.snapshot.level;
+  let prevStreak = progress.snapshot.streak.current;
+  progress.subscribe(() => {
+    const snap = progress.snapshot;
+    const currentStreak = snap.streak.current;
+    if (snap.level > prevLevel) {
+      petStore.dispatch({ type: "level_up", level: snap.level });
+    } else if (
+      currentStreak > prevStreak &&
+      (currentStreak === 7 || currentStreak === 30 || currentStreak === 100)
+    ) {
+      petStore.dispatch({ type: "streak_milestone", days: currentStreak });
+    }
+    prevLevel = snap.level;
+    prevStreak = currentStreak;
+  });
+
   const services: ShellServices = {
     shell,
     libraryController: new LibraryController(
@@ -153,7 +174,8 @@ export function bootstrap(): ReactElement {
     hintService,
     appConfig,
     diagnostics: createTauriDiagnostics(),
-    scheduler: createScheduler(),
+    scheduler,
+    petStore,
   };
   return createElement(ShellProvider, { services, children: createElement(Shell) });
 }

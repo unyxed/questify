@@ -3,6 +3,7 @@ import { app, domain, testing } from "@questify/core";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createScheduler } from "../../motion";
+import { PetStore } from "../../shell/pet-store";
 import { ShellProvider, type ShellServices } from "../../shell/context";
 import { known } from "../../shell/registry";
 import { ToastStore } from "../../shell/toast-store";
@@ -53,6 +54,9 @@ function setupTestEnvironment() {
     openFolder: () => Promise.resolve(),
   };
 
+  const scheduler = createScheduler({ request: () => 1, cancel: () => undefined });
+  const petStore = new PetStore({ scheduler });
+
   const services: ShellServices = {
     shell,
     libraryController: controller,
@@ -63,7 +67,8 @@ function setupTestEnvironment() {
     hintService,
     appConfig,
     diagnostics,
-    scheduler: createScheduler({ request: () => 1, cancel: () => undefined }),
+    scheduler,
+    petStore,
   };
 
   return { services, progress };

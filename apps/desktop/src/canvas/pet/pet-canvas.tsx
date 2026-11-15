@@ -12,6 +12,7 @@ export interface PetCanvasProps {
   readonly sprite?: domain.Sprite | undefined;
   readonly scheduler?: Scheduler | undefined;
   readonly reduceMotion?: boolean | undefined;
+  readonly particles?: boolean | undefined;
   readonly className?: string | undefined;
   readonly ariaLabel?: string | undefined;
 }
@@ -23,6 +24,7 @@ export function PetCanvas(props: PetCanvasProps) {
     sprite = domain.DEFAULT_BLOB_SPRITE,
     scheduler: propScheduler,
     reduceMotion: propReduceMotion,
+    particles = false,
     className,
     ariaLabel,
   } = props;
@@ -119,7 +121,7 @@ export function PetCanvas(props: PetCanvasProps) {
     let elapsedMs = 0;
     let currentFrameId = "";
 
-    const render = (frameId: string) => {
+    const render = (frameId: string, currentElapsedMs: number) => {
       const frameCanvas = getFrameCanvas(sprite, frameId);
       if (!frameCanvas) return;
 
@@ -147,6 +149,21 @@ export function PetCanvas(props: PetCanvasProps) {
         const ctx = canvas.getContext("2d");
         if (ctx) {
           drawCrispFrame(ctx, frameCanvas, spriteWidth, spriteHeight, intScale);
+          if (particles && !reduceMotion) {
+            const sparkles = domain.getSparkles(currentElapsedMs, reduceMotion);
+            for (const s of sparkles) {
+              ctx.save();
+              ctx.fillStyle = s.color;
+              ctx.globalAlpha = s.opacity;
+              ctx.fillRect(
+                Math.round(s.x * intScale),
+                Math.round(s.y * intScale),
+                intScale,
+                intScale,
+              );
+              ctx.restore();
+            }
+          }
         }
       }
     };
@@ -154,21 +171,32 @@ export function PetCanvas(props: PetCanvasProps) {
     // Initial frame
     const initial = domain.getAnimationFrame(sprite, state, 0, reduceMotion);
     currentFrameId = initial.frameId;
-    render(initial.frameId);
+    render(initial.frameId, 0);
 
-    // If reduceMotion is on or animation has only 1 frame: idle means no loop!
-    if (reduceMotion || initial.totalFrames <= 1) {
+    const hasMultiFrame = initial.totalFrames > 1;
+    const hasSparkles = particles && !reduceMotion;
+
+    // If reduceMotion is on or animation has only 1 frame and no sparkles: idle means no loop!
+    if (reduceMotion || (!hasMultiFrame && !hasSparkles)) {
       return;
     }
 
-    // Subscribe to shared scheduler for animation frames
+    // Subscribe to shared scheduler for animation frames and sparkles
     const unsubscribe = scheduler.subscribe((dtMs) => {
       elapsedMs += dtMs;
       const { frameId } = domain.getAnimationFrame(sprite, state, elapsedMs, reduceMotion);
-      if (frameId !== currentFrameId) {
+      const isSparkling = particles && elapsedMs < 800;
+
+      if (frameId !== currentFrameId || isSparkling) {
         currentFrameId = frameId;
-        render(frameId);
+        render(frameId, elapsedMs);
       }
+
+      // If animation has 1 frame and sparkles finished, stop ticking to preserve idle
+      if (!hasMultiFrame && elapsedMs >= 800) {
+        return false;
+      }
+
       return true;
     });
 
@@ -185,6 +213,7 @@ export function PetCanvas(props: PetCanvasProps) {
     pixelHeight,
     scheduler,
     reduceMotion,
+    particles,
   ]);
 
   return (

@@ -26,6 +26,8 @@ export interface QuestRunDeps {
   /** Records the finished run as progress (XP, attempts). Absent in tests that do not track it. */
   readonly record?:
     ((run: app.RunKind, report: domain.TestReport) => Promise<app.RunOutcome>) | undefined;
+  /** Dispatches reaction events to pet companion and HUD. */
+  readonly onEvent?: ((event: domain.PetReactionEvent) => void) | undefined;
 }
 
 /**
@@ -59,10 +61,12 @@ export class QuestRun {
     const abort = new AbortController();
     this.#abort = abort;
     this.#set({ kind: "running", run });
+    this.#deps.onEvent?.({ type: "tests_running", running: true });
     try {
       const conflicts = await this.#deps.saveAll();
       if (conflicts.length > 0) {
         // The disk holds a version the learner is not looking at; testing it would be misleading.
+        this.#deps.onEvent?.({ type: "tests_running", running: false });
         this.#set({
           kind: "failed",
           run,
@@ -71,6 +75,9 @@ export class QuestRun {
         return;
       }
       const report = await this.#deps.session.run(this.#deps.ref, run, abort.signal);
+      const outcomeKind =
+        report.status === "passed" ? "passed" : report.status === "failed" ? "failed" : "error";
+      this.#deps.onEvent?.({ type: "run_finished", kind: run, outcome: outcomeKind });
       let outcome: app.RunOutcome | null = null;
       let progressError: string | null = null;
       try {
@@ -80,9 +87,11 @@ export class QuestRun {
       }
       this.#set({ kind: "done", run, report, outcome, progressError });
     } catch (error) {
+      this.#deps.onEvent?.({ type: "tests_running", running: false });
       if (error instanceof domain.RunCancelledError) {
         this.#set({ kind: "cancelled", run });
       } else {
+        this.#deps.onEvent?.({ type: "run_finished", kind: run, outcome: "error" });
         this.#set({
           kind: "failed",
           run,

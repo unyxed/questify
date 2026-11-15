@@ -199,3 +199,12 @@ export {
   type SpriteAnimation,
   type SpriteFrame,
 } from "./pet";
+export {
+  PET_SPEECH_POOLS,
+  getPetSpeech,
+  getSparkles,
+  petReactionForEvent,
+  type PetReaction,
+  type PetReactionEvent,
+  type Sparkle,
+} from "./pet-reactions";

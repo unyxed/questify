@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { PetCanvas } from "../canvas/pet/pet-canvas";
 import { homeNumbers } from "../screens/home/home-model";
 import { XpRing as Ring } from "../views/xp-ring/xp-ring";
-import { useProgress, useShellState } from "./context";
+import { usePetState, useProgress, useServices, useShellState } from "./context";
 
 const isMac = typeof navigator !== "undefined" && /mac/i.test(navigator.userAgent);
 
@@ -46,6 +46,33 @@ function Item(props: { title: string; children: ReactNode }) {
   );
 }
 
+function PetWidget() {
+  const { petStore } = useServices();
+  const pet = usePetState();
+
+  return (
+    <div className="dock-item dock-pet-item" title="Companion Pet">
+      {pet.speech && (
+        <div className="dock-pet-speech" role="status" aria-live="polite">
+          <span className="dock-pet-speech-arrow" aria-hidden="true" />
+          <span className="dock-pet-speech-text">{pet.speech}</span>
+        </div>
+      )}
+      <button
+        type="button"
+        className="dock-pet-button"
+        onClick={() => {
+          petStore.poke();
+        }}
+        title="Your companion pet (click to poke)"
+        aria-label={`Companion Pet: ${pet.state}${pet.speech ? `. Saying: ${pet.speech}` : ""}`}
+      >
+        <PetCanvas scale={2} state={pet.state} particles={pet.particles} />
+      </button>
+    </div>
+  );
+}
+
 /** Bottom HUD with live progress numbers; the layout decides what shows. */
 function Widget({ id }: { id: string }) {
   switch (id) {
@@ -62,11 +89,7 @@ function Widget({ id }: { id: string }) {
         </Item>
       );
     case "pet":
-      return (
-        <Item title="Pet">
-          <PetCanvas scale={2} state="idle" ariaLabel="Companion Pet" />
-        </Item>
-      );
+      return <PetWidget />;
     case "hint":
       return (
         <div className="dock-item dock-hint">

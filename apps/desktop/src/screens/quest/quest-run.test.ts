@@ -107,4 +107,54 @@ describe("QuestRun", () => {
       message: expect.stringContaining("Resolve the conflict in x.py") as unknown,
     });
   });
+
+  it("dispatches reaction events to pet store: passing submit makes the pet celebrate (M7.3)", async () => {
+    const kit = makeKit(() => ({ junitXml: PASS_XML, exitCode: 0 }));
+    const events: unknown[] = [];
+    const run = new QuestRun({
+      session: kit.session,
+      ref: kit.ref,
+      saveAll: () => Promise.resolve([]),
+      onEvent: (event) => events.push(event),
+    });
+
+    await run.start("submit");
+
+    expect(events).toEqual([
+      { type: "tests_running", running: true },
+      { type: "run_finished", kind: "submit", outcome: "passed" },
+    ]);
+  });
+
+  it("dispatches reaction events to pet store: passing run makes the pet happy, failing makes pet oops (M7.3)", async () => {
+    const passKit = makeKit(() => ({ junitXml: PASS_XML, exitCode: 0 }));
+    const passEvents: unknown[] = [];
+    const passRun = new QuestRun({
+      session: passKit.session,
+      ref: passKit.ref,
+      saveAll: () => Promise.resolve([]),
+      onEvent: (event) => passEvents.push(event),
+    });
+    await passRun.start("run");
+    expect(passEvents).toContainEqual({
+      type: "run_finished",
+      kind: "run",
+      outcome: "passed",
+    });
+
+    const failKit = makeKit(() => ({ junitXml: FAIL_XML, exitCode: 1 }));
+    const failEvents: unknown[] = [];
+    const failRun = new QuestRun({
+      session: failKit.session,
+      ref: failKit.ref,
+      saveAll: () => Promise.resolve([]),
+      onEvent: (event) => failEvents.push(event),
+    });
+    await failRun.start("submit");
+    expect(failEvents).toContainEqual({
+      type: "run_finished",
+      kind: "submit",
+      outcome: "failed",
+    });
+  });
 });
