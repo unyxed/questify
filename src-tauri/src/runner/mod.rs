@@ -8,7 +8,7 @@
 //! Honest limits: lesson code runs with the user's privileges; nothing here blocks network or
 //! files outside the temp folder.
 
-mod tree;
+pub(crate) mod tree;
 
 use std::collections::BTreeMap;
 use std::fs;

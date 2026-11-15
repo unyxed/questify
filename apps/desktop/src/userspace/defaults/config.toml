@@ -21,3 +21,19 @@ roots = []
 # Leave it out to use your default WSL distro. Example: distro = "Ubuntu-22.04"
 [targets.linux]
 # distro = "Ubuntu-24.04"
+
+# AI provider configuration (optional).
+# Supported providers: "none", "claude_code_cli", "codex_cli", "opencode_cli", "antigravity_cli", "openai_compat_http", "anthropic_http"
+[ai]
+provider = "none"
+timeout_seconds = 60
+
+# [ai.openai_compat_http]
+# base_url = "http://localhost:11434/v1"
+# model = "qwen2.5-coder:7b"
+# api_key_env = "OPENAI_API_KEY"
+
+# [ai.anthropic_http]
+# model = "claude-sonnet-5-5"
+# api_key_env = "ANTHROPIC_API_KEY"
+

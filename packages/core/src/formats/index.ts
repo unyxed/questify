@@ -3,7 +3,15 @@
  * results and events. On-disk formats are contracts (format_version + migration).
  */
 export { ChaptersFileSchema, parseChaptersFile, type Chapter, type ChaptersFile } from "./chapters";
-export { ConfigSchema, parseConfigFile, type Config } from "./config";
+export {
+  ConfigSchema,
+  parseConfigFile,
+  AIConfigSchema,
+  AIProviderNameSchema,
+  type Config,
+  type AIConfig,
+  type AIProviderName,
+} from "./config";
 export { CourseFileSchema, parseCourseFile, type Course, type Source } from "./course";
 export {
   LayoutFileSchema,

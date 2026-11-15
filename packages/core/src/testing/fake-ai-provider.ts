@@ -74,20 +74,22 @@ export function createFakeAIProvider(options: FakeAIProviderOptions = {}): FakeA
         res = currentAnswer;
       }
 
-      if (typeof res === "string") {
-        return {
-          text: res,
-          provider: name,
-          latencyMs: 1,
-        };
+      const text = typeof res === "string" ? res : (res.text ?? "");
+      let parsed = typeof res === "string" ? undefined : res.parsed;
+      if (parsed === undefined && req.responseFormat?.type === "json") {
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          // not valid JSON
+        }
       }
 
       return {
-        text: res.text ?? "",
-        provider: res.provider ?? name,
-        latencyMs: res.latencyMs ?? 1,
-        ...(res.parsed !== undefined ? { parsed: res.parsed } : {}),
-        ...(res.usage !== undefined ? { usage: res.usage } : {}),
+        text,
+        provider: typeof res === "string" ? name : (res.provider ?? name),
+        latencyMs: typeof res === "string" ? 1 : (res.latencyMs ?? 1),
+        ...(parsed !== undefined ? { parsed } : {}),
+        ...(typeof res !== "string" && res.usage !== undefined ? { usage: res.usage } : {}),
       };
     },
 

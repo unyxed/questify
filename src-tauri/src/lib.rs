@@ -1,6 +1,7 @@
 //! questify host: thin typed Tauri commands that implement `core` ports.
 //! No business rules live here (docs/architecture.md, ADR 0011).
 
+pub mod ai;
 pub mod commands;
 pub mod config;
 pub mod courses;
@@ -72,10 +73,14 @@ pub fn run() {
             }
             app.manage(commands::store::StoreState(events));
             app.manage(commands::runner::RunRegistry::default());
+            app.manage(commands::ai::AiRegistry::default());
             app.manage(paths);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::ai::ai_complete,
+            commands::ai::ai_check,
+            commands::ai::ai_cancel,
             commands::app::app_paths,
             commands::app::config_ensure_default,
             commands::app::config_read,

@@ -61,6 +61,7 @@ export {
   type HintStatusItem,
   type UnlockedHintResult,
 } from "./hints";
+export { buildHintRequest, HINT_SYSTEM_PROMPT, type HintPromptContext } from "./hints-prompt";
 export {
   REVEAL_STRUGGLE,
   WEAKEST_LIMIT,

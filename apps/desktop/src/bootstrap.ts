@@ -1,6 +1,7 @@
 import { app } from "@questify/core";
 import { createElement, type ReactElement } from "react";
 import { createLocalDayOf, createSystemClock } from "./adapters/system-clock";
+import { createTauriAIProvider } from "./adapters/tauri-ai-provider";
 import { createTauriConfigStore } from "./adapters/tauri-config-store";
 import { createTauriCourseRepo } from "./adapters/tauri-course-repo";
 import { createTauriEventStore } from "./adapters/tauri-event-store";
@@ -29,6 +30,26 @@ export function bootstrap(): ReactElement {
   const logger = createTauriLogger();
   logger.info("interface started");
 
+  // Progress: the event log (SQLite in the host) is read once at start; screens show it live.
+  const clock = createSystemClock();
+  const progress = new app.Progress({
+    log: new app.EventLog({ store: createTauriEventStore(), clock, logger }),
+    clock,
+    dayOf: createLocalDayOf(),
+    logger,
+  });
+  progress.load().catch((error: unknown) => {
+    const detail = error instanceof Error ? error.message : "unknown error";
+    logger.error(`could not read your progress: ${detail}`);
+    toasts.push({
+      severity: "error",
+      title: "Could not load your progress",
+      message: `${detail}. XP and streak start from zero until this is fixed; nothing was deleted.`,
+    });
+  });
+
+  const hintService = new app.HintService(progress);
+
   // config.toml: loaded once at startup; its log level applies as soon as it is known.
   const appConfig = new app.AppConfig({
     store: createTauriConfigStore(),
@@ -54,6 +75,13 @@ export function bootstrap(): ReactElement {
       });
     }
     logger.setLevel(config.logging.level).catch(() => undefined);
+    const aiProvider = config.ai.provider;
+    if (aiProvider !== "none") {
+      hintService.setProvider(createTauriAIProvider(aiProvider));
+      logger.info(`ai: configured provider ${aiProvider}`);
+    } else {
+      hintService.setProvider(null);
+    }
     courseRepo
       .setRoots(config.library.roots)
       .then(() => library.listCourses())
@@ -99,24 +127,6 @@ export function bootstrap(): ReactElement {
     });
   });
 
-  // Progress: the event log (SQLite in the host) is read once at start; screens show it live.
-  const clock = createSystemClock();
-  const progress = new app.Progress({
-    log: new app.EventLog({ store: createTauriEventStore(), clock, logger }),
-    clock,
-    dayOf: createLocalDayOf(),
-    logger,
-  });
-  progress.load().catch((error: unknown) => {
-    const detail = error instanceof Error ? error.message : "unknown error";
-    logger.error(`could not read your progress: ${detail}`);
-    toasts.push({
-      severity: "error",
-      title: "Could not load your progress",
-      message: `${detail}. XP and streak start from zero until this is fixed; nothing was deleted.`,
-    });
-  });
-
   const services: ShellServices = {
     shell,
     libraryController: new LibraryController(
@@ -133,7 +143,7 @@ export function bootstrap(): ReactElement {
       opener: createTauriOpener(),
     }),
     progress,
-    hintService: new app.HintService(progress),
+    hintService,
     scheduler: createScheduler(),
   };
   return createElement(ShellProvider, { services, children: createElement(Shell) });

@@ -11,6 +11,7 @@ describe("parseConfigFile (config.toml)", () => {
         logging: { level: "info" },
         targets: { linux: {} },
         library: { roots: [] },
+        ai: { provider: "none", timeout_seconds: 60 },
       });
     }
   });
@@ -62,5 +63,43 @@ describe("parseConfigFile (config.toml)", () => {
     const r = parseConfigFile('[logging]\nlevel = "loud"');
     if (r.ok) throw new Error("expected failure");
     expect(r.errors.join("\n")).toContain("logging.level");
+  });
+
+  it("parses valid AI provider configurations", () => {
+    const r1 = parseConfigFile('[ai]\nprovider = "claude_code_cli"\ntimeout_seconds = 45');
+    expect(r1.ok).toBe(true);
+    if (r1.ok) {
+      expect(r1.value.ai.provider).toBe("claude_code_cli");
+      expect(r1.value.ai.timeout_seconds).toBe(45);
+    }
+
+    const r2 = parseConfigFile(
+      [
+        "[ai]",
+        'provider = "openai_compat_http"',
+        "[ai.openai_compat_http]",
+        'base_url = "http://localhost:11434/v1"',
+        'model = "deepseek-coder"',
+        'api_key_env = "MY_KEY"',
+      ].join("\n"),
+    );
+    expect(r2.ok).toBe(true);
+    if (r2.ok) {
+      expect(r2.value.ai.provider).toBe("openai_compat_http");
+      expect(r2.value.ai.openai_compat_http?.model).toBe("deepseek-coder");
+      expect(r2.value.ai.openai_compat_http?.api_key_env).toBe("MY_KEY");
+    }
+
+    const r3 = parseConfigFile('[ai]\nprovider = "antigravity_cli"');
+    expect(r3.ok).toBe(true);
+    if (r3.ok) {
+      expect(r3.value.ai.provider).toBe("antigravity_cli");
+    }
+  });
+
+  it("rejects unknown AI providers or invalid timeouts", () => {
+    expect(parseConfigFile('[ai]\nprovider = "skynet"').ok).toBe(false);
+    expect(parseConfigFile("[ai]\ntimeout_seconds = 0").ok).toBe(false);
+    expect(parseConfigFile("[ai]\ntimeout_seconds = 99999").ok).toBe(false);
   });
 });
