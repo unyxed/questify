@@ -36,3 +36,20 @@ export {
   type TimelineStep,
   type TweenStepOptions,
 } from "./timeline";
+
+export {
+  AdaptiveDegradation,
+  MAX_TIER,
+  P95_THRESHOLD_MS,
+  STORAGE_KEY,
+  WINDOW_SIZE,
+  type DegradationState,
+  type DegradationStorage,
+  type DegradationTier,
+} from "./adaptive-degradation";
+
+export {
+  RewardSequence,
+  type RewardSequenceOptions,
+  type RewardSequenceState,
+} from "./reward-sequence";

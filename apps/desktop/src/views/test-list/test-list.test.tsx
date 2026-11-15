@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { domain } from "@questify/core";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TestList } from "./test-list";
 
@@ -100,5 +100,32 @@ describe("TestList", () => {
     });
     render(<TestList report={passed} kind="run" />);
     expect(screen.getByRole("status").textContent).toBe("All 1 tests passed (long output was cut)");
+  });
+
+  it("cascades test rows with progressive delays and allows clicking to skip immediately", () => {
+    const { container } = render(
+      <TestList report={report()} kind="run" cascade={true} reduceMotion={false} />,
+    );
+    const list = container.querySelector(".test-list");
+    expect(list?.getAttribute("data-cascading")).toBe("true");
+    expect(list?.getAttribute("data-skipped")).toBe("false");
+
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0]?.getAttribute("style")).toContain("--cascade-delay: 0ms");
+    expect(rows[1]?.getAttribute("style")).toContain("--cascade-delay: 40ms");
+    expect(rows[2]?.getAttribute("style")).toContain("--cascade-delay: 80ms");
+
+    // Click to skip!
+    expect(list).toBeTruthy();
+    if (list) fireEvent.click(list);
+    expect(list?.getAttribute("data-cascading")).toBe("false");
+    expect(list?.getAttribute("data-skipped")).toBe("true");
+  });
+
+  it("skips cascade immediately when reduceMotion is true", () => {
+    const { container } = render(<TestList report={report()} kind="run" reduceMotion={true} />);
+    const list = container.querySelector(".test-list");
+    expect(list?.getAttribute("data-cascading")).toBe("false");
+    expect(list?.getAttribute("data-skipped")).toBe("true");
   });
 });

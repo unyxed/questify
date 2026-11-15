@@ -17,6 +17,17 @@
 .test-list[data-status="crashed"] .test-summary {
   color: var(--color-danger);
 }
+@keyframes test-cascade-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .test-rows {
   list-style: none;
   margin: 0;
@@ -31,6 +42,18 @@
   gap: 8px;
   padding: 3px 4px;
   border-radius: var(--radius-sm);
+}
+
+.test-list[data-cascading="true"] .test-row {
+  animation: test-cascade-enter var(--motion-duration-fast, 150ms) var(--motion-ease-out, ease-out)
+    both;
+  animation-delay: var(--cascade-delay, 0ms);
+}
+
+.test-list[data-skipped="true"] .test-row {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }
 .test-row[data-outcome="passed"] svg {
   color: var(--color-success);

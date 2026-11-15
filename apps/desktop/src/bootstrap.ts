@@ -12,7 +12,7 @@ import { createTauriTestRunner } from "./adapters/tauri-test-runner";
 import { createTauriUserSpace } from "./adapters/tauri-user-space";
 import { createTauriWindowControls } from "./adapters/tauri-window";
 import { createTauriWorkspace } from "./adapters/tauri-workspace";
-import { createScheduler } from "./motion";
+import { AdaptiveDegradation, browserFrames, createScheduler } from "./motion";
 import { PetStore } from "./shell/pet-store";
 import { LibraryController } from "./screens/library/library-controller";
 import { ShellProvider, type ShellServices } from "./shell/context";
@@ -114,12 +114,13 @@ export function bootstrap(): ReactElement {
   });
 
   // Look and layout: themes, layouts and settings from the user's files.
+  const degradation = new AdaptiveDegradation();
   const shell = new app.ShellConfig({
     userSpace: createTauriUserSpace(),
     defaults: shippedDefaults,
     known,
   });
-  bindDocument(shell);
+  bindDocument(shell, degradation);
   const logShellIssues = createIssueLogger(logger);
   shell.subscribe(() => {
     logShellIssues(shell.state.issues);
@@ -135,7 +136,7 @@ export function bootstrap(): ReactElement {
     });
   });
 
-  const scheduler = createScheduler();
+  const scheduler = createScheduler(browserFrames, degradation);
   const petStore = new PetStore({ scheduler });
 
   let prevLevel = progress.snapshot.level;
@@ -175,6 +176,7 @@ export function bootstrap(): ReactElement {
     appConfig,
     diagnostics: createTauriDiagnostics(),
     scheduler,
+    degradation,
     petStore,
   };
   return createElement(ShellProvider, { services, children: createElement(Shell) });

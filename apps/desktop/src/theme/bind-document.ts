@@ -1,4 +1,5 @@
 import type { app } from "@questify/core";
+import type { AdaptiveDegradation } from "../motion/adaptive-degradation";
 import {
   OPTIONAL_CSS_VARS,
   backdropCssVar,
@@ -13,10 +14,13 @@ function apply(
   shell: app.ShellConfig,
   reducedMotionQuery: MediaQueryList,
   reducedTransparencyQuery: MediaQueryList,
+  degradation?: AdaptiveDegradation,
 ): void {
   const { theme, settings } = shell.state;
   const root = document.documentElement;
-  const glassOn = glassActive(theme, settings.glass, reducedTransparencyQuery.matches);
+  const glassOn =
+    glassActive(theme, settings.glass, reducedTransparencyQuery.matches) &&
+    (degradation ? degradation.isGlassAllowed : true);
   const vars: Record<string, string> = themeToCssVars(theme);
   if (glassOn) Object.assign(vars, glassCssVars(theme));
   const backdrop = backdropCssVar(theme);
@@ -38,23 +42,28 @@ function apply(
  * Applies the theme before first paint and on every change. Also feeds OS light/dark changes to the
  * config. Returns a function that stops listening.
  */
-export function bindDocument(shell: app.ShellConfig): () => void {
+export function bindDocument(
+  shell: app.ShellConfig,
+  degradation?: AdaptiveDegradation,
+): () => void {
   const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const transparencyQuery = window.matchMedia("(prefers-reduced-transparency: reduce)");
   const update = () => {
-    apply(shell, motionQuery, transparencyQuery);
+    apply(shell, motionQuery, transparencyQuery, degradation);
   };
   const onScheme = () => {
     void shell.setOsScheme(darkQuery.matches ? "dark" : "light");
   };
   update();
-  const unsubscribe = shell.subscribe(update);
+  const unsubscribeShell = shell.subscribe(update);
+  const unsubscribeDegradation = degradation?.subscribe(update);
   darkQuery.addEventListener("change", onScheme);
   motionQuery.addEventListener("change", update);
   transparencyQuery.addEventListener("change", update);
   return () => {
-    unsubscribe();
+    unsubscribeShell();
+    unsubscribeDegradation?.();
     darkQuery.removeEventListener("change", onScheme);
     motionQuery.removeEventListener("change", update);
     transparencyQuery.removeEventListener("change", update);

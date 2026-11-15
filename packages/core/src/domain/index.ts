@@ -209,3 +209,11 @@ export {
   type PetReactionEvent,
   type Sparkle,
 } from "./pet-reactions";
+export {
+  computeRewardPlan,
+  getConfettiParticles,
+  levelFractionAt,
+  type ConfettiParticle,
+  type RewardSegment,
+  type RewardSequencePlan,
+} from "./reward";

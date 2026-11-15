@@ -1,3 +1,5 @@
+import type { AdaptiveDegradation } from "./adaptive-degradation";
+
 /**
  * The shared animation scheduler (docs/spec/motion.md): one frame loop for every animation in the
  * window. It runs only while something is subscribed, so idle means no loop. Time comes from an
@@ -29,7 +31,10 @@ export const browserFrames: FrameSource = {
   },
 };
 
-export function createScheduler(frames: FrameSource = browserFrames): Scheduler {
+export function createScheduler(
+  frames: FrameSource = browserFrames,
+  degradation?: AdaptiveDegradation,
+): Scheduler {
   const ticks = new Set<Tick>();
   let handle: number | null = null;
   let last: number | null = null;
@@ -38,6 +43,16 @@ export function createScheduler(frames: FrameSource = browserFrames): Scheduler 
     handle = null;
     const dt = last === null ? 0 : Math.min(Math.max(now - last, 0), MAX_DT_MS);
     last = now;
+
+    if (dt > 0 && degradation) {
+      degradation.recordFrame(dt);
+    }
+
+    if (degradation?.shouldThrottleFrame(now)) {
+      if (ticks.size > 0) handle = frames.request(frame);
+      return;
+    }
+
     for (const tick of [...ticks]) {
       if (tick(dt, now) === false) ticks.delete(tick);
     }

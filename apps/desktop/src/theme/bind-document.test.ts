@@ -3,6 +3,7 @@ import { app, testing } from "@questify/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { known } from "../shell/registry";
 import { shippedDefaults } from "../userspace/defaults";
+import { AdaptiveDegradation } from "../motion/adaptive-degradation";
 import { bindDocument } from "./bind-document";
 
 /** matchMedia whose answers a test can change and announce. */
@@ -127,6 +128,27 @@ describe("bindDocument: liquid glass", () => {
     state.transparency = false;
     media.announce();
     expect(root().dataset["glass"]).toBe("on");
+  });
+
+  it("adaptive degradation disables liquid glass live when degrading to tier 1", async () => {
+    stubMedia(state);
+    const degradation = new AdaptiveDegradation({
+      getItem: () => null,
+      setItem: () => {},
+    });
+    stop = bindDocument(shell, degradation);
+    await useTheme("sample-glass");
+    expect(root().dataset["glass"]).toBe("on");
+
+    // Degrading to tier 1 turns liquid glass off
+    degradation.setTier(1);
+    expect(root().dataset["glass"]).toBe("off");
+    expect(prop("--glass-bg")).toBe("");
+
+    // Resetting degradation restores liquid glass
+    degradation.reset();
+    expect(root().dataset["glass"]).toBe("on");
+    expect(prop("--glass-bg")).not.toBe("");
   });
 
   it("going back to a flat theme removes every glass variable and the backdrop", async () => {
