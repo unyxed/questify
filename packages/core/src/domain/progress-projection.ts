@@ -19,6 +19,14 @@ export interface LessonStatus {
   readonly revealed: boolean;
   /** Tiers that have been unlocked for this lesson (sorted ascending). */
   readonly unlockedTiers: readonly number[];
+  /** Delivered hints for this lesson, preserving delivered text and source. */
+  readonly deliveredHints: readonly DeliveredHint[];
+}
+
+export interface DeliveredHint {
+  readonly tier: number;
+  readonly text?: string | undefined;
+  readonly source?: "authored" | "ai" | undefined;
 }
 
 export interface ProjectionContext {
@@ -55,6 +63,7 @@ const NEW_LESSON: LessonStatus = {
   hintsUsed: 0,
   revealed: false,
   unlockedTiers: [],
+  deliveredHints: [],
 };
 
 /** Unambiguous map key for a lesson (ids are not guaranteed to avoid any separator). */
@@ -168,10 +177,16 @@ export function projectProgress(
       }
       case "HintDelivered": {
         const tier = event.payload.tier;
-        if (tier !== undefined && !before.unlockedTiers.includes(tier)) {
-          touch(state, key, {
-            unlockedTiers: [...before.unlockedTiers, tier].sort((a, b) => a - b),
-          });
+        const text = event.payload.text;
+        const source = event.payload.source;
+        if (tier !== undefined) {
+          const unlockedTiers = before.unlockedTiers.includes(tier)
+            ? before.unlockedTiers
+            : [...before.unlockedTiers, tier].sort((a, b) => a - b);
+          const deliveredHints = before.deliveredHints.some((d) => d.tier === tier)
+            ? before.deliveredHints
+            : [...before.deliveredHints, { tier, text, source }];
+          touch(state, key, { unlockedTiers, deliveredHints });
         }
         break;
       }

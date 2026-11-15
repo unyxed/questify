@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { app, domain, testing } from "@questify/core";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createScheduler } from "../../motion";
 import { ShellProvider, type ShellServices } from "../../shell/context";

@@ -148,3 +148,48 @@ export class ThemeAssetRefusedError extends Error {
     this.name = "ThemeAssetRefusedError";
   }
 }
+
+/** An AI provider could not be reached (offline, missing CLI binary, invalid server address). */
+export class ProviderUnavailableError extends Error {
+  constructor(
+    readonly provider: string,
+    message: string,
+    options?: { cause?: unknown },
+  ) {
+    super(`AI provider "${provider}" is unavailable: ${message}`, options);
+    this.name = "ProviderUnavailableError";
+  }
+}
+
+/** An AI provider call timed out. */
+export class ProviderTimeoutError extends Error {
+  constructor(
+    readonly provider: string,
+    readonly timeoutSeconds: number,
+  ) {
+    super(`AI provider "${provider}" timed out after ${String(timeoutSeconds)} seconds`);
+    this.name = "ProviderTimeoutError";
+  }
+}
+
+/** The AI model refused the request. */
+export class ProviderRefusedError extends Error {
+  constructor(
+    readonly provider: string,
+    message: string,
+  ) {
+    super(`AI provider "${provider}" refused the request: ${message}`);
+    this.name = "ProviderRefusedError";
+  }
+}
+
+/** The AI provider returned malformed or unparseable output. */
+export class ProviderBadOutputError extends Error {
+  constructor(
+    readonly provider: string,
+    message: string,
+  ) {
+    super(`AI provider "${provider}" returned invalid output: ${message}`);
+    this.name = "ProviderBadOutputError";
+  }
+}

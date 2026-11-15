@@ -24,3 +24,14 @@ export type {
 export type { CancelSignal, RunRequest, TestRunner } from "./test-runner";
 export type { Clock } from "./clock";
 export type { EventStore, NewEvent, StoredEvent } from "./event-store";
+export type {
+  AIPurpose,
+  AIProvider,
+  AIRequest,
+  AIResponse,
+  AIResponseFormat,
+  AIUsage,
+  Message,
+  ProviderCapabilities,
+  ProviderStatus,
+} from "./ai-provider";

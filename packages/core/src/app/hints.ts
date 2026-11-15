@@ -11,6 +11,9 @@ import {
   type HintTierName,
 } from "../domain/hints";
 import { lessonStatus } from "../domain/progress-projection";
+import type { TestReport } from "../domain/test-report";
+import type { AIProvider } from "../ports/ai-provider";
+import { buildHintRequest } from "./hints-prompt";
 import type { QuestRef } from "./lesson-session";
 import type { HintRecordOutcome, Progress } from "./progress";
 
@@ -39,11 +42,31 @@ export interface UnlockedHintResult {
   readonly outcome: HintRecordOutcome;
 }
 
+export interface HintServiceDeps {
+  readonly progress: Progress;
+  readonly provider?: AIProvider | null;
+}
+
 export class HintService {
   readonly #progress: Progress;
+  #provider: AIProvider | null;
 
-  constructor(progress: Progress) {
-    this.#progress = progress;
+  constructor(progressOrDeps: Progress | HintServiceDeps, provider?: AIProvider | null) {
+    if ("snapshot" in progressOrDeps) {
+      this.#progress = progressOrDeps;
+      this.#provider = provider ?? null;
+    } else {
+      this.#progress = progressOrDeps.progress;
+      this.#provider = progressOrDeps.provider ?? null;
+    }
+  }
+
+  get provider(): AIProvider | null {
+    return this.#provider;
+  }
+
+  setProvider(provider: AIProvider | null): void {
+    this.#provider = provider;
   }
 
   getStatus(ref: QuestRef): HintStatus {
@@ -67,13 +90,15 @@ export class HintService {
 
     for (const t of unlockedTiers) {
       if (t === 1 || t === 2 || t === 3) {
+        const delivered = lesson.deliveredHints.find((d) => d.tier === t);
         const authored = meta.hints.find((h) => h.tier === t);
-        if (authored !== undefined) {
+        const text = delivered?.text ?? authored?.text;
+        if (text !== undefined) {
           unlockedHints.push({
             tier: t,
             name: TIER_NAMES[t],
-            text: authored.text,
-            source: "authored",
+            text,
+            source: delivered?.source ?? "authored",
           });
         }
       }
@@ -90,10 +115,10 @@ export class HintService {
       canRequestNext = { allowed: false, reason: "All hints unlocked" };
     } else {
       const hasAuthored = meta.hints.some((h) => h.tier === nextTier);
-      if (!hasAuthored) {
+      if (!hasAuthored && this.#provider === null) {
         canRequestNext = {
           allowed: false,
-          reason: `No authored hint available for Tier ${String(nextTier)}`,
+          reason: `No authored hint available for Tier ${String(nextTier)} (no AI provider configured)`,
         };
       } else {
         canRequestNext = canRequestTier({
@@ -125,6 +150,10 @@ export class HintService {
     ref: QuestRef,
     courseVersion: string,
     tier?: HintTier,
+    options?: {
+      readonly files?: Record<string, string> | undefined;
+      readonly lastTestReport?: TestReport | null | undefined;
+    },
   ): Promise<UnlockedHintResult> {
     const meta = ref.lesson.lesson;
     if (meta === null) {
@@ -147,8 +176,39 @@ export class HintService {
     }
 
     const authored = meta.hints.find((h) => h.tier === targetTier);
-    if (authored === undefined) {
-      throw new HintRequestError(`No authored hint available for Tier ${String(targetTier)}`);
+    let hintText: string;
+    let source: "authored" | "ai";
+
+    if (authored !== undefined) {
+      hintText = authored.text;
+      source = "authored";
+    } else {
+      if (this.#provider === null) {
+        throw new HintRequestError(
+          `No authored hint available for Tier ${String(targetTier)} and no AI provider is configured`,
+        );
+      }
+
+      // Generate AI hint using allowlisted context
+      const priorHints = this.getStatus(ref).unlockedHints.map((h) => ({
+        tier: h.tier,
+        text: h.text,
+      }));
+
+      const req = buildHintRequest({
+        courseId: ref.course,
+        lessonTitle: meta.title,
+        concept: meta.concept,
+        readme: ref.lesson.readme,
+        tier: targetTier,
+        files: options?.files,
+        lastTestReport: options?.lastTestReport,
+        priorHints,
+      });
+
+      const response = await this.#provider.complete(req);
+      hintText = response.text;
+      source = "ai";
     }
 
     const costXp = TIER_COSTS[targetTier];
@@ -161,14 +221,14 @@ export class HintService {
       },
       targetTier,
       costXp,
-      "authored",
-      authored.text,
+      source,
+      hintText,
     );
 
     return {
       tier: targetTier,
       name: TIER_NAMES[targetTier],
-      text: authored.text,
+      text: hintText,
       outcome,
     };
   }

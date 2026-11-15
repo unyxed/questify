@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { makeDayOf } from "../domain/days";
-import { HintRequestError } from "../domain/errors";
+import { HintRequestError, ProviderUnavailableError } from "../domain/errors";
 import type { Lesson } from "../formats/lesson";
 import type { Clock } from "../ports/clock";
 import type { Logger } from "../ports/logger";
+import { createFakeAIProvider } from "../testing/fake-ai-provider";
 import { createInMemoryEventStore } from "../testing/in-memory-event-store";
 import type { LoadedLesson } from "./course-library";
 import { EventLog } from "./event-log";
@@ -213,5 +214,92 @@ describe("HintService", () => {
     expect(outcome.completed).toBe(true);
     expect(outcome.award?.awarded).toBe(0);
     expect(outcome.award?.revealed).toBe(true);
+  });
+
+  it("runs hints through the fake AI provider when no authored hint exists for a tier", async () => {
+    const { progress, service, questRef } = makeFixture();
+    await progress.load();
+
+    // Unlock authored Tier 1 and Tier 2
+    await service.unlockHint(questRef, "1.0", 1);
+    await service.unlockHint(questRef, "1.0", 2);
+
+    // Tier 3 has no authored hint; without a provider it cannot be requested
+    expect(service.getStatus(questRef).canRequestNext.allowed).toBe(false);
+
+    // Attach fake provider
+    const fake = createFakeAIProvider({
+      answer: "Step 1: copy with slice(). Step 2: append x. Step 3: return the copy.",
+    });
+    service.setProvider(fake);
+
+    // Now Tier 3 can be requested
+    const statusBefore = service.getStatus(questRef);
+    expect(statusBefore.canRequestNext.allowed).toBe(true);
+    expect(statusBefore.nextTier).toBe(3);
+
+    // Unlock Tier 3 via the AI provider
+    const unlock3 = await service.unlockHint(questRef, "1.0", 3, {
+      files: { "solution.ts": "export function grow(s, x) { return s; }" },
+      lastTestReport: {
+        status: "failed",
+        tests: [
+          {
+            id: "1",
+            name: "test_does_not_mutate",
+            outcome: "failed",
+            visibility: "visible",
+            message: "expected different reference",
+            durationMs: 5,
+          },
+        ],
+        stdoutTail: "",
+        stderrTail: "",
+        durationMs: 5,
+        truncated: false,
+      },
+    });
+
+    expect(unlock3.tier).toBe(3);
+    expect(unlock3.name).toBe("Near-solution");
+    expect(unlock3.text).toBe(
+      "Step 1: copy with slice(). Step 2: append x. Step 3: return the copy.",
+    );
+
+    // Status now shows 3 unlocked hints, and Tier 3 has source "ai"
+    const statusAfter = service.getStatus(questRef);
+    expect(statusAfter.unlockedTiers).toEqual([1, 2, 3]);
+    expect(statusAfter.unlockedHints).toHaveLength(3);
+    expect(statusAfter.unlockedHints[2]).toEqual({
+      tier: 3,
+      name: "Near-solution",
+      text: "Step 1: copy with slice(). Step 2: append x. Step 3: return the copy.",
+      source: "ai",
+    });
+
+    // Request was sent to provider with allowlisted context
+    expect(fake.requests).toHaveLength(1);
+    const req = fake.requests[0];
+    expect(req?.purpose).toBe("hint");
+    expect(req?.messages[0]?.content).toContain("export function grow");
+    expect(req?.messages[0]?.content).toContain("test_does_not_mutate");
+    // Context allowlist check: solution code must NEVER be present in the AI request
+    expect(req?.messages[0]?.content).not.toContain("export const x = 2");
+  });
+
+  it("handles AI provider errors when unlocking AI hint", async () => {
+    const { progress, service, questRef } = makeFixture();
+    await progress.load();
+
+    await service.unlockHint(questRef, "1.0", 1);
+    await service.unlockHint(questRef, "1.0", 2);
+
+    const fake = createFakeAIProvider({
+      available: false,
+      statusMessage: "Ollama connection refused",
+    });
+    service.setProvider(fake);
+
+    await expect(service.unlockHint(questRef, "1.0", 3)).rejects.toThrow(ProviderUnavailableError);
   });
 });

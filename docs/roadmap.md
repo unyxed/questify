@@ -54,7 +54,7 @@ Legend: `[ ]` todo, `[x]` done.
 ## M5 - Hints and AI providers ([hints](spec/hints.md), [ai-providers](spec/ai-providers.md))
 
 - [x] **M5.1 Authored hints.** Inspector panel with cost preview, penalties as events, daily cap, level floor. *Done when:* all tiers cost the specified XP and never drop a level. _Status: pure domain models, tier costs (5, 15, 40 XP), sequential unlocks, project lesson rejection, level-floor preservation, and the 100 XP daily cap proven by fast-check properties and golden tests. HintService connects progress event recording (HintRequested, HintDelivered, SolutionRevealed) with authored hint text. Quest screen features an InspectorPane with live cost preview, keyboard shortcut 'h', modal confirmation, free re-reading, and reference solution reveal._
-- [ ] **M5.2 Provider port + fake.** *Done when:* service tests run hints through the fake.
+- [x] **M5.2 Provider port + fake.** *Done when:* service tests run hints through the fake. _Status: standardized AIProvider port with complete/stream/check and typed request/response/errors. In-memory FakeAIProvider supports canned replies, stream chunks, call recording, and error simulation. Safe hints prompt builder excludes reference solution and hidden tests. HintService delivers AI hints through FakeAIProvider and caches them in progress events for free re-reading._
 - [ ] **M5.3 First real adapter.** `claude_code_cli` via the host. *Done when:* a tier-2 hint is produced for the example lesson.
 - [ ] **M5.4 Leak guard.** *Done when:* a fixture hint containing the solution is refused.
 - [ ] **M5.5 More adapters.** `codex_cli`, `opencode_cli`, `openai_compat_http`, `anthropic_http`. *Done when:* each passes the shared contract test.
