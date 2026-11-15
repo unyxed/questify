@@ -269,6 +269,52 @@ describe("Skill Tree Domain - Golden Event Log Replay", () => {
     });
     expect(freshCheck.nodes.get("algo.sorting.quicksort")?.isRusty).toBe(true);
   });
+
+  it("projects seamlessly from a ProgressSnapshot", () => {
+    const fakeSnapshot = {
+      xp: 140,
+      level: 2,
+      levelFloorXp: 100,
+      nextLevelXp: 300,
+      streak: { current: 1, longest: 1, lastActiveDay: null, restDays: [], freezesLeft: 2 },
+      lessons: new Map([
+        [
+          "algo::l1-intro",
+          {
+            status: "completed" as const,
+            attempts: 1,
+            failedSubmits: 0,
+            xpAwarded: 30,
+            hintsUsed: 0,
+            revealed: false,
+            unlockedTiers: [],
+            deliveredHints: [],
+          },
+        ],
+        [
+          "algo::l2-partition",
+          {
+            status: "completed" as const,
+            attempts: 1,
+            failedSubmits: 0,
+            xpAwarded: 50,
+            hintsUsed: 0,
+            revealed: false,
+            unlockedTiers: [],
+            deliveredHints: [],
+          },
+        ],
+      ]),
+      activity: new Map(),
+      hintPenalties: new Map(),
+      ignored: { future: 0, invalidTime: 0 },
+    };
+
+    const snap = projectSkillTree(skills, bindings, fakeSnapshot);
+    expect(snap.nodes.get("algo.sorting.basics")?.xp).toBe(18);
+    expect(snap.nodes.get("algo.sorting.quicksort")?.xp).toBe(40);
+    expect(snap.nodes.get("algo.sorting.quicksort")?.locked).toBe(false);
+  });
 });
 
 describe("Skill Tree Domain - Properties", () => {

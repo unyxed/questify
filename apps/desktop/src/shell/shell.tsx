@@ -5,6 +5,7 @@ import { MapScreen } from "../screens/map/map-screen";
 import { QuestScreen } from "../screens/quest/quest-screen";
 import { SettingsScreen } from "../screens/settings/settings-screen";
 import { StatsScreen } from "../screens/stats/stats-screen";
+import { TreeScreen } from "../screens/tree/tree-screen";
 import { CommandBar } from "./command-bar";
 import { useServices, useShellState } from "./context";
 import { Dock } from "./dock";
@@ -114,6 +115,18 @@ export function Shell() {
       case "map":
         return (
           <MapScreen
+            onOpenLesson={(course, lesson) => {
+              setOpenLesson({ course, lesson });
+              setScreen("quest");
+            }}
+            onOpenCourse={() => {
+              setScreen("library");
+            }}
+          />
+        );
+      case "tree":
+        return (
+          <TreeScreen
             onOpenLesson={(course, lesson) => {
               setOpenLesson({ course, lesson });
               setScreen("quest");

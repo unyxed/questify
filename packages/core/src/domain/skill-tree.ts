@@ -1,4 +1,5 @@
 import type { ProgressEvent } from "./progress-events";
+import type { ProgressSnapshot } from "./progress-projection";
 import { replay } from "./replay";
 
 export const SKILL_TIERS = ["none", "novice", "apprentice", "adept", "master"] as const;
@@ -230,14 +231,35 @@ export interface ProjectSkillTreeOptions {
  * Projects the full skill tree from the append-only event log and course/lesson definitions.
  * Pure function: identical inputs always yield identical tree snapshot.
  */
+function isProgressSnapshot(v: unknown): v is ProgressSnapshot {
+  return typeof v === "object" && v !== null && "lessons" in v;
+}
+
 export function projectSkillTree(
   skills: ReadonlyMap<string, SkillDefinition>,
   lessonBindings: readonly LessonSkillBinding[],
-  events: Iterable<ProgressEvent>,
+  eventsOrSnapshot: Iterable<ProgressEvent> | ProgressSnapshot,
   options?: ProjectSkillTreeOptions,
 ): SkillTreeSnapshot {
   const nowMs = options?.now ? Date.parse(options.now) : Number.POSITIVE_INFINITY;
   const freshnessMs = options?.freshnessDays ? options.freshnessDays * 86_400_000 : null;
+
+  // Convert ProgressSnapshot to iterable of LessonCompleted events if needed
+  let events: Iterable<ProgressEvent>;
+  if (isProgressSnapshot(eventsOrSnapshot)) {
+    events = Array.from(eventsOrSnapshot.lessons.entries())
+      .filter(([, st]) => st.status === "completed")
+      .map(([key, st]) => {
+        const [courseId = "", lessonId = ""] = key.split("::");
+        return {
+          type: "LessonCompleted" as const,
+          at: options?.now ?? "1970-01-01T00:00:00.000Z",
+          payload: { courseId, lessonId, awardXp: st.xpAwarded },
+        };
+      });
+  } else {
+    events = eventsOrSnapshot;
+  }
 
   // Build lesson index: key -> skills
   const lessonSkillsMap = new Map<

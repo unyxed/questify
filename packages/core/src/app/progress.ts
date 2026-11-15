@@ -91,6 +91,10 @@ export class Progress {
     return this.#snapshot;
   }
 
+  get events(): readonly KnownEvent[] {
+    return this.#events;
+  }
+
   subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
     return () => {
