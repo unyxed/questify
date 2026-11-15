@@ -1,12 +1,12 @@
 import type { formats } from "@questify/core";
 import {
-  ChartColumn,
-  GitBranch,
-  House,
-  Library,
+  BookMarked,
+  Compass,
   Map as MapIcon,
-  Settings,
+  SlidersHorizontal,
+  Sparkles,
   Swords,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 
@@ -35,13 +35,13 @@ export interface RailMeta {
 }
 
 export const RAIL: Readonly<Record<string, RailMeta>> = {
-  home: { label: "Home", icon: House },
+  home: { label: "Home", icon: Compass },
   quest: { label: "Quest", icon: Swords },
   map: { label: "Map", icon: MapIcon },
-  tree: { label: "Skill tree", icon: GitBranch },
-  library: { label: "Library", icon: Library },
-  stats: { label: "Stats", icon: ChartColumn },
-  settings: { label: "Settings", icon: Settings },
+  tree: { label: "Skill tree", icon: Sparkles },
+  library: { label: "Library", icon: BookMarked },
+  stats: { label: "Stats", icon: Trophy },
+  settings: { label: "Settings", icon: SlidersHorizontal },
 };
 
 /** Dock widget ids. Their rendering lives in Dock.tsx; this list is what layouts may use. */

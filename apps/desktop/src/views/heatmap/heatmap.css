@@ -8,6 +8,7 @@
   grid-auto-columns: var(--heat-cell);
   gap: var(--heat-gap);
   width: max-content;
+  padding: 2px;
 }
 .heat-cell {
   border-radius: calc(var(--radius-sm) * 0.75);
@@ -26,9 +27,11 @@
   background: var(--heat-4);
 }
 .heat-cell[data-today="true"] {
-  /* text color, 2px: reads against every level, unlike the accent-colored top of the ramp */
-  outline: 2px solid var(--color-text);
+  /* text color, 1.5px: reads against every level, unlike the accent-colored top of the ramp */
+  outline: 1.5px solid var(--color-text);
   outline-offset: 1px;
+  position: relative;
+  z-index: 1;
 }
 /* A rest day (a freeze bridged it) is a distinct dim marker, not an activity level. */
 .heat-cell[data-rest="true"] {

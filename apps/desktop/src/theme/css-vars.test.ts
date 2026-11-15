@@ -97,8 +97,8 @@ describe("liquid glass", () => {
     const theme = await shipped("glass-dark", "dark");
     const vars = glassCssVars(theme);
     expect(vars["--glass-blur"]).toBe("26px");
-    expect(vars["--glass-saturate"]).toBe("170%");
-    expect(vars["--glass-bg"]).toBe(`color-mix(in srgb, ${theme.colors.surface} 62%, transparent)`);
+    expect(vars["--glass-saturate"]).toBe("145%");
+    expect(vars["--glass-bg"]).toBe(`color-mix(in srgb, ${theme.colors.surface} 65%, transparent)`);
     expect(vars["--glass-edge"]).toContain(theme.colors.text);
     expect(vars["--glass-shadow"]).toMatch(/^0 10px 32px color-mix\(/);
     for (const name of Object.keys(vars)) expect(OPTIONAL_CSS_VARS).toContain(name);
@@ -106,7 +106,7 @@ describe("liquid glass", () => {
 
   it("paints the backdrop as a gradient at the theme's angle", async () => {
     const theme = await shipped("glass-dark", "dark");
-    expect(backdropCssVar(theme)).toBe("linear-gradient(135deg, #1d2a6b, #4a1d7a, #0f4c75)");
+    expect(backdropCssVar(theme)).toBe("linear-gradient(135deg, #0b0e17, #161c2b, #0d131f)");
     expect(OPTIONAL_CSS_VARS).toContain("--backdrop");
   });
 

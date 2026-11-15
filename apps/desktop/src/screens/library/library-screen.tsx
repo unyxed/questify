@@ -178,7 +178,7 @@ export function LibraryScreen(props: {
   return (
     <section
       ref={sectionRef}
-      className="library pane"
+      className="library"
       aria-label="Library"
       tabIndex={-1}
       onKeyDown={onSectionKeyDown}

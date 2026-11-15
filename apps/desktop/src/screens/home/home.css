@@ -77,6 +77,8 @@
 }
 .home-activity-grid {
   overflow: hidden;
+  padding: 3px 2px;
+  margin: -3px -2px;
 }
 
 .home-continue {
@@ -102,5 +104,33 @@
   color: var(--color-muted);
 }
 .home-continue button {
-  margin-top: 12px;
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface2);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    transform 80ms ease;
+}
+.home-continue button:hover {
+  background: var(--color-surface3);
+  border-color: var(--color-accent);
+}
+.home-continue button:active {
+  transform: translateY(1px);
+}
+.home-continue button kbd {
+  margin-left: 4px;
+  background: var(--color-surface);
+  border-color: var(--color-line);
+  color: var(--color-muted);
 }

@@ -11,7 +11,8 @@
   background: var(--backdrop, var(--color-bg));
 }
 
-:root[data-glass="on"] :is(.titlebar, .rail, .dock, .pane, .home-continue, .toast, .cmdk-content) {
+:root[data-glass="on"]
+  :is(.titlebar, .rail, .dock, .pane, .library, .home-continue, .toast, .cmdk-content) {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -23,6 +24,28 @@
 /* The lit rim: a hairline in the edge color on the raised surfaces that already have a border. */
 :root[data-glass="on"] :is(.pane, .home-continue, .toast, .cmdk-content) {
   border-color: var(--glass-edge);
+}
+
+:root[data-glass="on"] .rail {
+  border-right-color: var(--glass-edge);
+}
+
+:root[data-glass="on"] .home-portrait {
+  border-color: var(--glass-edge);
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+}
+
+:root[data-glass="on"] .home-continue button {
+  background: color-mix(in srgb, var(--color-surface2) 80%, transparent);
+  border-color: var(--glass-edge);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+:root[data-glass="on"] .home-continue button:hover {
+  background: color-mix(in srgb, var(--color-surface3) 90%, transparent);
+  border-color: var(--color-accent);
 }
 
 /* A WebView without backdrop-filter shows the plain solid surface instead of an unreadable pane. */
