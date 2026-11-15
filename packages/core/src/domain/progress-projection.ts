@@ -26,6 +26,7 @@ export interface LessonStatus {
 export interface DeliveredHint {
   readonly tier: number;
   readonly text?: string | undefined;
+  readonly question?: string | undefined;
   readonly source?: "authored" | "ai" | "fallback" | undefined;
 }
 
@@ -178,14 +179,19 @@ export function projectProgress(
       case "HintDelivered": {
         const tier = event.payload.tier;
         const text = event.payload.text;
+        const question = event.payload.question;
         const source = event.payload.source;
         if (tier !== undefined) {
-          const unlockedTiers = before.unlockedTiers.includes(tier)
-            ? before.unlockedTiers
-            : [...before.unlockedTiers, tier].sort((a, b) => a - b);
-          const deliveredHints = before.deliveredHints.some((d) => d.tier === tier)
+          const unlockedTiers =
+            question === undefined && !before.unlockedTiers.includes(tier)
+              ? [...before.unlockedTiers, tier].sort((a, b) => a - b)
+              : before.unlockedTiers;
+          const isStandardHintDuplicate =
+            question === undefined &&
+            before.deliveredHints.some((d) => d.tier === tier && !d.question);
+          const deliveredHints = isStandardHintDuplicate
             ? before.deliveredHints
-            : [...before.deliveredHints, { tier, text, source }];
+            : [...before.deliveredHints, { tier, text, question, source }];
           touch(state, key, { unlockedTiers, deliveredHints });
         }
         break;

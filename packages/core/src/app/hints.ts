@@ -14,7 +14,7 @@ import { checkHintLeak } from "../domain/leak-guard";
 import { lessonStatus } from "../domain/progress-projection";
 import type { TestReport } from "../domain/test-report";
 import type { AIProvider } from "../ports/ai-provider";
-import { buildHintRequest } from "./hints-prompt";
+import { buildHintRequest, buildQuestionRequest } from "./hints-prompt";
 import type { QuestRef } from "./lesson-session";
 import type { HintRecordOutcome, Progress } from "./progress";
 
@@ -25,15 +25,36 @@ export interface HintStatusItem {
   readonly source: "authored" | "ai" | "fallback";
 }
 
+export interface TutorQAItem {
+  readonly question: string;
+  readonly answer: string;
+}
+
 export interface HintStatus {
   readonly lessonKind: string;
   readonly unlockedTiers: readonly number[];
   readonly unlockedHints: readonly HintStatusItem[];
+  readonly tutorQA: readonly TutorQAItem[];
   readonly nextTier: HintTier | null;
   readonly nextPreview: HintCostPreview | null;
   readonly canRequestNext: CanRequestResult;
   readonly revealed: boolean;
   readonly spentToday: number;
+}
+
+export interface QuestionResult {
+  readonly question: string;
+  readonly answer: string;
+  readonly costXp: number;
+  readonly actualPenalty: number;
+  readonly leakRejected: boolean;
+  readonly provider: string;
+}
+
+export interface AskQuestionOptions {
+  readonly files?: Record<string, string> | undefined;
+  readonly lastTestReport?: TestReport | null | undefined;
+  readonly solutionCode?: string | null | undefined;
 }
 
 export interface UnlockedHintResult {
@@ -77,6 +98,7 @@ export class HintService {
         lessonKind: "unknown",
         unlockedTiers: [],
         unlockedHints: [],
+        tutorQA: [],
         nextTier: null,
         nextPreview: null,
         canRequestNext: { allowed: false, reason: "Lesson metadata not loaded" },
@@ -88,10 +110,19 @@ export class HintService {
     const lesson = lessonStatus(this.#progress.snapshot, ref.course, meta.id);
     const unlockedTiers = lesson.unlockedTiers;
     const unlockedHints: HintStatusItem[] = [];
+    const tutorQA: TutorQAItem[] = [];
+
+    for (const d of lesson.deliveredHints) {
+      if (d.question !== undefined && d.text !== undefined) {
+        tutorQA.push({ question: d.question, answer: d.text });
+      }
+    }
 
     for (const t of unlockedTiers) {
       if (t === 1 || t === 2 || t === 3) {
-        const delivered = lesson.deliveredHints.find((d) => d.tier === t);
+        const delivered = lesson.deliveredHints.find(
+          (d) => d.tier === t && d.question === undefined,
+        );
         const authored = meta.hints.find((h) => h.tier === t);
         const text = delivered?.text ?? authored?.text;
         if (text !== undefined) {
@@ -139,6 +170,7 @@ export class HintService {
       lessonKind: meta.kind,
       unlockedTiers,
       unlockedHints,
+      tutorQA,
       nextTier,
       nextPreview,
       canRequestNext,
@@ -297,5 +329,120 @@ export class HintService {
       courseVersion,
       baseXp: meta.xp,
     });
+  }
+
+  async askQuestion(
+    ref: QuestRef,
+    courseVersion: string = "1.0",
+    question: string,
+    options?: AskQuestionOptions,
+  ): Promise<QuestionResult> {
+    const meta = ref.lesson.lesson;
+    if (meta === null) {
+      throw new HintRequestError("Lesson metadata is missing");
+    }
+
+    const trimmed = question.trim();
+    if (trimmed.length === 0) {
+      throw new HintRequestError("Question cannot be empty");
+    }
+
+    if (meta.kind === "project") {
+      throw new HintRequestError("Project lessons disable hints and tutor questions");
+    }
+
+    if (this.#provider === null) {
+      throw new HintRequestError(
+        "No AI provider is configured. Please select one in Settings to ask questions.",
+      );
+    }
+
+    const today = this.#progress.today();
+    const spentToday = this.#progress.snapshot.hintPenalties.get(today) ?? 0;
+    const preview = previewHintCost({
+      tier: 1,
+      currentXp: this.#progress.snapshot.xp,
+      spentToday,
+    });
+
+    const req = buildQuestionRequest({
+      courseId: ref.course,
+      lessonTitle: meta.title,
+      concept: meta.concept,
+      readme: ref.lesson.readme,
+      question: trimmed,
+      files: options?.files,
+      lastTestReport: options?.lastTestReport,
+    });
+
+    const response = await this.#provider.complete(req);
+    let answer: string;
+    let leakRejected = false;
+    let actualPenalty = preview.actualPenalty;
+
+    const firstCheck = checkHintLeak({
+      tier: 2,
+      hintText: response.text,
+      solutionCode: options?.solutionCode,
+    });
+
+    if (firstCheck.passed) {
+      answer = response.text;
+    } else {
+      const retryReq = {
+        ...req,
+        messages: [
+          ...req.messages,
+          {
+            role: "system" as const,
+            content:
+              "CRITICAL LEAK GUARD: Your previous answer contained code from the reference solution or exceeded 3 lines of code. Explain the concept or error clearly without showing the solution.",
+          },
+          {
+            role: "user" as const,
+            content:
+              "Please answer my question again following strict tutoring rules without leaking the solution.",
+          },
+        ],
+      };
+
+      const retryResponse = await this.#provider.complete(retryReq);
+      const secondCheck = checkHintLeak({
+        tier: 2,
+        hintText: retryResponse.text,
+        solutionCode: options?.solutionCode,
+      });
+
+      if (secondCheck.passed) {
+        answer = retryResponse.text;
+      } else {
+        leakRejected = true;
+        actualPenalty = 0;
+        answer =
+          "Focus on the error message and check how your function handles the specific test inputs.";
+      }
+    }
+
+    await this.#progress.recordHint(
+      { courseId: ref.course, lessonId: meta.id, courseVersion, baseXp: meta.xp },
+      1,
+      leakRejected ? 0 : 5,
+      "ai",
+      answer,
+      {
+        leakRejected,
+        provider: this.#provider.name,
+        question: trimmed,
+      },
+    );
+
+    return {
+      question: trimmed,
+      answer,
+      costXp: leakRejected ? 0 : 5,
+      actualPenalty,
+      leakRejected,
+      provider: this.#provider.name,
+    };
   }
 }

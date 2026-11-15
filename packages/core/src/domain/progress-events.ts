@@ -40,6 +40,7 @@ export type ProgressEvent =
         readonly tier?: number | undefined;
         readonly source?: "authored" | "ai" | "fallback" | undefined;
         readonly text?: string | undefined;
+        readonly question?: string | undefined;
         readonly leak_rejected?: boolean | undefined;
         readonly provider?: string | undefined;
       };

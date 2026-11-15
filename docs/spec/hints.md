@@ -43,4 +43,13 @@ Tuning values live in config with the defaults above; tests cover each rejection
 
 ## Data recorded
 
-`HintRequested(course, lesson, tier, cost_xp)`, `HintDelivered(tier, source=authored|ai|fallback, provider, leak_rejected: bool)`. Hint text itself is stored with the event so the learner can re-read it for free later in the same lesson.
+`HintRequested(course, lesson, tier, cost_xp)`, `HintDelivered(tier, source=authored|ai|fallback, provider, leak_rejected: bool, question?: string)`. Hint text itself is stored with the event so the learner can re-read it for free later in the same lesson.
+
+## Custom tutor questions
+
+Learners can type free-form questions to the AI tutor directly in the Inspector panel ("explain this error", "why did test X fail?").
+- Evaluated against the allowlisted context (lesson README, learner's workspace files, visible test failure report). Reference solution and hidden tests are strictly excluded.
+- Costs 5 XP (Tier 1 rate), guarded by level floor and the 100 XP daily cap.
+- Protected by leak guard (at most 3 lines of code, token shingles check against reference solution, retry on leak, free safe guidance on persistent leak).
+- Recorded in progress events as `HintDelivered(tier=1, source="ai", question=..., text=...)` and projected chronologically in the Inspector panel's Tutor Conversation list.
+- Disabled on `project` lessons and when no AI provider is configured.

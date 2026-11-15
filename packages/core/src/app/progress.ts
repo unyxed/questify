@@ -231,6 +231,7 @@ export class Progress {
     options?: {
       readonly leakRejected?: boolean | undefined;
       readonly provider?: string | undefined;
+      readonly question?: string | undefined;
     },
   ): Promise<HintRecordOutcome> {
     return this.#enqueue(async () => {
@@ -259,6 +260,7 @@ export class Progress {
           tier,
           source,
           ...(text !== undefined ? { text } : {}),
+          ...(options?.question !== undefined ? { question: options.question } : {}),
           ...(options?.leakRejected !== undefined ? { leak_rejected: options.leakRejected } : {}),
           ...(options?.provider !== undefined ? { provider: options.provider } : {}),
         },

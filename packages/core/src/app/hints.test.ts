@@ -366,4 +366,87 @@ describe("HintService", () => {
     const status = service.getStatus(questRef);
     expect(status.unlockedHints[2]?.source).toBe("fallback");
   });
+
+  describe("askQuestion", () => {
+    it("refuses empty or whitespace question", async () => {
+      const { progress, service, questRef } = makeFixture();
+      await progress.load();
+      service.setProvider(createFakeAIProvider({ answer: "test answer" }));
+
+      await expect(service.askQuestion(questRef, "1.0", "")).rejects.toThrow(HintRequestError);
+      await expect(service.askQuestion(questRef, "1.0", "   ")).rejects.toThrow(HintRequestError);
+    });
+
+    it("refuses when no AI provider is configured", async () => {
+      const { progress, service, questRef } = makeFixture();
+      await progress.load();
+
+      await expect(service.askQuestion(questRef, "1.0", "Why did my test fail?")).rejects.toThrow(
+        HintRequestError,
+      );
+    });
+
+    it("refuses on project lessons", async () => {
+      const { progress, service, questRef } = makeFixture({
+        lessonOverrides: { kind: "project" },
+      });
+      await progress.load();
+      service.setProvider(createFakeAIProvider({ answer: "answer" }));
+
+      await expect(service.askQuestion(questRef, "1.0", "How does this work?")).rejects.toThrow(
+        "Project lessons disable hints and tutor questions",
+      );
+    });
+
+    it("answers question, charges 5 XP, and records question in tutorQA status", async () => {
+      const { progress, service, questRef } = makeFixture();
+      await progress.load();
+
+      // Give learner 200 XP so they have room above level floor
+      await progress.recordRun(
+        { courseId: "course-a", lessonId: "starter-quest", courseVersion: "1.0", baseXp: 200 },
+        "submit",
+        PASS_REPORT,
+      );
+
+      const fake = createFakeAIProvider({
+        answer: "IndexError happens when accessing an index greater than list length.",
+      });
+      service.setProvider(fake);
+
+      const res = await service.askQuestion(questRef, "1.0", "What does IndexError mean?");
+
+      expect(res.question).toBe("What does IndexError mean?");
+      expect(res.answer).toContain("IndexError happens");
+      expect(res.costXp).toBe(5);
+      expect(res.actualPenalty).toBe(5);
+      expect(res.leakRejected).toBe(false);
+
+      const status = service.getStatus(questRef);
+      expect(status.tutorQA).toHaveLength(1);
+      expect(status.tutorQA[0]?.question).toBe("What does IndexError mean?");
+      expect(status.tutorQA[0]?.answer).toContain("IndexError happens");
+    });
+
+    it("protects with leak guard: retries and falls back without charge if leak persists", async () => {
+      const { progress, service, questRef } = makeFixture();
+      await progress.load();
+      const solutionCode =
+        "def grow(items, x):\n  new_items = items.copy()\n  new_items.append(x)\n  return new_items";
+      const fake = createFakeAIProvider({
+        answer:
+          "```python\ndef grow(items, x):\n  new_items = items.copy()\n  new_items.append(x)\n  return new_items\n```",
+      });
+      service.setProvider(fake);
+
+      const xpBefore = progress.snapshot.xp;
+      const res = await service.askQuestion(questRef, "1.0", "Give me the code", { solutionCode });
+
+      expect(res.leakRejected).toBe(true);
+      expect(res.costXp).toBe(0);
+      expect(res.actualPenalty).toBe(0);
+      expect(progress.snapshot.xp).toBe(xpBefore);
+      expect(res.answer).toContain("Focus on the error message");
+    });
+  });
 });

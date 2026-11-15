@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { app, domain, testing } from "@questify/core";
+import { app, domain, type ports, testing } from "@questify/core";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createScheduler } from "../../motion";
@@ -21,7 +21,13 @@ const noWindow: WindowControls = {
   onMaximizedChange: () => Promise.resolve(() => undefined),
 };
 
-function setupInspector(options: { initialXp?: number; kind?: "code" | "project" } = {}) {
+function setupInspector(
+  options: {
+    initialXp?: number;
+    kind?: "code" | "project";
+    provider?: ports.AIProvider | null;
+  } = {},
+) {
   const sample = testing.sampleCourseFiles();
   if (options.kind === "project") {
     const key = "demo/lessons/01-grow/lesson.toml";
@@ -47,7 +53,7 @@ function setupInspector(options: { initialXp?: number; kind?: "code" | "project"
     dayOf: domain.makeDayOf(() => 0),
     logger,
   });
-  const hintService = new app.HintService(progress);
+  const hintService = new app.HintService(progress, options.provider);
   const appConfig = new app.AppConfig({
     store: testing.createInMemoryConfigStore(),
     defaultText: 'format_version = 1\n[logging]\nlevel = "info"\n',
@@ -85,6 +91,7 @@ describe("InspectorPane", () => {
     await progress.load();
     const loadedLesson = await library.loadLesson("demo", "01-grow");
     const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+    await services.lessonSession.open(questRef);
 
     render(
       <ShellProvider services={services}>
@@ -105,6 +112,7 @@ describe("InspectorPane", () => {
     await progress.load();
     const loadedLesson = await library.loadLesson("demo", "01-grow");
     const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+    await services.lessonSession.open(questRef);
 
     render(
       <ShellProvider services={services}>
@@ -132,6 +140,7 @@ describe("InspectorPane", () => {
     await progress.load();
     const loadedLesson = await library.loadLesson("demo", "01-grow");
     const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+    await services.lessonSession.open(questRef);
 
     render(
       <ShellProvider services={services}>
@@ -148,6 +157,7 @@ describe("InspectorPane", () => {
     await progress.load();
     const loadedLesson = await library.loadLesson("demo", "01-grow");
     const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+    await services.lessonSession.open(questRef);
 
     render(
       <ShellProvider services={services}>
@@ -170,5 +180,71 @@ describe("InspectorPane", () => {
       await screen.findByText(/Solution revealed\. This quest will award 0 XP/i),
     ).toBeDefined();
     expect(await screen.findByText("x = 2")).toBeDefined();
+  });
+
+  it("disables ask tutor button when no provider is configured", async () => {
+    const { library, progress, services } = setupInspector();
+    await progress.load();
+    const loadedLesson = await library.loadLesson("demo", "01-grow");
+    const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+    await services.lessonSession.open(questRef);
+
+    render(
+      <ShellProvider services={services}>
+        <InspectorPane questRef={questRef} courseVersion="0.1.0" />
+      </ShellProvider>,
+    );
+
+    expect(screen.getByText(/AI provider not configured/i)).toBeDefined();
+    const askButton = screen.getByRole("button", { name: /Ask Tutor/i });
+    expect(askButton.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("allows learner to ask a question and renders tutor conversation", async () => {
+    const fakeProvider = testing.createFakeAIProvider({
+      answer: "Try using the multiplication operator *.",
+    });
+    const { library, progress, services } = setupInspector({ provider: fakeProvider });
+    await progress.load();
+    const loadedLesson = await library.loadLesson("demo", "01-grow");
+    const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+    await services.lessonSession.open(questRef);
+
+    render(
+      <ShellProvider services={services}>
+        <InspectorPane questRef={questRef} courseVersion="0.1.0" />
+      </ShellProvider>,
+    );
+
+    const textarea = screen.getByRole("textbox", { name: /Ask the tutor a question/i });
+    fireEvent.change(textarea, { target: { value: "How do I double the value?" } });
+
+    const askButton = screen.getByRole("button", { name: /Ask Tutor/i });
+    expect(askButton.hasAttribute("disabled")).toBe(false);
+
+    fireEvent.click(askButton);
+
+    // Tutor conversation appears
+    expect(await screen.findByText(/Tutor Conversation \(1\)/i)).toBeDefined();
+    expect(screen.getByText("How do I double the value?")).toBeDefined();
+    expect(screen.getByText("Try using the multiplication operator *.")).toBeDefined();
+    expect((textarea as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("hides tutor question form on project lessons", async () => {
+    const { library, progress, services } = setupInspector({ kind: "project" });
+    await progress.load();
+    const loadedLesson = await library.loadLesson("demo", "01-grow");
+    const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+    await services.lessonSession.open(questRef);
+
+    render(
+      <ShellProvider services={services}>
+        <InspectorPane questRef={questRef} courseVersion="0.1.0" />
+      </ShellProvider>,
+    );
+
+    expect(screen.queryByRole("textbox", { name: /Ask the tutor a question/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Ask Tutor/i })).toBeNull();
   });
 });

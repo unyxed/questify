@@ -196,6 +196,7 @@ export function QuestScreen(props: {
         <InspectorPane
           questRef={{ course: open.course, lesson: current.lesson }}
           courseVersion={courseVersion}
+          run={ready?.run ?? null}
         />
       );
     }

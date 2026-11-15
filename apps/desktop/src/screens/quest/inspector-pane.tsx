@@ -1,7 +1,8 @@
-import type { app } from "@questify/core";
-import { Lightbulb, Eye, ShieldAlert, Sparkles, Check, X } from "lucide-react";
+import { type app, domain } from "@questify/core";
+import { Lightbulb, Eye, ShieldAlert, Sparkles, Check, X, MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useProgress, useServices } from "../../shell/context";
+import type { QuestRun } from "./quest-run";
 
 const TIER_DESCRIPTIONS: Record<number, string> = {
   1: "A guiding observation or question. No code.",
@@ -9,19 +10,32 @@ const TIER_DESCRIPTIONS: Record<number, string> = {
   3: "Step-by-step approach outline with partial code.",
 };
 
-export function InspectorPane(props: { questRef: app.QuestRef; courseVersion: string | null }) {
-  const { questRef, courseVersion } = props;
+export function InspectorPane(props: {
+  questRef: app.QuestRef;
+  courseVersion: string | null;
+  run?: QuestRun | null;
+}) {
+  const { questRef, courseVersion, run } = props;
   const { hintService, lessonSession, toasts } = useServices();
   // Subscribes to live progress updates
-  useProgress();
+  const progressSnapshot = useProgress();
 
   const [confirmingHint, setConfirmingHint] = useState(false);
   const [confirmingReveal, setConfirmingReveal] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [solutionTexts, setSolutionTexts] = useState<Record<string, string>>({});
+  const [question, setQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
 
   const status = hintService.getStatus(questRef);
-  const { lessonKind, unlockedHints, nextTier, nextPreview, canRequestNext, revealed } = status;
+  const { lessonKind, unlockedHints, tutorQA, nextTier, nextPreview, canRequestNext, revealed } =
+    status;
+
+  const questionPreview = domain.previewHintCost({
+    tier: 1,
+    currentXp: progressSnapshot.xp,
+    spentToday: status.spentToday,
+  });
 
   useEffect(() => {
     if (!revealed) return;
@@ -84,6 +98,63 @@ export function InspectorPane(props: { questRef: app.QuestRef; courseVersion: st
         title: "Could not reveal solution",
         message: error instanceof Error ? error.message : "Unknown error",
       });
+    }
+  };
+
+  const handleAskQuestion = async () => {
+    const trimmed = question.trim();
+    if (!trimmed || asking) return;
+    setAsking(true);
+    try {
+      const editableFiles = questRef.lesson.lesson?.run?.edit ?? questRef.lesson.files.starter;
+      const fileEntries = await Promise.all(
+        editableFiles.map(async (file) => {
+          try {
+            const text = await lessonSession.readFile(questRef, file);
+            return [file, text ?? ""] as const;
+          } catch {
+            return [file, ""] as const;
+          }
+        }),
+      );
+      const files = Object.fromEntries(fileEntries);
+
+      const solutionEntries = await Promise.all(
+        questRef.lesson.files.solution.map(async (file) => {
+          try {
+            return await lessonSession.readSolutionFile(questRef, file);
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const solutionCode = solutionEntries.filter((s): s is string => s !== null).join("\n\n");
+
+      const lastTestReport = run?.state.kind === "done" ? run.state.report : undefined;
+
+      const res = await hintService.askQuestion(questRef, courseVersion ?? "1.0", trimmed, {
+        files,
+        solutionCode,
+        lastTestReport,
+      });
+
+      setQuestion("");
+      toasts.push({
+        severity: "info",
+        title: "Tutor Answered",
+        message:
+          res.actualPenalty === 0
+            ? "Answer provided for 0 XP (protected by level floor)."
+            : `Answer provided for ${String(res.actualPenalty)} XP.`,
+      });
+    } catch (error) {
+      toasts.push({
+        severity: "error",
+        title: "Could not get answer",
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    } finally {
+      setAsking(false);
     }
   };
 
@@ -206,6 +277,85 @@ export function InspectorPane(props: { questRef: app.QuestRef; courseVersion: st
         <div className="all-hints-unlocked">
           <Check size={14} aria-hidden="true" />
           <span>All hints have been unlocked for this quest.</span>
+        </div>
+      )}
+
+      {/* Tutor Q&A History */}
+      {tutorQA.length > 0 && (
+        <div className="inspector-section tutor-qa-section">
+          <h3 className="section-title">
+            <MessageSquare size={14} aria-hidden="true" />
+            Tutor Conversation ({String(tutorQA.length)})
+          </h3>
+          <div className="tutor-qa-list">
+            {tutorQA.map((item, index) => (
+              <div key={index} className="tutor-qa-item">
+                <div className="tutor-qa-question">
+                  <strong>You:</strong> {item.question}
+                </div>
+                <div className="tutor-qa-answer">
+                  <strong>Tutor:</strong> {item.answer}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Ask Tutor Section */}
+      {lessonKind !== "project" && (
+        <div className="inspector-section ask-tutor-section">
+          <h3 className="section-title">
+            <Sparkles size={14} aria-hidden="true" />
+            Ask Tutor
+          </h3>
+          <form
+            className="ask-tutor-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleAskQuestion();
+            }}
+          >
+            <textarea
+              className="ask-tutor-input"
+              placeholder="Ask a question about this quest or an error..."
+              value={question}
+              onChange={(e) => {
+                setQuestion(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  void handleAskQuestion();
+                }
+              }}
+              disabled={asking}
+              rows={3}
+              aria-label="Ask the tutor a question"
+            />
+            <div className="ask-tutor-footer">
+              <span className="ask-cost-note">
+                {hintService.provider === null
+                  ? "AI provider not configured (select one in Settings)"
+                  : questionPreview.actualPenalty === 0
+                    ? "Cost: 0 XP (Protected by level floor)"
+                    : questionPreview.atDailyCap
+                      ? "Cost: 0 XP (Daily cap reached)"
+                      : "Cost: 5 XP"}
+              </span>
+              <button
+                type="button"
+                className="ask-tutor-button"
+                disabled={asking || !question.trim() || hintService.provider === null}
+                onClick={() => {
+                  void handleAskQuestion();
+                }}
+              >
+                <Sparkles size={13} aria-hidden="true" />
+                {asking ? "Thinking..." : "Ask Tutor"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

@@ -544,3 +544,105 @@
   background: var(--color-danger);
   color: var(--color-bg);
 }
+
+/* Tutor Q&A and Ask Tutor */
+.ask-tutor-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.ask-tutor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ask-tutor-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.4;
+  resize: vertical;
+  min-height: 52px;
+  outline: none;
+}
+
+.ask-tutor-input:focus {
+  border-color: var(--color-accent);
+}
+
+.ask-tutor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ask-cost-note {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.ask-tutor-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface2);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ask-tutor-button:hover:not(:disabled) {
+  background: var(--color-surface3);
+}
+
+.ask-tutor-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tutor-qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tutor-qa-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.tutor-qa-question {
+  font-size: 12px;
+  color: var(--color-text);
+  border-bottom: 1px dashed var(--color-line);
+  padding-bottom: 6px;
+}
+
+.tutor-qa-answer {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text);
+  white-space: pre-wrap;
+}
