@@ -173,3 +173,14 @@ export {
   type RoadmapRuleId,
   type RoadmapValidationResult,
 } from "./roadmap";
+export {
+  computeLayers,
+  orderLayers,
+  layout,
+  type LayoutOptions,
+  type PlacedEdge,
+  type PlacedLane,
+  type PlacedNode,
+  type Placement,
+  type Point,
+} from "./roadmap-layout";
