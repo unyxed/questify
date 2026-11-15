@@ -1,7 +1,7 @@
 /* The workstation shell. Tokens only: no color literals (docs/spec/design-language.md). */
 .app {
   display: grid;
-  grid-template-rows: 36px minmax(0, 1fr) 40px;
+  grid-template-rows: 36px minmax(0, 1fr) 52px;
   height: 100%;
   user-select: none;
 }
@@ -166,6 +166,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: transform 120ms ease;
+  transform-origin: center bottom;
+}
+.dock-pet-button:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+.dock-pet-button:active {
+  transform: translateY(1px) scale(0.96);
 }
 .dock-pet-button:focus-visible {
   outline: 2px solid var(--color-accent);

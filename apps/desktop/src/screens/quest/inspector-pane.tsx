@@ -333,17 +333,17 @@ export function InspectorPane(props: {
               <PetCanvas
                 scale={2}
                 state={asking ? "thinking" : isRevealed ? "oops" : "focus"}
-                ariaLabel="Nyx the Arctic Fox"
+                ariaLabel="Nyx the Octopus AI Guide"
               />
             </div>
             <div className="nyx-tutor-info">
               <div className="nyx-tutor-name">
                 <span>Nyx</span>
-                <span className="nyx-tutor-tag">Arctic AI Guide</span>
+                <span className="nyx-tutor-tag">AI Companion & Guide</span>
               </div>
               <span className="nyx-tutor-role">
                 {asking
-                  ? "Consulting the starlight for your answer..."
+                  ? "Thinking and consulting the deep for your answer..."
                   : "Ask questions, diagnose errors, or explore concepts."}
               </span>
             </div>

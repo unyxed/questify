@@ -70,11 +70,11 @@ describe("pet domain", () => {
     expect(rgba[2]).toBe(0);
     expect(rgba[3]).toBe(0);
 
-    // Pixel at index 3 is 'd' (#0f172a -> 15, 23, 42, 255)
-    const offset = 3 * 4;
-    expect(rgba[offset]).toBe(15);
-    expect(rgba[offset + 1]).toBe(23);
-    expect(rgba[offset + 2]).toBe(42);
+    // Pixel at row 4, col 12 is 'd' (#1a052e -> 26, 5, 46, 255)
+    const offset = (4 * width + 12) * 4;
+    expect(rgba[offset]).toBe(26);
+    expect(rgba[offset + 1]).toBe(5);
+    expect(rgba[offset + 2]).toBe(46);
     expect(rgba[offset + 3]).toBe(255);
   });
 });

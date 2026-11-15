@@ -20,7 +20,7 @@ export interface PetCanvasProps {
 export function PetCanvas(props: PetCanvasProps) {
   const {
     state = "idle",
-    scale = 4,
+    scale = 2,
     sprite = domain.DEFAULT_BLOB_SPRITE,
     scheduler: propScheduler,
     reduceMotion: propReduceMotion,

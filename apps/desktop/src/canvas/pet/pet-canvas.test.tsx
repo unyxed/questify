@@ -112,21 +112,21 @@ describe("PetCanvas", () => {
     const services = setupTestEnvironment();
     const { container, rerender } = render(
       <Wrapper services={services}>
-        <PetCanvas scale={4} state="idle" />
+        <PetCanvas scale={2} state="idle" />
       </Wrapper>,
     );
 
     const canvas = container.querySelector("canvas") as HTMLCanvasElement;
     expect(canvas).toBeDefined();
-    // 16x16 base sprite scaled at 4x -> 64x64
+    // 32x32 base sprite scaled at 2x -> 64x64
     expect(canvas.width).toBe(64);
     expect(canvas.height).toBe(64);
     expect(canvas.style.imageRendering).toBe("pixelated");
 
-    // Re-render at 2x scale -> 32x32
+    // Re-render at 1x scale -> 32x32
     rerender(
       <Wrapper services={services}>
-        <PetCanvas scale={2} state="idle" />
+        <PetCanvas scale={1} state="idle" />
       </Wrapper>,
     );
     expect(canvas.width).toBe(32);
