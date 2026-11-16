@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 
 use tauri::State;
 
+use crate::commands::targets::TargetsState;
 use crate::runner::{self, RawRun, RunRequest};
-
 /// How many cancels for runs that have not started yet are remembered (a cancel can overtake its run).
 const EARLY_CANCELS: usize = 64;
 
@@ -54,15 +54,31 @@ impl RunRegistry {
 #[tauri::command]
 pub async fn runner_run(
     registry: State<'_, RunRegistry>,
+    targets: State<'_, Arc<TargetsState>>,
     request: RunRequest,
     run_id: String,
+    distro: Option<String>,
 ) -> Result<RawRun, String> {
     let flag = registry.begin(&run_id)?;
-    let outcome =
-        tauri::async_runtime::spawn_blocking(move || runner::run_cancellable(&request, &flag))
-            .await
-            .map_err(|e| e.to_string())
-            .and_then(|r| r);
+    let targets = targets.inner().clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        if request.target == "linux" && cfg!(windows) {
+            let distro = distro.filter(|d| !d.is_empty()).ok_or_else(|| {
+                "no Linux distro was given for this run (Settings > Targets picks one)".to_string()
+            })?;
+            let info = targets.info_cache.get(&distro)?;
+            targets.keeper.acquire(&distro)?;
+            let outcome = runner::run_in_distro(&request, &flag, &distro, &info);
+            // A failed run still releases its hold; the run folder is deleted either way.
+            targets.keeper.release(&distro);
+            outcome
+        } else {
+            runner::run_cancellable(&request, &flag)
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
+    .and_then(|r| r);
     registry.end(&run_id);
     outcome
 }

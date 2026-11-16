@@ -5,8 +5,9 @@
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
-use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{recommended_watcher, EventKind, PollWatcher, RecursiveMode, Watcher};
 
 use crate::courses::{safe_course, safe_rel, MAX_TEXT_BYTES};
 use crate::fsutil::write_atomic;
@@ -103,13 +104,18 @@ fn relative(dir: &Path, path: &Path) -> Option<String> {
 }
 
 /// Watches the workspace folder and reports every changed file (not folders, not our temp files).
+///
+/// `poll` is for the `linux` target: a `\\wsl.localhost` share gives no change notifications, so
+/// the folder is polled (250 ms, ADR 0013 point 5). The host target uses the OS watcher. Either
+/// way the returned value stops watching when dropped.
 pub fn watch(
     dir: &Path,
+    poll: bool,
     on_change: impl Fn(Change) + Send + 'static,
-) -> Result<RecommendedWatcher, String> {
+) -> Result<Box<dyn Watcher + Send + Sync>, String> {
     let root = dir.canonicalize().map_err(|e| e.to_string())?;
     let base = root.clone();
-    let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+    let handler = move |res: notify::Result<notify::Event>| {
         let Ok(event) = res else { return };
         if !matches!(
             event.kind,
@@ -125,8 +131,17 @@ pub fn watch(
                 on_change(Change { path: rel });
             }
         }
-    })
-    .map_err(|e| e.to_string())?;
+    };
+    let mut watcher: Box<dyn Watcher + Send + Sync> = if poll {
+        let config = notify::Config::default().with_poll_interval(Duration::from_millis(250));
+        Box::new(
+            PollWatcher::new(handler, config).map_err(|e| e.to_string())?,
+        )
+    } else {
+        Box::new(
+            recommended_watcher(handler).map_err(|e| e.to_string())?,
+        )
+    };
     watcher
         .watch(&root, RecursiveMode::Recursive)
         .map_err(|e| e.to_string())?;

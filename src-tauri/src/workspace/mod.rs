@@ -29,6 +29,23 @@ pub fn default_root(home: &Path) -> PathBuf {
     home.join("questify").join("workspace")
 }
 
+/// The workspace root *inside* a distro for the `linux` target: the distro home's
+/// `questify/workspace` (ADR 0013 point 5). The host reaches it through `wsl::to_unc`.
+pub fn linux_root(distro_home: &str) -> String {
+    format!("{}/questify/workspace", distro_home.trim_end_matches('/'))
+}
+
+#[cfg(test)]
+mod linux_root_tests {
+    use super::linux_root;
+
+    #[test]
+    fn the_linux_root_is_the_distro_homes_questify_workspace() {
+        assert_eq!(linux_root("/home/u"), "/home/u/questify/workspace");
+        assert_eq!(linux_root("/home/u/"), "/home/u/questify/workspace");
+    }
+}
+
 /// What `ensure` did and what the workspace holds now.
 #[derive(Debug, Serialize)]
 pub struct Ensured {
@@ -38,11 +55,10 @@ pub struct Ensured {
     pub files: Vec<String>,
 }
 
-/// Only `host` exists until M2.5 adds the `linux` target (workspace keyed by target, ADR 0013).
+/// Both targets are real since M2.5: `host` runs on the OS, `linux` in a distro (ADR 0013).
 fn check_target(target: &str) -> Result<(), String> {
     match target {
-        "host" => Ok(()),
-        "linux" => Err("the linux target is not available yet (milestone M2.5)".to_string()),
+        "host" | "linux" => Ok(()),
         other => Err(format!("unknown execution target: {other}")),
     }
 }

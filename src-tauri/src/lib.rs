@@ -14,6 +14,7 @@ pub mod runner;
 pub mod store;
 pub mod userspace;
 pub mod workspace;
+pub mod wsl;
 
 use tauri::Manager;
 
@@ -63,6 +64,7 @@ pub fn run() {
             app.manage(commands::app::LogState(level));
             app.manage(commands::courses::CoursesState::new(home.clone()));
             app.manage(commands::workspace::WorkspaceState::new(home));
+            app.manage(std::sync::Arc::new(commands::targets::TargetsState::default()));
             app.manage(commands::userspace::UserSpaceState::new(
                 paths.user_space_dir.clone(),
             ));
@@ -98,6 +100,10 @@ pub fn run() {
             commands::runner::runner_cancel,
             commands::store::store_append,
             commands::store::store_read,
+            commands::targets::targets_list,
+            commands::targets::targets_acquire,
+            commands::targets::targets_release,
+            commands::targets::targets_check,
             commands::workspace::workspace_ensure,
             commands::workspace::workspace_read,
             commands::workspace::workspace_write,

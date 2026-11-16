@@ -123,12 +123,13 @@ fn a_missing_course_or_starter_is_an_error_not_an_empty_workspace() {
 }
 
 #[test]
-fn only_the_host_target_exists_until_m2_5() {
+fn workspaces_are_separate_per_target_and_unknown_targets_are_refused() {
     let f = fixture();
-    let err = ensure(&f.roots, &f.space, "alpha", "01", "linux").unwrap_err();
-    assert!(err.contains("linux"), "{err}");
+    // A `linux` workspace is a fresh copy under the same root layout (the linux root itself is
+    // the distro share; here the keying rule is what the mirror contract asserts).
+    let out = ensure(&f.roots, &f.space, "alpha", "01", "linux").unwrap();
+    assert_eq!(out.files, ["sub/y.py", "x.py"]);
     assert!(ensure(&f.roots, &f.space, "alpha", "01", "bogus").is_err());
-    assert!(!f.space.join("alpha").exists());
 }
 
 #[test]
@@ -236,7 +237,7 @@ fn file_access_refuses_unsafe_paths_and_missing_workspaces() {
     }
     assert!(files::dir(&f.space, "alpha", "99", "host").is_err());
     assert!(files::dir(&f.space, "..", "01", "host").is_err());
-    assert!(files::dir(&f.space, "alpha", "01", "linux").is_err());
+    assert!(files::dir(&f.space, "alpha", "01", "bogus").is_err());
 }
 
 #[test]
@@ -282,7 +283,7 @@ fn next_change(rx: &std::sync::mpsc::Receiver<files::Change>, want: &str) -> boo
 fn watching_reports_an_outside_edit_and_our_own_write_but_never_temp_files() {
     let (_f, dir) = opened();
     let (tx, rx) = std::sync::mpsc::channel();
-    let _watcher = files::watch(&dir, move |c| {
+    let _watcher = files::watch(&dir, false, move |c| {
         let _ = tx.send(c);
     })
     .unwrap();
@@ -305,4 +306,80 @@ fn watching_reports_an_outside_edit_and_our_own_write_but_never_temp_files() {
     }
     assert!(saw_file, "no change reported for our own write");
     assert!(!saw_tmp, "a temp file was reported");
+}
+
+/// The `linux` target on a real distro: the workspace lives in the distro home, reached through
+/// `\\wsl.localhost`, and the poll watcher sees edits from the Linux side. Needs WSL, so it runs
+/// by hand (like the runner contract cases), never in CI (roadmap M2.5).
+#[test]
+#[ignore = "needs WSL: run by hand on a developer machine"]
+fn linux_workspaces_live_in_the_distro_home_and_the_poll_watcher_sees_edits() {
+    use std::time::Duration;
+
+    let distros = crate::wsl::list_distros().expect("wsl.exe should work");
+    let name = distros
+        .first()
+        .expect("install a distro for the manual M2.5 checks");
+    let info = crate::wsl::resolve_info(name).unwrap();
+    let root = crate::wsl::to_unc(name, &linux_root(&info.home));
+
+    // Unique lesson folder, so repeated runs never see an old workspace.
+    let course = "questify-wsl-checks";
+    let lesson = format!(
+        "ws-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis()
+    );
+    let course_root = tempfile::tempdir().unwrap();
+    write(
+        &course_root.path().to_path_buf(),
+        &format!("{course}/lessons/{lesson}/starter/x.py"),
+        "x",
+    );
+    let roots = vec![course_root.path().to_path_buf()];
+
+    let out = ensure(&roots, &root, course, &lesson, "linux").unwrap();
+    assert!(out.created, "first open creates the workspace");
+    assert_eq!(out.files, ["x.py"]);
+    let again = ensure(&roots, &root, course, &lesson, "linux").unwrap();
+    assert!(!again.created, "second open leaves the workspace alone");
+
+    // The atomic write lands on the Linux side with the full content (rename over the share).
+    let dir = files::dir(&root, course, &lesson, "linux").unwrap();
+    files::write_file(&dir, "x.py", "edited").unwrap();
+    let text = files::read_file(&dir, "x.py").unwrap();
+    assert_eq!(text.as_deref(), Some("edited"));
+
+    // The poll watcher reports an edit made on the Linux side (Zed writing in the distro).
+    let (tx, rx) = std::sync::mpsc::channel();
+    let watcher = files::watch(&dir, true, move |c| tx.send(c).unwrap()).unwrap();
+    let dir_linux = crate::wsl::to_linux(name, &dir).unwrap();
+    crate::wsl::call(
+        &[
+            "-d",
+            name.as_str(),
+            "--exec",
+            "/bin/sh",
+            "-c",
+            &format!("echo from-linux > '{dir_linux}/y.py'"),
+        ],
+        crate::wsl::CALL_TIMEOUT,
+    )
+    .unwrap();
+    let change = rx
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the poll watcher should report the edit");
+    assert_eq!(change.path, "y.py");
+    drop(watcher);
+
+    // Cleanup: the checked folders live under the distro home's questify/workspace.
+    let _ = fs::remove_dir_all(crate::wsl::to_unc(
+        name,
+        &format!(
+            "{}/questify/workspace/{course}",
+            info.home.trim_end_matches('/')
+        ),
+    ));
 }
