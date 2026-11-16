@@ -1,4 +1,7 @@
-import type { ExecutionTarget } from "../ports/workspace";
+/**
+ * Where a lesson runs (ADR 0013): `host`, or `linux` (a WSL distro on Windows, the host on Linux).
+ */
+export type ExecutionTarget = "host" | "linux";
 
 /**
  * Where a lesson runs: the lesson's `[run] target`, else the course's default, else `host`

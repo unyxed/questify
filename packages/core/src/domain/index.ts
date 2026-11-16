@@ -31,7 +31,7 @@ export {
   isSafeRepoPath,
   utf8Length,
 } from "./repo-path";
-export { resolveTarget } from "./execution-target";
+export { resolveTarget, type ExecutionTarget } from "./execution-target";
 export {
   CONTRAST_RULES,
   clampThemeContrast,

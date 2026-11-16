@@ -1,5 +1,6 @@
-/** Where a lesson runs (ADR 0013): `host`, or `linux` (a WSL distro on Windows, the host on Linux). */
-export type ExecutionTarget = "host" | "linux";
+import type { ExecutionTarget } from "../domain/execution-target";
+
+export type { ExecutionTarget };
 
 export interface WorkspaceKey {
   readonly course: string;
