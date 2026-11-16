@@ -1,6 +1,6 @@
 import type { domain } from "@questify/core";
-import type { Application, Container, Graphics } from "pixi.js";
-import { useEffect, useRef, useState } from "react";
+import type { Application, Container } from "pixi.js";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServices, useShellState } from "../../shell/context";
 import type { CameraState } from "./map-model";
 
@@ -22,6 +22,23 @@ const STATE_COLORS: Record<domain.NodeState, number> = {
   available: 0xf59e0b,
   locked: 0x64748b,
 };
+
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 2.0;
+/** Pixels the pointer must travel before a press becomes a camera drag. */
+const DRAG_THRESHOLD_PX = 4;
+/** Two clicks on the same node inside this window open it. */
+const DOUBLE_CLICK_MS = 300;
+
+type Pixi = typeof import("pixi.js");
+
+interface Press {
+  readonly pointerX: number;
+  readonly pointerY: number;
+  readonly cameraX: number;
+  readonly cameraY: number;
+  dragging: boolean;
+}
 
 export function MapCanvas(props: MapCanvasProps) {
   const {
@@ -50,33 +67,41 @@ export function MapCanvas(props: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const appRef = useRef<Application | null>(null);
+  const pixiRef = useRef<Pixi | null>(null);
   const viewportRef = useRef<Container | null>(null);
+  /** Edges and nodes. Rebuilt when the roadmap, states or selection change. */
+  const sceneRef = useRef<Container | null>(null);
+  /** Completion bursts, drawn over the scene so a rebuild never restarts them. */
+  const pulseRef = useRef<Container | null>(null);
   const [appReady, setAppReady] = useState(false);
 
-  // 1. Initialize PixiJS application ONCE on mount
+  const nodesById = useMemo(
+    () => new Map(roadmap.nodes.map((node) => [node.id, node])),
+    [roadmap.nodes],
+  );
+
+  // Latest props for the wheel listener, which must stay attached across renders.
+  const latest = useRef({ camera, onCameraChange });
+  useEffect(() => {
+    latest.current = { camera, onCameraChange };
+  }, [camera, onCameraChange]);
+
+  // 1. Initialize the PixiJS application ONCE on mount.
+  // The canvas is handed to Pixi untouched: probing getContext() first would take the context and
+  // silently drop the `antialias` / `alpha` options passed to `app.init`.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return undefined;
 
     const mounted = { current: true };
     const isMounted = (): boolean => mounted.current;
 
-    // Dynamically check WebGL support
-    const gl =
-      canvas.getContext("webgl2") ||
-      canvas.getContext("webgl") ||
-      canvas.getContext("experimental-webgl");
-    if (!gl) {
-      // In jsdom or systems without WebGL, skip PixiJS initialization
-      return;
-    }
-
     void (async () => {
       try {
-        const { Application, Container } = await import("pixi.js");
+        const pixi = await import("pixi.js");
         if (!isMounted()) return;
 
-        const app = new Application();
+        const app = new pixi.Application();
         await app.init({
           canvas,
           width: canvas.clientWidth || 800,
@@ -92,17 +117,20 @@ export function MapCanvas(props: MapCanvasProps) {
           return;
         }
 
-        const viewport = new Container();
-        viewport.x = camera.x;
-        viewport.y = camera.y;
-        viewport.scale.set(camera.zoom);
+        const viewport = new pixi.Container();
+        const scene = new pixi.Container();
+        const pulse = new pixi.Container();
+        viewport.addChild(scene, pulse);
         app.stage.addChild(viewport);
 
+        pixiRef.current = pixi;
         appRef.current = app;
         viewportRef.current = viewport;
+        sceneRef.current = scene;
+        pulseRef.current = pulse;
         setAppReady(true);
       } catch {
-        // Fallback gracefully
+        // No WebGL: nothing to paint.
       }
     })();
 
@@ -111,207 +139,142 @@ export function MapCanvas(props: MapCanvasProps) {
       const app = appRef.current;
       if (app) {
         appRef.current = null;
+        pixiRef.current = null;
         viewportRef.current = null;
+        sceneRef.current = null;
+        pulseRef.current = null;
         app.destroy(false, { children: true });
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 2. Camera updates: update viewport position & zoom directly without WebGL recreation
+  // 2. Camera updates: a transform only, never a scene rebuild.
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
     viewport.x = camera.x;
     viewport.y = camera.y;
     viewport.scale.set(camera.zoom);
-  }, [camera.x, camera.y, camera.zoom]);
+  }, [camera.x, camera.y, camera.zoom, appReady]);
 
-  // 3. Scene content updates: draw edges, nodes and manage pulses
+  // 3. Scene content: edges and nodes. The old children are destroyed, not just detached, so
+  // Graphics and Text do not leak on every rebuild.
   useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport || !appReady) return;
+    const pixi = pixiRef.current;
+    const scene = sceneRef.current;
+    if (!pixi || !scene || !appReady) return;
 
-    let cleanupPulse: (() => void) | undefined;
+    for (const child of scene.removeChildren()) child.destroy({ children: true });
 
-    void (async () => {
-      try {
-        const { Container, Graphics, Text, TextStyle } = await import("pixi.js");
-        viewport.removeChildren();
+    const edgeGraphics = new pixi.Graphics();
+    scene.addChild(edgeGraphics);
 
-        // Draw edges
-        const edgeGraphics = new Graphics();
-        viewport.addChild(edgeGraphics);
+    for (const edge of placement.edges) {
+      const fromState = nodeStates.get(edge.from) ?? "locked";
+      const edgeColor = fromState === "done" ? doneColor : isLight ? lineColor : 0x475569;
+      const edgeAlpha = fromState === "locked" ? (isLight ? 0.7 : 0.3) : 0.85;
 
-        for (const edge of placement.edges) {
-          const fromState = nodeStates.get(edge.from) ?? "locked";
-          const edgeColor = fromState === "done" ? doneColor : isLight ? lineColor : 0x475569;
-          const edgeAlpha = fromState === "locked" ? (isLight ? 0.7 : 0.3) : 0.85;
+      edgeGraphics.stroke({ width: 2, color: edgeColor, alpha: edgeAlpha });
 
-          edgeGraphics.stroke({
-            width: 2,
-            color: edgeColor,
-            alpha: edgeAlpha,
-          });
-
-          if (edge.points.length > 0) {
-            const first = edge.points[0];
-            if (first) {
-              edgeGraphics.moveTo(first.x * 6, first.y * 16);
-              for (let i = 1; i < edge.points.length; i++) {
-                const pt = edge.points[i];
-                if (pt) edgeGraphics.lineTo(pt.x * 6, pt.y * 16);
-              }
-            }
-          }
-        }
-
-        // Draw nodes
-        const titleStyle = new TextStyle({
-          fontFamily: "Inter Variable, sans-serif",
-          fontSize: 12,
-          fill: isLight ? textColor : 0xffffff,
-          fontWeight: "500",
-        });
-
-        const kindStyle = new TextStyle({
-          fontFamily: "Inter Variable, sans-serif",
-          fontSize: 10,
-          fill: isLight ? mutedColor : 0x94a3b8,
-        });
-
-        const pulseItems: Array<{
-          graphic: Graphics;
-          width: number;
-          height: number;
-        }> = [];
-
-        for (const placed of placement.nodes) {
-          const node = roadmap.nodes.find((n) => n.id === placed.id);
-          const state = nodeStates.get(placed.id) ?? "locked";
-          const isSelected = placed.id === selectedNodeId;
-          const isPulsing = pulsingNodeIds?.has(placed.id) ?? false;
-
-          const nodeContainer = new Container();
-          nodeContainer.x = placed.x * 6;
-          nodeContainer.y = placed.y * 16;
-          nodeContainer.eventMode = "static";
-          nodeContainer.cursor = "pointer";
-
-          const boxWidth = placed.width * 6;
-          const boxHeight = placed.height * 16;
-
-          const box = new Graphics();
-          box.roundRect(0, 0, boxWidth, boxHeight, 8);
-          box.fill({
-            color:
-              state === "locked"
-                ? isLight
-                  ? surface2Color
-                  : 0x1e293b
-                : isLight
-                  ? surfaceColor
-                  : 0x1e293b,
-            alpha: state === "locked" ? (isLight ? 0.85 : 0.5) : 0.95,
-          });
-
-          const borderColor = STATE_COLORS[state];
-          box.stroke({
-            width: isSelected ? 3 : 1.5,
-            color: isSelected ? accentColor : borderColor,
-            alpha: state === "locked" ? (isLight ? 0.6 : 0.4) : 1.0,
-          });
-
-          nodeContainer.addChild(box);
-
-          if (isPulsing) {
-            const pulseGraphic = new Graphics();
-            nodeContainer.addChild(pulseGraphic);
-            pulseItems.push({
-              graphic: pulseGraphic,
-              width: boxWidth,
-              height: boxHeight,
-            });
-          }
-
-          const title = new Text({
-            text: node?.title ?? placed.id,
-            style: titleStyle,
-          });
-          title.x = 10;
-          title.y = 8;
-          nodeContainer.addChild(title);
-
-          const subText = `${node?.kind ?? "course"}${node?.hours ? ` • ${String(node.hours)}h` : ""}`;
-          const subtitle = new Text({ text: subText, style: kindStyle });
-          subtitle.x = 10;
-          subtitle.y = 26;
-          nodeContainer.addChild(subtitle);
-
-          let lastClickTime = 0;
-          nodeContainer.on("pointerdown", (e) => {
-            e.stopPropagation();
-            const now = Date.now();
-            if (now - lastClickTime < 350) {
-              onOpenNode(placed.id);
-            } else {
-              onSelectNode(placed.id);
-            }
-            lastClickTime = now;
-          });
-
-          viewport.addChild(nodeContainer);
-        }
-
-        if (pulseItems.length > 0) {
-          const PULSE_DURATION_MS = 800;
-          let pulseElapsed = 0;
-          const unsubScheduler = scheduler.subscribe((dtMs) => {
-            pulseElapsed += dtMs;
-            const t = Math.min(1, pulseElapsed / PULSE_DURATION_MS);
-            for (const item of pulseItems) {
-              const expand = 8 * Math.sin(t * Math.PI);
-              const alpha = Math.max(0, 1 - t);
-              item.graphic.clear();
-              item.graphic.roundRect(
-                -expand,
-                -expand,
-                item.width + expand * 2,
-                item.height + expand * 2,
-                8 + expand,
-              );
-              item.graphic.stroke({ width: 3, color: STATE_COLORS.done, alpha });
-            }
-            if (t >= 1) {
-              for (const item of pulseItems) {
-                item.graphic.clear();
-              }
-              return false;
-            }
-            return true;
-          });
-
-          cleanupPulse = unsubScheduler;
-        }
-      } catch {
-        // Fallback gracefully
+      const first = edge.points[0];
+      if (first === undefined) continue;
+      edgeGraphics.moveTo(first.x * 6, first.y * 16);
+      for (let i = 1; i < edge.points.length; i++) {
+        const pt = edge.points[i];
+        if (pt) edgeGraphics.lineTo(pt.x * 6, pt.y * 16);
       }
-    })();
+    }
 
-    return () => {
-      cleanupPulse?.();
-    };
+    const titleStyle = new pixi.TextStyle({
+      fontFamily: "Inter Variable, sans-serif",
+      fontSize: 12,
+      fill: isLight ? textColor : 0xffffff,
+      fontWeight: "500",
+    });
+
+    const kindStyle = new pixi.TextStyle({
+      fontFamily: "Inter Variable, sans-serif",
+      fontSize: 10,
+      fill: isLight ? mutedColor : 0x94a3b8,
+    });
+
+    for (const placed of placement.nodes) {
+      const node = nodesById.get(placed.id);
+      const state = nodeStates.get(placed.id) ?? "locked";
+      const isSelected = placed.id === selectedNodeId;
+
+      const nodeContainer = new pixi.Container();
+      nodeContainer.x = placed.x * 6;
+      nodeContainer.y = placed.y * 16;
+      nodeContainer.eventMode = "static";
+      nodeContainer.cursor = "pointer";
+
+      const boxWidth = placed.width * 6;
+      const boxHeight = placed.height * 16;
+
+      const box = new pixi.Graphics();
+      box.roundRect(0, 0, boxWidth, boxHeight, 8);
+      box.fill({
+        color:
+          state === "locked"
+            ? isLight
+              ? surface2Color
+              : 0x1e293b
+            : isLight
+              ? surfaceColor
+              : 0x1e293b,
+        alpha: state === "locked" ? (isLight ? 0.85 : 0.5) : 0.95,
+      });
+
+      box.stroke({
+        width: isSelected ? 3 : 1.5,
+        color: isSelected ? accentColor : STATE_COLORS[state],
+        alpha: state === "locked" ? (isLight ? 0.6 : 0.4) : 1.0,
+      });
+
+      nodeContainer.addChild(box);
+
+      const title = new pixi.Text({
+        text: node?.title ?? placed.id,
+        style: titleStyle,
+      });
+      title.x = 10;
+      title.y = 8;
+      nodeContainer.addChild(title);
+
+      const subText = `${node?.kind ?? "course"}${node?.hours ? ` • ${String(node.hours)}h` : ""}`;
+      const subtitle = new pixi.Text({ text: subText, style: kindStyle });
+      subtitle.x = 10;
+      subtitle.y = 26;
+      nodeContainer.addChild(subtitle);
+
+      // One click selects; a second click on the same spot opens the node.
+      let lastClick: { time: number; x: number; y: number } | null = null;
+      nodeContainer.on("pointerdown", (e) => {
+        e.stopPropagation();
+        const now = e.timeStamp;
+        const repeated =
+          lastClick !== null &&
+          now - lastClick.time < DOUBLE_CLICK_MS &&
+          Math.hypot(e.global.x - lastClick.x, e.global.y - lastClick.y) < 8;
+        if (repeated) {
+          lastClick = null;
+          onOpenNode(placed.id);
+          return;
+        }
+        lastClick = { time: now, x: e.global.x, y: e.global.y };
+        onSelectNode(placed.id);
+      });
+
+      scene.addChild(nodeContainer);
+    }
   }, [
     appReady,
     roadmap,
     placement,
     nodeStates,
-    pulsingNodeIds,
+    nodesById,
     selectedNodeId,
-    onSelectNode,
-    onOpenNode,
-    scheduler,
-    theme,
     isLight,
     textColor,
     mutedColor,
@@ -320,39 +283,98 @@ export function MapCanvas(props: MapCanvasProps) {
     surface2Color,
     accentColor,
     doneColor,
+    onSelectNode,
+    onOpenNode,
   ]);
 
-  // Pointer drag for camera pan
-  const isDragging = useRef(false);
-  const dragStart = useRef({ x: 0, y: 0 });
+  // 4. Completion bursts. Their own layer and effect, so selecting or panning never cuts one short.
+  useEffect(() => {
+    const pixi = pixiRef.current;
+    const pulse = pulseRef.current;
+    const ids = pulsingNodeIds;
+    if (!pixi || !pulse || !appReady || ids === undefined || ids.size === 0) return undefined;
+
+    const PULSE_DURATION_MS = 800;
+    const graphic = new pixi.Graphics();
+    pulse.addChild(graphic);
+    let elapsed = 0;
+
+    const stop = scheduler.subscribe((dtMs) => {
+      elapsed += dtMs;
+      const t = Math.min(1, elapsed / PULSE_DURATION_MS);
+      const expand = 8 * Math.sin(t * Math.PI);
+      const alpha = Math.max(0, 1 - t);
+      graphic.clear();
+      for (const id of ids) {
+        const placed = placement.nodes.find((n) => n.id === id);
+        if (placed === undefined) continue;
+        const boxWidth = placed.width * 6;
+        const boxHeight = placed.height * 16;
+        graphic.roundRect(
+          placed.x * 6 - expand,
+          placed.y * 16 - expand,
+          boxWidth + expand * 2,
+          boxHeight + expand * 2,
+          8 + expand,
+        );
+        graphic.stroke({ width: 3, color: STATE_COLORS.done, alpha });
+      }
+      return t < 1;
+    });
+
+    return () => {
+      stop();
+      graphic.removeFromParent();
+      graphic.destroy();
+    };
+  }, [appReady, pulsingNodeIds, placement, scheduler]);
+
+  // Pointer drag for panning. A press only becomes a drag after a few pixels, so clicking a node
+  // never nudges the camera.
+  const press = useRef<Press | null>(null);
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    isDragging.current = true;
-    dragStart.current = { x: e.clientX - camera.x, y: e.clientY - camera.y };
+    press.current = {
+      pointerX: e.clientX,
+      pointerY: e.clientY,
+      cameraX: camera.x,
+      cameraY: camera.y,
+      dragging: false,
+    };
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDragging.current) return;
-    onCameraChange({
-      ...camera,
-      x: e.clientX - dragStart.current.x,
-      y: e.clientY - dragStart.current.y,
-    });
+    const start = press.current;
+    if (!start) return;
+    const dx = e.clientX - start.pointerX;
+    const dy = e.clientY - start.pointerY;
+    if (!start.dragging) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+      start.dragging = true;
+    }
+    onCameraChange({ ...camera, x: start.cameraX + dx, y: start.cameraY + dy });
   };
 
   const handlePointerUp = () => {
-    isDragging.current = false;
+    press.current = null;
   };
 
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-    const newZoom = Math.min(2.0, Math.max(0.5, camera.zoom * zoomFactor));
-    onCameraChange({
-      ...camera,
-      zoom: newZoom,
-    });
-  };
+  // Native listener: React attaches `wheel` as passive, which makes preventDefault a no-op.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+      const { camera: current, onCameraChange: notify } = latest.current;
+      const newZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current.zoom * zoomFactor));
+      notify({ ...current, zoom: newZoom });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, []);
 
   return (
     <div
@@ -362,7 +384,6 @@ export function MapCanvas(props: MapCanvasProps) {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
-      onWheel={handleWheel}
       role="application"
       aria-label="Interactive roadmap canvas"
     >
