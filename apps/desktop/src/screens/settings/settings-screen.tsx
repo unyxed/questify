@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { DegradationState } from "../../motion";
 import { useAppConfig, useServices, useShellState } from "../../shell/context";
 import type { ProviderCheckResult } from "../../shell/diagnostics";
+import { DraftField } from "./draft-field";
 import { TargetsSection } from "./targets-section";
 import "./settings.css";
 
@@ -42,7 +43,7 @@ const TIER_LABELS: Record<number, string> = {
 };
 
 export function SettingsScreen() {
-  const { appConfig, diagnostics, shell, degradation } = useServices();
+  const { appConfig, diagnostics, shell, degradation, toasts } = useServices();
   const { config } = useAppConfig();
   const shellState = useShellState();
   const { editor } = shellState.settings;
@@ -94,6 +95,20 @@ export function SettingsScreen() {
     setTestResult(null);
     await appConfig.updateAI({ provider: newProvider });
   };
+
+  /**
+   * Writes one AI setting and reports a rejection: the config is validated before it is saved, so
+   * a malformed URL would otherwise vanish without a word. Returns the write so the field can keep
+   * the text pending until it is saved.
+   */
+  const saveAI = (patch: Partial<formats.AIConfig>, field: string): Promise<void> =>
+    appConfig.updateAI(patch).catch((error: unknown) => {
+      toasts.push({
+        severity: "error",
+        title: `${field} not saved`,
+        message: error instanceof Error ? error.message : "The config was rejected.",
+      });
+    });
 
   const handleTestConnection = async () => {
     if (config.ai.provider === "none") {
@@ -260,80 +275,67 @@ export function SettingsScreen() {
 
           {config.ai.provider === "openai_compat_http" ? (
             <>
-              <div className="settings-field">
-                <label htmlFor="openai-base-url" className="settings-field-label">
-                  Base URL
-                </label>
-                <input
-                  id="openai-base-url"
-                  aria-label="OpenAI Base URL"
-                  className="settings-input settings-input-mono"
-                  value={config.ai.openai_compat_http?.base_url ?? "http://localhost:11434/v1"}
-                  onChange={(e) => {
-                    appConfig
-                      .updateAI({
-                        openai_compat_http: {
-                          base_url: e.target.value,
-                          model: config.ai.openai_compat_http?.model ?? "qwen2.5-coder:7b",
-                          api_key_env:
-                            config.ai.openai_compat_http?.api_key_env ?? "OPENAI_API_KEY",
-                        },
-                      })
-                      .catch(() => undefined);
-                  }}
-                />
-              </div>
-              <div className="settings-field">
-                <label htmlFor="openai-model" className="settings-field-label">
-                  Model
-                </label>
-                <input
-                  id="openai-model"
-                  aria-label="OpenAI Model"
-                  className="settings-input settings-input-mono"
-                  value={config.ai.openai_compat_http?.model ?? "qwen2.5-coder:7b"}
-                  onChange={(e) => {
-                    appConfig
-                      .updateAI({
-                        openai_compat_http: {
-                          base_url:
-                            config.ai.openai_compat_http?.base_url ?? "http://localhost:11434/v1",
-                          model: e.target.value,
-                          api_key_env:
-                            config.ai.openai_compat_http?.api_key_env ?? "OPENAI_API_KEY",
-                        },
-                      })
-                      .catch(() => undefined);
-                  }}
-                />
-              </div>
+              <DraftField
+                id="openai-base-url"
+                label="Base URL"
+                ariaLabel="OpenAI Base URL"
+                mono
+                value={config.ai.openai_compat_http?.base_url ?? "http://localhost:11434/v1"}
+                onCommit={(baseUrl) => {
+                  return saveAI(
+                    {
+                      openai_compat_http: {
+                        base_url: baseUrl,
+                        model: config.ai.openai_compat_http?.model ?? "qwen2.5-coder:7b",
+                        api_key_env: config.ai.openai_compat_http?.api_key_env ?? "OPENAI_API_KEY",
+                      },
+                    },
+                    "Base URL",
+                  );
+                }}
+              />
+              <DraftField
+                id="openai-model"
+                label="Model"
+                ariaLabel="OpenAI Model"
+                mono
+                value={config.ai.openai_compat_http?.model ?? "qwen2.5-coder:7b"}
+                onCommit={(model) => {
+                  return saveAI(
+                    {
+                      openai_compat_http: {
+                        base_url:
+                          config.ai.openai_compat_http?.base_url ?? "http://localhost:11434/v1",
+                        model,
+                        api_key_env: config.ai.openai_compat_http?.api_key_env ?? "OPENAI_API_KEY",
+                      },
+                    },
+                    "Model",
+                  );
+                }}
+              />
             </>
           ) : null}
 
           {config.ai.provider === "anthropic_http" ? (
-            <>
-              <div className="settings-field">
-                <label htmlFor="anthropic-model" className="settings-field-label">
-                  Model
-                </label>
-                <input
-                  id="anthropic-model"
-                  aria-label="Anthropic Model"
-                  className="settings-input settings-input-mono"
-                  value={config.ai.anthropic_http?.model ?? "claude-sonnet-5-5"}
-                  onChange={(e) => {
-                    appConfig
-                      .updateAI({
-                        anthropic_http: {
-                          model: e.target.value,
-                          api_key_env: config.ai.anthropic_http?.api_key_env ?? "ANTHROPIC_API_KEY",
-                        },
-                      })
-                      .catch(() => undefined);
-                  }}
-                />
-              </div>
-            </>
+            <DraftField
+              id="anthropic-model"
+              label="Model"
+              ariaLabel="Anthropic Model"
+              mono
+              value={config.ai.anthropic_http?.model ?? "claude-sonnet-5-5"}
+              onCommit={(model) => {
+                return saveAI(
+                  {
+                    anthropic_http: {
+                      model,
+                      api_key_env: config.ai.anthropic_http?.api_key_env ?? "ANTHROPIC_API_KEY",
+                    },
+                  },
+                  "Model",
+                );
+              }}
+            />
           ) : null}
 
           <div className="settings-actions-row">

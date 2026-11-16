@@ -88,11 +88,24 @@ function createFakeShell(overrides?: Partial<app.ShellState>) {
   };
 }
 
+/** A toast store that records what would be shown, so a silent failure cannot pass a test. */
+function createFakeToasts() {
+  const toasts: { severity: string; title: string; message: string }[] = [];
+  return {
+    toasts,
+    push: (toast: { severity: string; title: string; message: string }) => {
+      toasts.push(toast);
+    },
+    subscribe: () => () => {},
+  };
+}
+
 async function mount(options?: {
   initialText?: string;
   diagnostics?: Diagnostics;
   shell?: ReturnType<typeof createFakeShell>;
   degradation?: AdaptiveDegradation;
+  toasts?: ReturnType<typeof createFakeToasts>;
 }) {
   const store = testing.createInMemoryConfigStore();
   store.text = options?.initialText ?? DEFAULT_CONFIG_TEXT;
@@ -113,6 +126,7 @@ async function mount(options?: {
           diagnostics,
           shell,
           degradation: options?.degradation,
+          toasts: options?.toasts ?? createFakeToasts(),
         } as unknown as ShellServices
       }
     >
@@ -209,12 +223,70 @@ model = "qwen2.5-coder:7b"
     expect(baseUrlInput.value).toBe("http://localhost:11434/v1");
 
     fireEvent.change(baseUrlInput, { target: { value: "http://127.0.0.1:8000/v1" } });
+    fireEvent.blur(baseUrlInput);
 
     await waitFor(() => {
       expect(appConfig.state.config.ai.openai_compat_http?.base_url).toBe(
         "http://127.0.0.1:8000/v1",
       );
     });
+  });
+
+  it("writes the config once when the field is committed, not once per keystroke", async () => {
+    const initialText = `
+format_version = 1
+[ai]
+provider = "openai_compat_http"
+[ai.openai_compat_http]
+base_url = "http://localhost:11434/v1"
+model = "qwen2.5-coder:7b"
+`;
+    const { appConfig } = await mount({ initialText });
+
+    const writes: string[] = [];
+    appConfig.subscribe(() => {
+      writes.push(appConfig.state.config.ai.openai_compat_http?.base_url ?? "");
+    });
+
+    const baseUrlInput = screen.getByLabelText<HTMLInputElement>("OpenAI Base URL");
+    const typed = "http://127.0.0.1:8000/v1";
+    for (let i = 1; i <= typed.length; i++) {
+      fireEvent.change(baseUrlInput, { target: { value: typed.slice(0, i) } });
+    }
+    // Nothing is written while typing.
+    expect(writes).toEqual([]);
+
+    fireEvent.keyDown(baseUrlInput, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(appConfig.state.config.ai.openai_compat_http?.base_url).toBe(typed);
+    });
+    expect(writes).toEqual([typed]);
+  });
+
+  it("reports a rejected write instead of dropping it silently", async () => {
+    const initialText = `
+format_version = 1
+[ai]
+provider = "openai_compat_http"
+[ai.openai_compat_http]
+base_url = "http://localhost:11434/v1"
+model = "qwen2.5-coder:7b"
+`;
+    const toasts = createFakeToasts();
+    const { appConfig } = await mount({ initialText, toasts });
+
+    const baseUrlInput = screen.getByLabelText<HTMLInputElement>("OpenAI Base URL");
+    fireEvent.change(baseUrlInput, { target: { value: "not a url" } });
+    fireEvent.keyDown(baseUrlInput, { key: "Enter" });
+
+    await waitFor(() => {
+      expect(toasts.toasts).toHaveLength(1);
+    });
+    expect(toasts.toasts[0]?.title).toBe("Base URL not saved");
+    expect(appConfig.state.config.ai.openai_compat_http?.base_url).toBe(
+      "http://localhost:11434/v1",
+    );
   });
 
   it("shows Model input when anthropic_http is selected and allows editing", async () => {
@@ -231,6 +303,7 @@ model = "claude-sonnet-5-5"
     expect(modelInput.value).toBe("claude-sonnet-5-5");
 
     fireEvent.change(modelInput, { target: { value: "claude-haiku-4" } });
+    fireEvent.blur(modelInput);
 
     await waitFor(() => {
       expect(appConfig.state.config.ai.anthropic_http?.model).toBe("claude-haiku-4");
