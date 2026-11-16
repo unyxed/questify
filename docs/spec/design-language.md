@@ -40,7 +40,7 @@ Everything in the shell (tokens, pane layout, rail, dock, keys, pet skin) is dat
 - **Inspector** (right, collapsible): contextual: hints (with XP cost), skills this lesson advances, source pointer and provenance, notes.
 - **Dock** (bottom): always-visible HUD: XP ring, level, streak flame, today's quest, the pet, and key hints.
 - **Window chrome** (ADR 0014): no native title bar. A slim title bar in the theme's background holds the drag region, the context title and minimize/maximize/close; it should read as part of the surface, like Zed. Few visible buttons: actions live behind the command bar and keys, not toolbars.
-- **Editor**: small practices use the built-in editor as the default (Vim mode and an animated caret as settings; the caret animates only through the shared scheduler and is a plain caret under reduce-motion, per `motion.md`). Large end-to-end and boss projects are meant for the user's main editor via "Open in Zed" (host path, or `zed --wsl` for the Linux target).
+- **Editor**: small practices use the built-in editor as the default (Vim mode and an animated caret as settings; the caret animates only through the shared scheduler and is a plain caret under reduce-motion, per `motion.md`; the Vim block cursor glides the same way as the thin one). Large end-to-end and boss projects are meant for the user's main editor via "Open in Zed" (host path, or `zed --wsl` for the Linux target).
 
 ## Tokens
 

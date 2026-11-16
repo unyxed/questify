@@ -26,7 +26,7 @@ XP gain (count-up, ring fill, floating +xp), level-up (banner, burst, pet reacti
 
 ## Adaptive degradation
 
-p95 frame time over 30 frames above 20 ms: turn liquid glass off first (ADR 0015; it falls back to flat solid surfaces), then reduce particle count, then cap at 30 fps, then disable particles. Choice persists per machine. Video playback suspends non-essential effects.
+p95 frame time over 30 frames above 20 ms: turn liquid glass off first (ADR 0015; it falls back to flat solid surfaces), then reduce particle count, then cap at 30 fps, then disable particles. Choice persists per machine, so a wrong choice from a slow first run (a cold start, a background build) sticks; Settings > Motion & Effects shows the current tier and can reset it (command bar `motion.reset`). Video playback suspends non-essential effects.
 
 ## Testing
 

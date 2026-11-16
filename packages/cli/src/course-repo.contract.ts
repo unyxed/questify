@@ -82,13 +82,14 @@ export function courseRepoContract(name: string, make: MakeRepo): void {
         expect(await repo.readText("missing-course", "course.toml")).toBeNull();
       }));
 
+    // 2,100 files is real disk work; on Windows the write alone can pass the 5 s default.
     it("caps a recursive listing at 2000 files", () => {
       const many: Record<string, string> = { "alpha/course.toml": "a" };
       for (let i = 0; i < 2_100; i++) many[`alpha/many/f${String(i)}.txt`] = "x";
       return withRepo(async (repo) => {
         expect(await repo.listFiles("alpha", "many")).toHaveLength(2_000);
       }, many);
-    });
+    }, 30_000);
 
     it("refuses files larger than 1 MB", () =>
       withRepo(async (repo) => {
