@@ -34,7 +34,64 @@ function createFakeDiagnostics(overrides?: Partial<Diagnostics>): Diagnostics {
   };
 }
 
-async function mount(options?: { initialText?: string; diagnostics?: Diagnostics }) {
+function createFakeShell(overrides?: Partial<app.ShellState>) {
+  const listeners = new Set<() => void>();
+  const state: app.ShellState = {
+    ready: true,
+    settings: {
+      format_version: 1,
+      theme: "system",
+      themes: { light: "default-light", dark: "default-dark" },
+      layout: "study",
+      reduceMotion: "system",
+      glass: "auto",
+      editor: { vim: false, animatedCaret: true },
+    },
+    theme: {
+      name: "default-dark",
+    } as unknown as app.ShellState["theme"],
+    art: {},
+    layoutName: "study",
+    layout: { name: "study" } as unknown as app.ShellState["layout"],
+    issues: [],
+    ...overrides,
+  };
+
+  const notify = () => {
+    listeners.forEach((l) => {
+      l();
+    });
+  };
+
+  const updateSettings = vi.fn().mockImplementation((patch: app.SettingsPatch) => {
+    if (patch.editor) {
+      state.settings.editor = {
+        ...state.settings.editor,
+        ...patch.editor,
+      };
+    }
+    notify();
+    return Promise.resolve();
+  });
+
+  return {
+    state,
+    subscribe: (l: () => void) => {
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+    updateSettings,
+    notify,
+  };
+}
+
+async function mount(options?: {
+  initialText?: string;
+  diagnostics?: Diagnostics;
+  shell?: ReturnType<typeof createFakeShell>;
+}) {
   const store = testing.createInMemoryConfigStore();
   store.text = options?.initialText ?? DEFAULT_CONFIG_TEXT;
   const appConfig = new app.AppConfig({
@@ -44,6 +101,7 @@ async function mount(options?: { initialText?: string; diagnostics?: Diagnostics
   await appConfig.load();
 
   const diagnostics = options?.diagnostics ?? createFakeDiagnostics();
+  const shell = options?.shell ?? createFakeShell();
 
   render(
     <ShellProvider
@@ -51,6 +109,7 @@ async function mount(options?: { initialText?: string; diagnostics?: Diagnostics
         {
           appConfig,
           diagnostics,
+          shell,
         } as unknown as ShellServices
       }
     >
@@ -58,7 +117,7 @@ async function mount(options?: { initialText?: string; diagnostics?: Diagnostics
     </ShellProvider>,
   );
 
-  return { appConfig, diagnostics, store };
+  return { appConfig, diagnostics, store, shell };
 }
 
 describe("SettingsScreen", () => {
@@ -66,6 +125,32 @@ describe("SettingsScreen", () => {
     await mount();
     const select = screen.getByLabelText<HTMLSelectElement>("Active AI provider");
     expect(select.value).toBe("none");
+  });
+
+  it("renders editor preferences for animated caret and vim mode", async () => {
+    await mount();
+    const caretToggle = screen.getByLabelText<HTMLInputElement>("Animated cursor");
+    const vimToggle = screen.getByLabelText<HTMLInputElement>("Vim mode");
+    expect(caretToggle.checked).toBe(true);
+    expect(vimToggle.checked).toBe(false);
+  });
+
+  it("toggling animated cursor updates shell settings", async () => {
+    const { shell } = await mount();
+    const caretToggle = screen.getByLabelText<HTMLInputElement>("Animated cursor");
+    fireEvent.click(caretToggle);
+    expect(shell.updateSettings).toHaveBeenCalledWith({
+      editor: { animatedCaret: false },
+    });
+  });
+
+  it("toggling vim mode updates shell settings", async () => {
+    const { shell } = await mount();
+    const vimToggle = screen.getByLabelText<HTMLInputElement>("Vim mode");
+    fireEvent.click(vimToggle);
+    expect(shell.updateSettings).toHaveBeenCalledWith({
+      editor: { vim: true },
+    });
   });
 
   it("switching provider updates appConfig and notifies subscribers immediately", async () => {

@@ -3,13 +3,14 @@ import {
   AlertCircle,
   Bot,
   Check,
+  Code2,
   FolderOpen,
   RefreshCw,
   Settings as SettingsIcon,
   Terminal,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useAppConfig, useServices } from "../../shell/context";
+import { useAppConfig, useServices, useShellState } from "../../shell/context";
 import type { ProviderCheckResult } from "../../shell/diagnostics";
 import { TargetsSection } from "./targets-section";
 import "./settings.css";
@@ -30,8 +31,10 @@ const PROVIDERS: readonly { readonly id: AIProviderName; readonly label: string 
 ];
 
 export function SettingsScreen() {
-  const { appConfig, diagnostics } = useServices();
+  const { appConfig, diagnostics, shell } = useServices();
   const { config } = useAppConfig();
+  const shellState = useShellState();
+  const { editor } = shellState.settings;
 
   const [testResult, setTestResult] = useState<ProviderCheckResult | null>(null);
   const [testing, setTesting] = useState(false);
@@ -90,6 +93,14 @@ export function SettingsScreen() {
     }
   };
 
+  const handleToggleAnimatedCaret = async (checked: boolean) => {
+    await shell.updateSettings({ editor: { animatedCaret: checked } });
+  };
+
+  const handleToggleVim = async (checked: boolean) => {
+    await shell.updateSettings({ editor: { vim: checked } });
+  };
+
   return (
     <section className="settings" aria-label="Settings">
       <div className="settings-header">
@@ -98,8 +109,63 @@ export function SettingsScreen() {
           <h1 className="settings-title">Settings & Diagnostics</h1>
         </div>
         <p className="settings-subtitle">
-          Configure your AI hint provider and inspect system diagnostics.
+          Configure editor preferences, AI hint provider, and inspect system diagnostics.
         </p>
+      </div>
+
+      <div className="settings-section">
+        <div className="settings-section-header">
+          <h2 className="settings-section-title">
+            <Code2 size={16} /> Code Editor
+          </h2>
+          <p className="settings-section-desc">
+            Configure the built-in lesson code editor, cursor animations, and keybindings.
+          </p>
+        </div>
+
+        <div className="settings-toggle-group">
+          <div className="settings-toggle-row">
+            <div className="settings-toggle-info">
+              <span className="settings-toggle-label">Animated Cursor</span>
+              <span className="settings-toggle-desc">
+                Smoothly glides the caret when typing and moving (disabled under reduce-motion).
+              </span>
+            </div>
+            <label className="settings-switch">
+              <input
+                type="checkbox"
+                aria-label="Animated cursor"
+                data-testid="toggle-animated-caret"
+                checked={editor.animatedCaret}
+                onChange={(e) => {
+                  handleToggleAnimatedCaret(e.target.checked).catch(() => undefined);
+                }}
+              />
+              <span className="settings-switch-slider" />
+            </label>
+          </div>
+
+          <div className="settings-toggle-row">
+            <div className="settings-toggle-info">
+              <span className="settings-toggle-label">Vim Emulation</span>
+              <span className="settings-toggle-desc">
+                Modal Vim keybindings and animated block cursor navigation.
+              </span>
+            </div>
+            <label className="settings-switch">
+              <input
+                type="checkbox"
+                aria-label="Vim mode"
+                data-testid="toggle-vim-mode"
+                checked={editor.vim}
+                onChange={(e) => {
+                  handleToggleVim(e.target.checked).catch(() => undefined);
+                }}
+              />
+              <span className="settings-switch-slider" />
+            </label>
+          </div>
+        </div>
       </div>
 
       <div className="settings-section">

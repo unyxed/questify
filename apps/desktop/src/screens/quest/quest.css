@@ -343,7 +343,7 @@
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-sm);
   background: var(--color-accent);
-  color: var(--color-bg);
+  color: var(--color-surface);
   font-weight: 500;
   cursor: pointer;
 }
@@ -455,7 +455,7 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-bg) 40%, transparent);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-text) 16%, transparent);
 }
 
 .modal-header {
@@ -536,13 +536,13 @@
 .modal-confirm {
   border: 1px solid var(--color-accent);
   background: var(--color-accent);
-  color: var(--color-bg);
+  color: var(--color-surface);
 }
 
 .modal-confirm.danger {
   border-color: var(--color-danger);
   background: var(--color-danger);
-  color: var(--color-bg);
+  color: var(--color-surface);
 }
 
 /* Tutor Q&A and Ask Tutor */

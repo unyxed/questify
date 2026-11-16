@@ -98,6 +98,7 @@
 .settings-input:focus,
 .settings-select:focus {
   border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
 }
 
 .settings-input-mono {
@@ -154,8 +155,8 @@
 }
 
 .settings-status-error {
-  border-color: var(--state-locked);
-  color: var(--state-locked);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .settings-log-viewer {
@@ -189,4 +190,85 @@
 .settings-log-empty {
   color: var(--color-muted);
   font-style: italic;
+}
+
+.settings-toggle-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  gap: 16px;
+}
+
+.settings-toggle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-toggle-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.settings-toggle-desc {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.settings-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.settings-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.settings-switch-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: var(--color-surface2);
+  border: 1px solid var(--color-line);
+  transition: 0.2s;
+  border-radius: var(--radius-full, 9999px);
+}
+
+.settings-switch-slider:before {
+  position: absolute;
+  content: "";
+  height: 14px;
+  width: 14px;
+  left: 3px;
+  bottom: 3px;
+  background-color: var(--color-muted);
+  transition: 0.2s;
+  border-radius: var(--radius-full, 9999px);
+}
+
+.settings-switch input:checked + .settings-switch-slider {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.settings-switch input:checked + .settings-switch-slider:before {
+  transform: translateX(18px);
+  background-color: var(--color-surface);
+}
+
+.settings-switch input:focus-visible + .settings-switch-slider {
+  box-shadow: 0 0 0 2px var(--color-focus);
 }

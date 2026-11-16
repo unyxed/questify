@@ -56,12 +56,12 @@
     color 120ms;
 }
 .titlebar-buttons button:hover {
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
   color: var(--color-text);
 }
 .titlebar-buttons button.close:hover {
   background: var(--color-danger);
-  color: var(--color-bg);
+  color: var(--color-surface);
 }
 
 /* ---- Body: rail + stage ---- */
@@ -94,12 +94,13 @@
     color 120ms;
 }
 .rail-item:hover {
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
   color: var(--color-text);
 }
 .rail-item[aria-current="page"] {
   background: var(--color-surface);
   color: var(--color-accent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-text) 8%, transparent);
 }
 .rail-item[aria-current="page"]::before {
   content: "";
@@ -195,7 +196,7 @@
   white-space: nowrap;
   pointer-events: none;
   z-index: 100;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-bg) 60%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-text) 12%, transparent);
 }
 .dock-pet-speech-arrow {
   position: absolute;
