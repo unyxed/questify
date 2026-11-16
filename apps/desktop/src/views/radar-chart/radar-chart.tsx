@@ -12,17 +12,27 @@ export function RadarChart(props: RadarChartProps) {
   const { stats, size = 260, showTags = true } = props;
 
   const model = useMemo(() => {
-    return domain.computeRadarChart(stats, { size, rings: 5, labelOffset: 20 });
+    // Normalized: the best attribute reaches the outer ring and the rest show their share, so the
+    // polygon says something about the profile instead of every axis reading the same fraction.
+    return domain.computeRadarChart(stats, {
+      size,
+      rings: 5,
+      labelOffset: 20,
+      normalize: true,
+    });
   }, [stats, size]);
 
   return (
-    <div className="radar-chart-container" aria-label="Stat Radar Chart">
+    <div className="radar-chart-container" aria-label="Attribute profile">
       <svg
         className="radar-svg"
         width={model.size}
         height={model.size}
         viewBox={`0 0 ${String(model.size)} ${String(model.size)}`}
-        aria-hidden="true"
+        role="img"
+        aria-label={model.axes
+          .map((axis) => `${axis.label} ${String(axis.value)} of ${String(axis.maxValue)}`)
+          .join(", ")}
       >
         {/* Concentric Spider Web Rings */}
         {model.webRings.map((ring, index) => (
@@ -58,7 +68,7 @@ export function RadarChart(props: RadarChartProps) {
             r={3.5}
             className="radar-vertex"
           >
-            <title>{`${axis.label}: ${String(axis.value)} / ${String(axis.maxValue)}`}</title>
+            <title>{`${axis.label}: ${String(axis.value)} of ${String(axis.maxValue)}`}</title>
           </circle>
         ))}
 
@@ -84,6 +94,8 @@ export function RadarChart(props: RadarChartProps) {
           ))}
         </div>
       ) : null}
+
+      <p className="radar-note">Shape is relative to your strongest attribute.</p>
     </div>
   );
 }

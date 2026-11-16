@@ -1,4 +1,5 @@
 import type { ProgressSnapshot } from "./progress-projection";
+import { DEFAULT_FREEZE_RULES } from "./streak";
 
 export interface RadarAxisInput {
   readonly key: string;
@@ -20,6 +21,12 @@ export interface RadarAxisModel {
   readonly labelPoint: RadarPoint;
   readonly value: number;
   readonly maxValue: number;
+  /** How far along this axis's own scale the value is (0 to 1). */
+  readonly rawFraction: number;
+  /**
+   * Where the point is drawn. Equal to `rawFraction` unless the chart normalizes to the strongest
+   * axis, in which case the best axis is 1 and the rest are their share of it.
+   */
   readonly fraction: number;
   readonly dataPoint: RadarPoint;
 }
@@ -43,6 +50,13 @@ export interface RadarOptions {
   readonly size?: number;
   readonly rings?: number;
   readonly labelOffset?: number;
+  /**
+   * Draw the axes relative to the strongest one instead of to each axis's own `maxValue`: the best
+   * axis reaches the outer ring and the others show their share of it. This is a profile (how your
+   * attributes compare to each other), not an absolute reading; `value`, `maxValue` and
+   * `rawFraction` keep the absolute numbers for the tags.
+   */
+  readonly normalize?: boolean;
 }
 
 /**
@@ -68,6 +82,14 @@ export function computeRadarChart(
   const axisModels: RadarAxisModel[] = [];
   const dataPoints: RadarPoint[] = [];
 
+  const rawFractions = axes.map((axis) =>
+    axis.maxValue > 0 ? Math.min(1, Math.max(0, axis.value / axis.maxValue)) : 0,
+  );
+  // With `normalize` the strongest axis defines the outer ring; without it every axis uses its own
+  // `maxValue` and `scale` stays 1.
+  const strongest = rawFractions.reduce((max, f) => (f > max ? f : max), 0);
+  const scale = options?.normalize === true && strongest > 0 ? strongest : 1;
+
   for (let i = 0; i < count; i++) {
     const axis = axes[i];
     if (!axis) {
@@ -88,7 +110,8 @@ export function computeRadarChart(
       y: center.y + (radius + labelOffset) * sin,
     };
 
-    const fraction = axis.maxValue > 0 ? Math.min(1, Math.max(0, axis.value / axis.maxValue)) : 0;
+    const rawFraction = rawFractions[i] ?? 0;
+    const fraction = Math.min(1, rawFraction / scale);
 
     const dataPoint: RadarPoint = {
       x: center.x + radius * fraction * cos,
@@ -104,6 +127,7 @@ export function computeRadarChart(
       labelPoint,
       value: axis.value,
       maxValue: axis.maxValue,
+      rawFraction,
       fraction,
       dataPoint,
     });
@@ -149,20 +173,37 @@ export function computeRadarChart(
   };
 }
 
+/**
+ * The top of each attribute axis: what counts as a full bar. Round numbers, chosen to outlast a
+ * personal course library (5000 XP is about level 10), not promises the app makes. Only the ratio
+ * to the value matters, so changing one retunes the axis instead of breaking it.
+ */
+export const RPG_AXIS_TARGETS = {
+  xp: 5000,
+  lessons: 60,
+  cleanPasses: 40,
+  streakDays: 30,
+  level: 20,
+  hintlessCompletions: 40,
+} as const;
+
 export interface RpgVitals {
-  readonly hp: number; // Health/energy percentage (0-100)
-  readonly focus: number; // Focus percentage (0-100)
-  readonly motivation: number; // Motivation percentage (0-100)
+  /** Rest days left as a share of the allowance (progression.md): how much slack the streak has. */
+  readonly energy: number;
+  /** Share of completed lessons passed with no failed submit, as a percentage. */
+  readonly focus: number;
 }
 
 /**
- * Derives 6 dark anime RPG stats from the player's event-log progress projection:
- * - Intel: Total XP earned
- * - Craft: Lessons completed
- * - Psyche: Clean passes (no failed submits)
- * - Physical: Streak momentum
- * - Core: Level reached
- * - Spiritual: Hint mastery (lessons completed without hints)
+ * Derives the 6 RPG attributes from the event log's projection. Each axis carries the real value and
+ * the target it is measured against, so a reader can always see the absolute progress behind the
+ * shape:
+ * - Intel: total XP
+ * - Craft: lessons completed
+ * - Psyche: clean passes (no failed submits)
+ * - Physical: current streak
+ * - Core: level
+ * - Spiritual: lessons completed without a hint
  */
 export function deriveRpgStats(snapshot: ProgressSnapshot): readonly RadarAxisInput[] {
   let completedCount = 0;
@@ -177,56 +218,68 @@ export function deriveRpgStats(snapshot: ProgressSnapshot): readonly RadarAxisIn
     }
   }
 
-  const streakDays = snapshot.streak.current;
-
   return [
     {
       key: "intel",
       label: "Intel",
       value: snapshot.xp,
-      maxValue: Math.max(1000, snapshot.xp * 1.5),
+      maxValue: RPG_AXIS_TARGETS.xp,
     },
     {
       key: "craft",
       label: "Craft",
       value: completedCount,
-      maxValue: Math.max(20, completedCount * 1.5),
+      maxValue: RPG_AXIS_TARGETS.lessons,
     },
     {
       key: "psyche",
       label: "Psyche",
       value: cleanPassCount,
-      maxValue: Math.max(20, cleanPassCount * 1.5),
+      maxValue: RPG_AXIS_TARGETS.cleanPasses,
     },
     {
       key: "physical",
       label: "Physical",
-      value: streakDays,
-      maxValue: Math.max(30, streakDays * 1.5),
+      value: snapshot.streak.current,
+      maxValue: RPG_AXIS_TARGETS.streakDays,
     },
     {
       key: "core",
       label: "Core",
       value: snapshot.level,
-      maxValue: Math.max(10, snapshot.level * 1.5),
+      maxValue: RPG_AXIS_TARGETS.level,
     },
     {
       key: "spiritual",
       label: "Spiritual",
       value: noHintCount,
-      maxValue: Math.max(20, noHintCount * 1.5),
+      maxValue: RPG_AXIS_TARGETS.hintlessCompletions,
     },
   ];
 }
 
 /**
- * Derives vitals/energy bars from streak and daily activity.
+ * Derives the two vitals that the event log can actually answer: how much rest-day allowance is
+ * left, and how often a completed lesson was passed on the first clean submit. Both read 0 for a
+ * fresh profile rather than inventing a floor.
  */
 export function deriveRpgVitals(snapshot: ProgressSnapshot): RpgVitals {
-  const hasStreak = snapshot.streak.current > 0;
-  const hp = hasStreak ? 100 : Math.max(30, 100 - (snapshot.streak.freezesLeft === 0 ? 35 : 0));
-  const focus = Math.min(100, Math.max(20, snapshot.streak.current * 10 + (hasStreak ? 20 : 0)));
-  const motivation = Math.min(100, Math.max(40, snapshot.level * 8 + (hasStreak ? 30 : 0)));
+  const allowances = DEFAULT_FREEZE_RULES.freezes;
+  const energy =
+    allowances > 0
+      ? Math.round(
+          (Math.max(0, Math.min(allowances, snapshot.streak.freezesLeft)) / allowances) * 100,
+        )
+      : 0;
 
-  return { hp, focus, motivation };
+  let completedCount = 0;
+  let cleanPassCount = 0;
+  for (const status of snapshot.lessons.values()) {
+    if (status.status !== "completed") continue;
+    completedCount++;
+    if (status.failedSubmits === 0) cleanPassCount++;
+  }
+
+  const focus = completedCount > 0 ? Math.round((cleanPassCount / completedCount) * 100) : 0;
+  return { energy, focus };
 }

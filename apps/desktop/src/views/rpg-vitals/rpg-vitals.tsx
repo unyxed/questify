@@ -1,39 +1,39 @@
 import type { domain } from "@questify/core";
-import { Heart, Sparkles, Target } from "lucide-react";
+import { Heart, Target } from "lucide-react";
 import "./rpg-vitals.css";
 
 export interface RpgVitalsProps {
   readonly vitals: domain.RpgVitals;
 }
 
+/**
+ * Two bars the event log can answer honestly: rest days still available, and the share of completed
+ * lessons passed on a clean submit. A fresh profile reads 0% for both instead of a made-up floor.
+ */
 export function RpgVitals(props: RpgVitalsProps) {
   const { vitals } = props;
 
   const items = [
     {
-      kind: "hp",
+      kind: "energy",
       label: "Energy",
-      value: vitals.hp,
+      hint: "Rest days left. A rest day keeps your streak when you miss a single day.",
+      value: vitals.energy,
       Icon: Heart,
     },
     {
       kind: "focus",
       label: "Focus",
+      hint: "Share of completed lessons passed with no failed submit.",
       value: vitals.focus,
       Icon: Target,
-    },
-    {
-      kind: "motivation",
-      label: "Motivation",
-      value: vitals.motivation,
-      Icon: Sparkles,
     },
   ] as const;
 
   return (
     <div className="rpg-vitals" aria-label="Player Vitals">
       {items.map((item) => (
-        <div key={item.kind} className="rpg-vital-item">
+        <div key={item.kind} className="rpg-vital-item" title={item.hint}>
           <div className="rpg-vital-header">
             <span className="rpg-vital-label">
               <item.Icon size={12} strokeWidth={2} aria-hidden="true" />

@@ -51,14 +51,10 @@
   transition: width var(--motion-duration-base, 300ms) var(--motion-ease-out, ease-out);
 }
 
-.rpg-vital-fill[data-kind="hp"] {
+.rpg-vital-fill[data-kind="energy"] {
   background: var(--color-danger);
 }
 
 .rpg-vital-fill[data-kind="focus"] {
   background: var(--color-accent);
-}
-
-.rpg-vital-fill[data-kind="motivation"] {
-  background: var(--color-success);
 }
