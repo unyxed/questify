@@ -1,7 +1,7 @@
 import type { domain } from "@questify/core";
 import type { Application, Container, Graphics } from "pixi.js";
 import { useEffect, useRef, useState } from "react";
-import { useServices } from "../../shell/context";
+import { useServices, useShellState } from "../../shell/context";
 import { useReduceMotion } from "../../theme/use-reduce-motion";
 import { computeTreeLayout, type TreeLayoutResult } from "./tree-layout";
 import { clampZoom, type CameraState } from "./tree-model";
@@ -36,6 +36,13 @@ export function TreeCanvas(props: TreeCanvasProps) {
   } = props;
 
   const { scheduler } = useServices();
+  const { theme } = useShellState();
+  const isLight = theme.scheme === "light";
+  const textColor = Number.parseInt(theme.colors.text.replace("#", ""), 16);
+  const mutedColor = Number.parseInt(theme.colors.muted.replace("#", ""), 16);
+  const lineColor = Number.parseInt(theme.colors.line.replace("#", ""), 16);
+  const surfaceColor = Number.parseInt(theme.colors.surface.replace("#", ""), 16);
+  const surface2Color = Number.parseInt(theme.extras.surface2.replace("#", ""), 16);
   const reduceMotion = useReduceMotion();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -153,7 +160,13 @@ export function TreeCanvas(props: TreeCanvasProps) {
 
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, 24, 0, Math.PI * 2);
-      ctx.fillStyle = node.locked ? "#1e293b" : "#0f172a";
+      ctx.fillStyle = node.locked
+        ? isLight
+          ? theme.extras.surface2
+          : "#1e293b"
+        : isLight
+          ? theme.colors.surface
+          : "#0f172a";
       ctx.fill();
       ctx.lineWidth = isSelected ? 3 : 2;
       ctx.strokeStyle = isSelected
@@ -161,7 +174,9 @@ export function TreeCanvas(props: TreeCanvasProps) {
         : node.tier === "master"
           ? "#22c55e"
           : node.locked
-            ? "#334155"
+            ? isLight
+              ? theme.colors.line
+              : "#334155"
             : "#a855f7";
       ctx.stroke();
 
@@ -176,13 +191,13 @@ export function TreeCanvas(props: TreeCanvasProps) {
 
       // Title
       ctx.font = "11px sans-serif";
-      ctx.fillStyle = node.locked ? "#64748b" : "#f8fafc";
+      ctx.fillStyle = node.locked ? theme.colors.muted : theme.colors.text;
       ctx.textAlign = "center";
       ctx.fillText(node.title, pos.x, pos.y + 40);
     }
 
     ctx.restore();
-  }, [appReady, layout, camera, selectedNodeId, snapshot]);
+  }, [appReady, layout, camera, selectedNodeId, snapshot, theme, isLight]);
 
   // 4. PixiJS scene content rendering with animations
   useEffect(() => {
@@ -201,8 +216,8 @@ export function TreeCanvas(props: TreeCanvasProps) {
         viewport.addChild(edgeGraphics);
 
         for (const edge of layout.edges) {
-          const color = edge.unlocked ? 0xa855f7 : 0x334155;
-          const alpha = edge.unlocked ? 0.8 : 0.3;
+          const color = edge.unlocked ? 0xa855f7 : isLight ? lineColor : 0x334155;
+          const alpha = edge.unlocked ? 0.85 : isLight ? 0.6 : 0.3;
 
           edgeGraphics.stroke({ width: edge.unlocked ? 2.5 : 1.5, color, alpha });
           edgeGraphics.moveTo(edge.fromPos.x, edge.fromPos.y);
@@ -213,14 +228,14 @@ export function TreeCanvas(props: TreeCanvasProps) {
         const titleStyle = new TextStyle({
           fontFamily: "Inter Variable, sans-serif",
           fontSize: 11,
-          fill: 0xf8fafc,
+          fill: isLight ? textColor : 0xf8fafc,
           fontWeight: "500",
         });
 
         const lockedTitleStyle = new TextStyle({
           fontFamily: "Inter Variable, sans-serif",
           fontSize: 11,
-          fill: 0x64748b,
+          fill: isLight ? mutedColor : 0x64748b,
           fontWeight: "400",
         });
 
@@ -250,8 +265,21 @@ export function TreeCanvas(props: TreeCanvasProps) {
 
           // Base background circle
           nodeG.circle(0, 0, 24);
-          nodeG.fill({ color: node.locked ? 0x1e293b : 0x0f172a, alpha: 0.95 });
-          nodeG.stroke({ width: 2, color: node.locked ? 0x334155 : tierColor, alpha: 0.8 });
+          nodeG.fill({
+            color: node.locked
+              ? isLight
+                ? surface2Color
+                : 0x1e293b
+              : isLight
+                ? surfaceColor
+                : 0x0f172a,
+            alpha: 0.95,
+          });
+          nodeG.stroke({
+            width: 2,
+            color: node.locked ? (isLight ? lineColor : 0x334155) : tierColor,
+            alpha: isLight ? 1.0 : 0.8,
+          });
 
           // Progress Arc (radial track)
           if (node.fraction > 0) {
@@ -339,6 +367,13 @@ export function TreeCanvas(props: TreeCanvasProps) {
     scheduler,
     onSelectNode,
     onOpenLesson,
+    theme,
+    isLight,
+    textColor,
+    mutedColor,
+    lineColor,
+    surfaceColor,
+    surface2Color,
   ]);
 
   // Pointer drag for panning

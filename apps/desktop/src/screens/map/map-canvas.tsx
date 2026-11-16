@@ -1,7 +1,7 @@
 import type { domain } from "@questify/core";
 import type { Application, Container, Graphics } from "pixi.js";
 import { useEffect, useRef, useState } from "react";
-import { useServices } from "../../shell/context";
+import { useServices, useShellState } from "../../shell/context";
 import type { CameraState } from "./map-model";
 
 export interface MapCanvasProps {
@@ -37,6 +37,15 @@ export function MapCanvas(props: MapCanvasProps) {
   } = props;
 
   const { scheduler } = useServices();
+  const { theme } = useShellState();
+  const isLight = theme.scheme === "light";
+  const textColor = Number.parseInt(theme.colors.text.replace("#", ""), 16);
+  const mutedColor = Number.parseInt(theme.colors.muted.replace("#", ""), 16);
+  const lineColor = Number.parseInt(theme.colors.line.replace("#", ""), 16);
+  const surfaceColor = Number.parseInt(theme.colors.surface.replace("#", ""), 16);
+  const surface2Color = Number.parseInt(theme.extras.surface2.replace("#", ""), 16);
+  const accentColor = Number.parseInt(theme.colors.accent.replace("#", ""), 16);
+  const doneColor = Number.parseInt(theme.extras.states.done.replace("#", ""), 16);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -136,8 +145,8 @@ export function MapCanvas(props: MapCanvasProps) {
 
         for (const edge of placement.edges) {
           const fromState = nodeStates.get(edge.from) ?? "locked";
-          const edgeColor = fromState === "done" ? 0x3b82f6 : 0x475569;
-          const edgeAlpha = fromState === "locked" ? 0.3 : 0.8;
+          const edgeColor = fromState === "done" ? doneColor : isLight ? lineColor : 0x475569;
+          const edgeAlpha = fromState === "locked" ? (isLight ? 0.7 : 0.3) : 0.85;
 
           edgeGraphics.stroke({
             width: 2,
@@ -161,14 +170,14 @@ export function MapCanvas(props: MapCanvasProps) {
         const titleStyle = new TextStyle({
           fontFamily: "Inter Variable, sans-serif",
           fontSize: 12,
-          fill: 0xffffff,
+          fill: isLight ? textColor : 0xffffff,
           fontWeight: "500",
         });
 
         const kindStyle = new TextStyle({
           fontFamily: "Inter Variable, sans-serif",
           fontSize: 10,
-          fill: 0x94a3b8,
+          fill: isLight ? mutedColor : 0x94a3b8,
         });
 
         const pulseItems: Array<{
@@ -194,13 +203,23 @@ export function MapCanvas(props: MapCanvasProps) {
 
           const box = new Graphics();
           box.roundRect(0, 0, boxWidth, boxHeight, 8);
-          box.fill({ color: 0x1e293b, alpha: state === "locked" ? 0.5 : 0.9 });
+          box.fill({
+            color:
+              state === "locked"
+                ? isLight
+                  ? surface2Color
+                  : 0x1e293b
+                : isLight
+                  ? surfaceColor
+                  : 0x1e293b,
+            alpha: state === "locked" ? (isLight ? 0.85 : 0.5) : 0.95,
+          });
 
           const borderColor = STATE_COLORS[state];
           box.stroke({
             width: isSelected ? 3 : 1.5,
-            color: isSelected ? 0x60a5fa : borderColor,
-            alpha: state === "locked" ? 0.4 : 1.0,
+            color: isSelected ? accentColor : borderColor,
+            alpha: state === "locked" ? (isLight ? 0.6 : 0.4) : 1.0,
           });
 
           nodeContainer.addChild(box);
@@ -292,6 +311,15 @@ export function MapCanvas(props: MapCanvasProps) {
     onSelectNode,
     onOpenNode,
     scheduler,
+    theme,
+    isLight,
+    textColor,
+    mutedColor,
+    lineColor,
+    surfaceColor,
+    surface2Color,
+    accentColor,
+    doneColor,
   ]);
 
   // Pointer drag for camera pan
