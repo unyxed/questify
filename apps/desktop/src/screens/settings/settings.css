@@ -132,6 +132,15 @@
   background: var(--color-surface3);
 }
 
+.settings-btn:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.settings-btn:disabled:hover {
+  background: var(--color-surface2);
+}
+
 .settings-btn-primary {
   background: var(--color-accent);
   color: var(--color-surface);

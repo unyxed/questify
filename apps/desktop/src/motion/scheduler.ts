@@ -21,6 +21,13 @@ export interface Scheduler {
   readonly active: number;
 }
 
+/**
+ * The step reported on the first frame of a loop, when there is no previous frame to measure
+ * against. Zero would waste a frame (exponential smoothing does not move at dt 0), which is
+ * visible when an animation restarts on every keystroke.
+ */
+export const FIRST_FRAME_MS = 1000 / 60;
+
 /** The longest step reported to a tick, so a backgrounded window does not jump on return. */
 const MAX_DT_MS = 64;
 
@@ -42,10 +49,13 @@ export function createScheduler(
 
   const frame = (now: number) => {
     handle = null;
-    const dt = last === null ? 0 : Math.min(Math.max(now - last, 0), MAX_DT_MS);
+    const previous = last;
+    const dt =
+      previous === null ? FIRST_FRAME_MS : Math.min(Math.max(now - previous, 0), MAX_DT_MS);
     last = now;
 
-    if (dt > 0 && degradation) {
+    // The first step is nominal, not measured, so it must not skew the frame-time monitor.
+    if (previous !== null && dt > 0 && degradation) {
       degradation.recordFrame(dt);
     }
 

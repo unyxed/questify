@@ -1,5 +1,6 @@
 import type { domain } from "@questify/core";
 import type { Application, Container } from "pixi.js";
+import type * as PixiModule from "pixi.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServices, useShellState } from "../../shell/context";
 import { useReduceMotion } from "../../theme/use-reduce-motion";
@@ -29,7 +30,7 @@ const DRAG_THRESHOLD_PX = 4;
 /** Two clicks on the same node inside this window open its best next lesson. */
 const DOUBLE_CLICK_MS = 300;
 
-type Pixi = typeof import("pixi.js");
+type Pixi = typeof PixiModule;
 
 interface Press {
   readonly pointerX: number;

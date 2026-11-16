@@ -7,9 +7,11 @@ import {
   FolderOpen,
   RefreshCw,
   Settings as SettingsIcon,
+  Sparkles,
   Terminal,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import type { DegradationState } from "../../motion";
 import { useAppConfig, useServices, useShellState } from "../../shell/context";
 import type { ProviderCheckResult } from "../../shell/diagnostics";
 import { TargetsSection } from "./targets-section";
@@ -30,8 +32,17 @@ const PROVIDERS: readonly { readonly id: AIProviderName; readonly label: string 
   { id: "anthropic_http", label: "Anthropic API (HTTP)" },
 ];
 
+/** What each adaptive motion tier turned off, for the Settings row (docs/spec/motion.md). */
+const TIER_LABELS: Record<number, string> = {
+  0: "Full effects",
+  1: "Solid surfaces (glass off)",
+  2: "Fewer particles",
+  3: "30 fps cap",
+  4: "No particles",
+};
+
 export function SettingsScreen() {
-  const { appConfig, diagnostics, shell } = useServices();
+  const { appConfig, diagnostics, shell, degradation } = useServices();
   const { config } = useAppConfig();
   const shellState = useShellState();
   const { editor } = shellState.settings;
@@ -40,6 +51,17 @@ export function SettingsScreen() {
   const [testing, setTesting] = useState(false);
   const [logs, setLogs] = useState<readonly string[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+
+  // The monitor's state object is a fresh object per read, so hold it in state instead of reading it
+  // during render (that would loop the store).
+  const [motion, setMotion] = useState<DegradationState | null>(() => degradation?.state ?? null);
+
+  useEffect(() => {
+    if (!degradation) return undefined;
+    return degradation.subscribe(() => {
+      setMotion(degradation.state);
+    });
+  }, [degradation]);
 
   useEffect(() => {
     let active = true;
@@ -164,6 +186,41 @@ export function SettingsScreen() {
               />
               <span className="settings-switch-slider" />
             </label>
+          </div>
+        </div>
+      </div>
+
+      <div className="settings-section">
+        <div className="settings-section-header">
+          <h2 className="settings-section-title">
+            <Sparkles size={16} /> Motion & Effects
+          </h2>
+          <p className="settings-section-desc">
+            The app lowers effect quality when frames run long. Reset if it dropped too far.
+          </p>
+        </div>
+
+        <div className="settings-toggle-group">
+          <div className="settings-toggle-row">
+            <div className="settings-toggle-info">
+              <span className="settings-toggle-label">Effects quality</span>
+              <span className="settings-toggle-desc">
+                {motion === null
+                  ? "Not monitored in this build."
+                  : `${TIER_LABELS[motion.tier] ?? "Custom"} (tier ${String(motion.tier)})`}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="settings-btn"
+              data-testid="reset-motion"
+              disabled={motion === null || motion.tier === 0}
+              onClick={() => {
+                degradation?.reset();
+              }}
+            >
+              <RefreshCw size={14} /> Reset
+            </button>
           </div>
         </div>
       </div>

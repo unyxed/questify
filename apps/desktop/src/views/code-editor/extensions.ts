@@ -64,7 +64,9 @@ const theme = EditorView.theme({
     backgroundColor: "var(--color-text)",
     pointerEvents: "none",
     opacity: "0",
-    transition: "width 80ms ease-out",
+    // Width and outline change together when Vim enters normal mode, and the transition lives on
+    // the base rule so it also runs on the way back to insert mode.
+    transition: "width 90ms ease-out, outline-color 90ms ease-out, background-color 90ms ease-out",
   },
   ".cm-smooth-caret.cm-smooth-caret-block": {
     backgroundColor: "color-mix(in srgb, var(--color-accent) 55%, transparent)",

@@ -11,15 +11,18 @@ export function CommandBar(props: {
   goTo: (screen: ScreenId) => void;
   reloadLibrary: () => void;
 }) {
-  const { shell, toasts } = useServices();
+  const { shell, toasts, degradation } = useServices();
   const commands = useMemo(
     () =>
       buildCommands({
         updateSettings: (patch) => shell.updateSettings(patch),
         goTo: props.goTo,
         reloadLibrary: props.reloadLibrary,
+        resetMotion: () => {
+          degradation?.reset();
+        },
       }),
-    [shell, props.goTo, props.reloadLibrary],
+    [shell, props.goTo, props.reloadLibrary, degradation],
   );
   const groups = [...new Set(commands.map((c) => c.group))];
 

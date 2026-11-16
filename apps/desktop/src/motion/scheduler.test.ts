@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createScheduler, smoothToward, type FrameSource } from "./scheduler";
+import { createScheduler, FIRST_FRAME_MS, smoothToward, type FrameSource } from "./scheduler";
 
 /** A frame source the test steps by hand. */
 function fakeFrames() {
@@ -49,8 +49,8 @@ describe("createScheduler", () => {
     f.step(100);
     f.step(116);
     f.step(133);
-    expect(a).toEqual([0, 16, 17]);
-    expect(b).toEqual([0, 16, 17]);
+    expect(a).toEqual([FIRST_FRAME_MS, 16, 17]);
+    expect(b).toEqual([FIRST_FRAME_MS, 16, 17]);
   });
 
   it("stops the loop when the last tick returns false", () => {
@@ -98,19 +98,28 @@ describe("createScheduler", () => {
     s.subscribe((dt) => void dts.push(dt));
     f.step(0);
     f.step(5000);
-    expect(dts).toEqual([0, 64]);
+    expect(dts).toEqual([FIRST_FRAME_MS, 64]);
   });
 
-  it("restarts cleanly after going idle", () => {
+  it("moves on the first frame of a restarted loop instead of wasting it", () => {
     const f = fakeFrames();
     const s = createScheduler(f.source);
     const stop = s.subscribe(() => undefined);
     f.step(0);
     stop();
+
+    let position = 0;
     const dts: number[] = [];
-    s.subscribe((dt) => void dts.push(dt));
+    s.subscribe((dt) => {
+      dts.push(dt);
+      position = smoothToward(position, 100, dt, 42);
+      return false;
+    });
     f.step(9999);
-    expect(dts).toEqual([0]);
+
+    // A zero step would leave the caret exactly where it was and look like a dropped frame.
+    expect(dts).toEqual([FIRST_FRAME_MS]);
+    expect(position).toBeGreaterThan(10);
   });
 });
 

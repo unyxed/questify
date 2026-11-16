@@ -67,7 +67,7 @@ function measureCaret(view: EditorView): CaretSpot | null {
  * the placement after a refocus are instant; only moves glide.
  */
 export function smoothCaret(options: SmoothCaretOptions): Extension {
-  const tau = options.tauMs ?? 22;
+  const tau = options.tauMs ?? 42;
   const measure = options.measure ?? measureCaret;
 
   return ViewPlugin.fromClass(

@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShellProvider, type ShellServices } from "../../shell/context";
 import type { Diagnostics, ProviderCheckResult } from "../../shell/diagnostics";
+import { AdaptiveDegradation, type DegradationStorage } from "../../motion";
 import { SettingsScreen } from "./settings-screen";
 
 afterEach(cleanup);
@@ -91,6 +92,7 @@ async function mount(options?: {
   initialText?: string;
   diagnostics?: Diagnostics;
   shell?: ReturnType<typeof createFakeShell>;
+  degradation?: AdaptiveDegradation;
 }) {
   const store = testing.createInMemoryConfigStore();
   store.text = options?.initialText ?? DEFAULT_CONFIG_TEXT;
@@ -110,6 +112,7 @@ async function mount(options?: {
           appConfig,
           diagnostics,
           shell,
+          degradation: options?.degradation,
         } as unknown as ShellServices
       }
     >
@@ -151,6 +154,28 @@ describe("SettingsScreen", () => {
     expect(shell.updateSettings).toHaveBeenCalledWith({
       editor: { vim: true },
     });
+  });
+
+  it("shows the adaptive motion tier and resets it", async () => {
+    let stored: string | null = "3";
+    const storage: DegradationStorage = {
+      getItem: () => stored,
+      setItem: (_key, value) => {
+        stored = value;
+      },
+    };
+    const degradation = new AdaptiveDegradation(storage);
+    expect(degradation.state.tier).toBe(3);
+    await mount({ degradation });
+
+    expect(screen.getByText(/30 fps cap/)).not.toBeNull();
+    fireEvent.click(screen.getByTestId("reset-motion"));
+
+    await waitFor(() => {
+      expect(degradation.state.tier).toBe(0);
+    });
+    expect(screen.getByText(/Full effects/)).not.toBeNull();
+    expect(screen.getByTestId<HTMLButtonElement>("reset-motion").disabled).toBe(true);
   });
 
   it("switching provider updates appConfig and notifies subscribers immediately", async () => {

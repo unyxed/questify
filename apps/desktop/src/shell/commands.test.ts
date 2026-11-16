@@ -6,6 +6,7 @@ function setup() {
   const patches: app.SettingsPatch[] = [];
   const visited: string[] = [];
   let reloads = 0;
+  let motionResets = 0;
   const commands = buildCommands({
     updateSettings: (patch) => {
       patches.push(patch);
@@ -17,13 +18,23 @@ function setup() {
     reloadLibrary: () => {
       reloads += 1;
     },
+    resetMotion: () => {
+      motionResets += 1;
+    },
   });
   const run = async (id: string) => {
     const command = commands.find((c) => c.id === id);
     if (!command) throw new Error(`no command ${id}`);
     await command.run();
   };
-  return { commands, patches, visited, reloads: () => reloads, run };
+  return {
+    commands,
+    patches,
+    visited,
+    reloads: () => reloads,
+    motionResets: () => motionResets,
+    run,
+  };
 }
 
 describe("buildCommands", () => {
@@ -63,6 +74,13 @@ describe("buildCommands", () => {
       { reduceMotion: "off" },
       { reduceMotion: "system" },
     ]);
+  });
+
+  it("resets the adaptive motion tier without touching settings", async () => {
+    const { patches, motionResets, run } = setup();
+    await run("motion.reset");
+    expect(motionResets()).toBe(1);
+    expect(patches).toEqual([]);
   });
 });
 

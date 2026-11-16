@@ -15,6 +15,8 @@ export interface CommandContext {
   readonly updateSettings: (patch: app.SettingsPatch) => Promise<void>;
   readonly goTo: (screen: ScreenId) => void;
   readonly reloadLibrary: () => void;
+  /** Drops the adaptive motion tier back to 0 (no-op without a degradation monitor). */
+  readonly resetMotion: () => void;
 }
 
 /**
@@ -93,6 +95,16 @@ export function buildCommands(ctx: CommandContext): CommandDef[] {
       title: "Motion: full",
       keywords: ["animation"],
       run: set({ reduceMotion: "off" }),
+    },
+    {
+      id: "motion.reset",
+      group: "Motion",
+      title: "Motion: reset effects quality",
+      keywords: ["degradation", "glass", "particles", "fps", "quality", "tier"],
+      run: () => {
+        ctx.resetMotion();
+        return Promise.resolve();
+      },
     },
     {
       id: "editor.vim.on",
