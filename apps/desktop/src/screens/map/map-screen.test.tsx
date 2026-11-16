@@ -162,8 +162,12 @@ describe("MapScreen (M6.3)", () => {
     // Focus next available with 'f'
     fireEvent.keyDown(window, { key: "f" });
 
-    // Switch view with Tab
+    // Tab outside the screen must stay the keyboard's focus key...
     fireEvent.keyDown(window, { key: "Tab" });
+    expect(screen.queryByRole("region", { name: "Roadmap nodes list" })).toBeNull();
+
+    // ...and switch the view only when something inside this screen has focus.
+    fireEvent.keyDown(screen.getByRole("button", { name: /Next/ }), { key: "Tab" });
     expect(screen.getByRole("region", { name: "Roadmap nodes list" })).toBeDefined();
   });
 

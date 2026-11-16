@@ -1,6 +1,6 @@
 import { domain, type app } from "@questify/core";
 import { GitFork, List, Maximize2, Network, Play, Search, ZoomIn, ZoomOut } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useProgress, useServices } from "../../shell/context";
 import { useLoadedCourses } from "../use-loaded-courses";
 import { TreeCanvas } from "./tree-canvas";
@@ -67,29 +67,19 @@ export function TreeScreen(props: TreeScreenProps) {
 
   const stats = useMemo(() => computeTreeStats(snapshot), [snapshot]);
 
+  // The burst belongs to the canvas: it draws over 900 ms from the shared scheduler and then stops
+  // on its own, so neither a state flip nor a raw timer is needed here. A new snapshot is a new set
+  // of events, which is what restarts the burst.
+  const pulsingNodeIds = useMemo(
+    () => new Set(snapshot.tierEvents.slice(-3).map((e) => e.skillId)),
+    [snapshot.tierEvents],
+  );
+
   // State
   const [viewMode, setViewMode] = useState<TreeViewMode>("canvas");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [camera, setCamera] = useState<CameraState>({ x: 40, y: 40, zoom: ZOOM_DEFAULT });
-  const [pulsingNodeIds, setPulsingNodeIds] = useState<ReadonlySet<string>>(new Set());
-
-  // Track tier changes to trigger M9.3 tier-up burst effect
-  useEffect(() => {
-    if (snapshot.tierEvents.length > 0) {
-      const recentSkillIds = new Set(snapshot.tierEvents.slice(-3).map((e) => e.skillId));
-      const animTimer = setTimeout(() => {
-        setPulsingNodeIds(recentSkillIds);
-      }, 0);
-      const clearTimer = setTimeout(() => {
-        setPulsingNodeIds(new Set());
-      }, 1500);
-      return () => {
-        clearTimeout(animTimer);
-        clearTimeout(clearTimer);
-      };
-    }
-  }, [snapshot.tierEvents]);
 
   // Controls
   const handleZoomIn = () => {
@@ -134,28 +124,32 @@ export function TreeScreen(props: TreeScreenProps) {
         </div>
 
         <div className="tree-toolbar">
-          <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-            <Search
-              size={13}
-              style={{
-                position: "absolute",
-                left: 8,
-                color: "var(--color-muted)",
-                pointerEvents: "none",
-              }}
-            />
-            <input
-              type="text"
-              className="tree-search-input"
-              placeholder="Filter skills..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-              }}
-              style={{ paddingLeft: "26px" }}
-              aria-label="Filter skills"
-            />
-          </div>
+          {/* The filter only exists in list view; showing a box that does nothing in canvas view was
+              the bug. */}
+          {viewMode === "list" ? (
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <Search
+                size={13}
+                style={{
+                  position: "absolute",
+                  left: 8,
+                  color: "var(--color-muted)",
+                  pointerEvents: "none",
+                }}
+              />
+              <input
+                type="text"
+                className="tree-search-input"
+                placeholder="Filter skills..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                }}
+                style={{ paddingLeft: "26px" }}
+                aria-label="Filter skills"
+              />
+            </div>
+          ) : null}
 
           <div style={{ display: "flex", gap: 2 }}>
             <button

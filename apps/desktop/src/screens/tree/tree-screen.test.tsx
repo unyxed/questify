@@ -144,7 +144,7 @@ function createMockEnvironment(
 }
 
 describe("SkillTreeScreen (M9.2, M9.3)", () => {
-  it("renders screen header, stats pill, and search toolbar", () => {
+  it("shows the search box only where it filters, in list view", () => {
     const { services, fakeCourse } = createMockEnvironment();
 
     render(
@@ -155,10 +155,14 @@ describe("SkillTreeScreen (M9.2, M9.3)", () => {
 
     expect(screen.getByRole("heading", { name: "Skill Tree" })).toBeDefined();
     expect(screen.getByText(/Unlocked/i)).toBeDefined();
-    expect(screen.getByPlaceholderText("Filter skills...")).toBeDefined();
+    // The canvas has no filter, so it must not offer a box that does nothing.
+    expect(screen.queryByPlaceholderText("Filter skills...")).toBeNull();
     expect(
       screen.getByRole("application", { name: "Interactive skill tree canvas" }),
     ).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "List view" }));
+    expect(screen.getByPlaceholderText("Filter skills...")).toBeDefined();
   });
 
   it("switches to list view and filters skills by search query", () => {

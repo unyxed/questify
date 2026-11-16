@@ -140,6 +140,40 @@ describe("InspectorPane", () => {
     expect(screen.getByText(/Tier 1: Nudge/i)).toBeDefined();
   });
 
+  it("buys the hint once when Enter also clicks the focused confirm button", async () => {
+    const { library, progress, services } = setupInspector();
+    await progress.load();
+    const loadedLesson = await library.loadLesson("demo", "01-grow");
+    const questRef: app.QuestRef = { course: "demo", lesson: loadedLesson };
+    await services.lessonSession.open(questRef);
+
+    render(
+      <ShellProvider services={services}>
+        <InspectorPane questRef={questRef} courseVersion="0.1.0" />
+      </ShellProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Unlock Hint/i }));
+    const confirmButton = screen.getByRole("button", { name: /Unlock Hint Enter/i });
+    confirmButton.focus();
+
+    // A browser performs the focused button's activation as the default action of Enter, in the
+    // same task: on keyup stages the keydown handler and the button both ask for one purchase.
+    window.addEventListener(
+      "keydown",
+      () => {
+        confirmButton.click();
+      },
+      { once: true },
+    );
+    fireEvent.keyDown(confirmButton, { key: "Enter" });
+
+    expect(await screen.findByText(/Tier 1: Nudge/i)).toBeDefined();
+    // One purchase, one toast: the second ask must not surface as "Could not unlock hint".
+    expect(services.toasts.toasts).toHaveLength(1);
+    expect(services.toasts.toasts[0]?.title).toBe("Hint Unlocked: Tier 1");
+  });
+
   it("disables hints for project lessons", async () => {
     const { library, progress, services } = setupInspector({ kind: "project" });
     await progress.load();

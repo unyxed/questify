@@ -1,5 +1,5 @@
 import { domain } from "@questify/core";
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useProgress, useServices } from "../../shell/context";
 import { useReduceMotion } from "../../theme/use-reduce-motion";
 import { RewardSequenceCard } from "../../views/reward-sequence/reward-sequence-card";
@@ -71,6 +71,22 @@ function ResultNote({
   reduceMotion: boolean;
 }) {
   const { outcome, progressError } = state;
+  const xp = progressSnapshot.xp;
+  const award = outcome?.award ?? null;
+
+  // The plan is a dependency of the reward sequence: building it during render restarted the whole
+  // XP/level animation on every progress update.
+  const plan = useMemo(
+    () =>
+      award === null
+        ? null
+        : domain.computeRewardPlan({
+            xpBefore: Math.max(0, xp - award.awarded),
+            awardXp: award.awarded,
+          }),
+    [award, xp],
+  );
+
   if (progressError !== null) {
     return (
       <p className="test-error" role="alert">
@@ -94,10 +110,9 @@ function ResultNote({
       </p>
     );
   }
-  if (outcome.award === null) return <p className="test-note">Every test passes.</p>;
-
-  const xpBefore = Math.max(0, progressSnapshot.xp - outcome.award.awarded);
-  const plan = domain.computeRewardPlan({ xpBefore, awardXp: outcome.award.awarded });
+  if (outcome.award === null || plan === null) {
+    return <p className="test-note">Every test passes.</p>;
+  }
 
   return (
     <div className="test-award-container">

@@ -1,6 +1,6 @@
 import { type app, domain, testing } from "@questify/core";
 import { Compass, List, Maximize2, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgress, useServices } from "../../shell/context";
 import { useLoadedCourses } from "../use-loaded-courses";
 import { MapCanvas } from "./map-canvas";
@@ -230,7 +230,36 @@ export function MapScreen(props: MapScreenProps) {
     setCamera({ x: 40, y: 40, zoom: ZOOM_DEFAULT });
   }, []);
 
-  // Keyboard navigation
+  // Keyboard navigation. Attached once: the handler reads the latest values from a ref instead of
+  // re-registering on every selection change.
+  const keys = useRef({
+    placement,
+    nodes: roadmap.nodes,
+    selectedNodeId,
+    handleFocusNext,
+    handleOpenNode,
+    handleToggleMark,
+    handleZoomIn,
+    handleZoomOut,
+    handleZoomReset,
+  });
+
+  useEffect(() => {
+    keys.current = {
+      placement,
+      nodes: roadmap.nodes,
+      selectedNodeId,
+      handleFocusNext,
+      handleOpenNode,
+      handleToggleMark,
+      handleZoomIn,
+      handleZoomOut,
+      handleZoomReset,
+    };
+  });
+
+  const screenRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target instanceof Element ? e.target : null;
@@ -238,50 +267,57 @@ export function MapScreen(props: MapScreenProps) {
         return;
       }
 
+      const k = keys.current;
+
       switch (e.key) {
         case "ArrowLeft":
           e.preventDefault();
-          setSelectedNodeId((curr) => navigateSelection("left", curr, placement, roadmap.nodes));
+          setSelectedNodeId((curr) => navigateSelection("left", curr, k.placement, k.nodes));
           break;
         case "ArrowRight":
           e.preventDefault();
-          setSelectedNodeId((curr) => navigateSelection("right", curr, placement, roadmap.nodes));
+          setSelectedNodeId((curr) => navigateSelection("right", curr, k.placement, k.nodes));
           break;
         case "ArrowUp":
           e.preventDefault();
-          setSelectedNodeId((curr) => navigateSelection("up", curr, placement, roadmap.nodes));
+          setSelectedNodeId((curr) => navigateSelection("up", curr, k.placement, k.nodes));
           break;
         case "ArrowDown":
           e.preventDefault();
-          setSelectedNodeId((curr) => navigateSelection("down", curr, placement, roadmap.nodes));
+          setSelectedNodeId((curr) => navigateSelection("down", curr, k.placement, k.nodes));
           break;
-        case "Tab":
+        case "Tab": {
+          // Tab is how the keyboard moves between controls, so only this screen may take it, and
+          // only while something inside it has focus.
+          const root = screenRef.current;
+          if (root === null || target === null || !root.contains(target)) return;
           e.preventDefault();
           setViewMode((v) => (v === "canvas" ? "list" : "canvas"));
           break;
+        }
         case "Enter":
           e.preventDefault();
-          if (selectedNodeId) {
-            handleOpenNode(selectedNodeId);
+          if (k.selectedNodeId) {
+            k.handleOpenNode(k.selectedNodeId);
           }
           break;
         case "m":
         case "M":
           if (!e.ctrlKey && !e.metaKey) {
             e.preventDefault();
-            handleToggleMark(selectedNodeId);
+            k.handleToggleMark(k.selectedNodeId);
           }
           break;
         case "f":
           if (!e.ctrlKey && !e.metaKey) {
             e.preventDefault();
-            handleFocusNext();
+            k.handleFocusNext();
           }
           break;
         case "c":
           if (!e.ctrlKey && !e.metaKey) {
             e.preventDefault();
-            const placed = placement.nodes.find((n) => n.id === selectedNodeId);
+            const placed = k.placement.nodes.find((n) => n.id === k.selectedNodeId);
             if (placed) {
               setCamera((c) => ({
                 ...c,
@@ -294,15 +330,15 @@ export function MapScreen(props: MapScreenProps) {
         case "+":
         case "=":
           e.preventDefault();
-          handleZoomIn();
+          k.handleZoomIn();
           break;
         case "-":
           e.preventDefault();
-          handleZoomOut();
+          k.handleZoomOut();
           break;
         case "0":
           e.preventDefault();
-          handleZoomReset();
+          k.handleZoomReset();
           break;
       }
     };
@@ -311,20 +347,10 @@ export function MapScreen(props: MapScreenProps) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [
-    placement,
-    roadmap.nodes,
-    selectedNodeId,
-    handleFocusNext,
-    handleOpenNode,
-    handleToggleMark,
-    handleZoomIn,
-    handleZoomOut,
-    handleZoomReset,
-  ]);
+  }, []);
 
   return (
-    <section className="view map-screen" aria-label="Roadmap Map">
+    <section className="view map-screen" aria-label="Roadmap Map" ref={screenRef}>
       <header className="map-header">
         <div className="map-header-info">
           <div className="map-title-row">

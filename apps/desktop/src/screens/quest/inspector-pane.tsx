@@ -1,6 +1,6 @@
 import { type app, domain } from "@questify/core";
 import { Lightbulb, Eye, ShieldAlert, Sparkles, Check, X, MessageSquare } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PetCanvas } from "../../canvas";
 import { useProgress, useServices } from "../../shell/context";
 import type { QuestRun } from "./quest-run";
@@ -24,6 +24,8 @@ export function InspectorPane(props: {
   const [confirmingHint, setConfirmingHint] = useState(false);
   const [confirmingReveal, setConfirmingReveal] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  /** One hint purchase or reveal at a time; see `handleUnlock`. */
+  const spending = useRef(false);
   const [localRevealed, setLocalRevealed] = useState(false);
   const [solutionTexts, setSolutionTexts] = useState<Record<string, string>>({});
   const [question, setQuestion] = useState("");
@@ -67,7 +69,12 @@ export function InspectorPane(props: {
   }, [isRevealed, questRef, lessonSession]);
 
   const handleUnlock = async () => {
+    // Enter on the focused confirm button fires its click *and* the window keydown handler, so
+    // without this the hint (and its XP penalty) was recorded twice. State cannot guard it: both
+    // calls run before React applies `setUnlocking`.
+    if (spending.current) return;
     if (nextTier === null || !canRequestNext.allowed || unlocking) return;
+    spending.current = true;
     setUnlocking(true);
     try {
       const result = await hintService.unlockHint(questRef, courseVersion ?? "1.0", nextTier);
@@ -87,11 +94,14 @@ export function InspectorPane(props: {
         message: error instanceof Error ? error.message : "Unknown error",
       });
     } finally {
+      spending.current = false;
       setUnlocking(false);
     }
   };
 
   const handleReveal = async () => {
+    if (spending.current) return;
+    spending.current = true;
     try {
       const outcome = await hintService.revealSolution(questRef, courseVersion ?? "1.0");
       setConfirmingReveal(false);
@@ -115,6 +125,8 @@ export function InspectorPane(props: {
         title: "Could not reveal solution",
         message: error instanceof Error ? error.message : "Unknown error",
       });
+    } finally {
+      spending.current = false;
     }
   };
 
@@ -177,22 +189,10 @@ export function InspectorPane(props: {
     }
   };
 
-  // Global 'h' shortcut opens the hint modal
+  // Global 'h' shortcut opens the hint modal. Registered once per permission change: re-adding a
+  // window listener on every render was pure churn.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (confirmingHint || confirmingReveal) {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          setConfirmingHint(false);
-          setConfirmingReveal(false);
-        } else if (e.key === "Enter") {
-          e.preventDefault();
-          if (confirmingHint) void handleUnlock();
-          if (confirmingReveal) void handleReveal();
-        }
-        return;
-      }
-
       const target = e.target instanceof Element ? e.target : null;
       if (target?.closest(".cm-editor, input, textarea, [role='dialog'], [cmdk-root]") != null) {
         return;
@@ -210,7 +210,37 @@ export function InspectorPane(props: {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
+  }, [canRequestNext.allowed]);
+
+  // Keys for the open confirmation modal. Registered only while one is open; the handlers it calls
+  // come from a ref so this does not re-register on every render.
+  const actions = useRef({ unlock: handleUnlock, reveal: handleReveal });
+
+  useEffect(() => {
+    actions.current = { unlock: handleUnlock, reveal: handleReveal };
   });
+
+  useEffect(() => {
+    if (!confirmingHint && !confirmingReveal) return undefined;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setConfirmingHint(false);
+        setConfirmingReveal(false);
+        return;
+      }
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (confirmingHint) void actions.current.unlock();
+      if (confirmingReveal) void actions.current.reveal();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [confirmingHint, confirmingReveal]);
 
   return (
     <section className="view inspector-view" aria-label="Inspector">
