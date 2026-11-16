@@ -8,8 +8,10 @@ import { createTauriDiagnostics } from "./adapters/tauri-diagnostics";
 import { createTauriEventStore } from "./adapters/tauri-event-store";
 import { createTauriLogger } from "./adapters/tauri-logger";
 import { createTauriOpener } from "./adapters/tauri-opener";
+import type { DistroOf } from "./adapters/tauri-test-runner";
 import { createTauriTestRunner } from "./adapters/tauri-test-runner";
 import { createTauriUserSpace } from "./adapters/tauri-user-space";
+import { createTauriTargets } from "./adapters/tauri-targets";
 import { createTauriWindowControls } from "./adapters/tauri-window";
 import { createTauriWorkspace } from "./adapters/tauri-workspace";
 import { AdaptiveDegradation, browserFrames, createScheduler } from "./motion";
@@ -60,6 +62,16 @@ export function bootstrap(): ReactElement {
   // The course library: roots come from config.toml; the screens wait for `libraryReady`.
   const courseRepo = createTauriCourseRepo();
   const library = new app.CourseLibrary({ repo: courseRepo });
+
+  // The distro for a `linux` lesson: the course's override, else the default (read live, so a
+  // change in Settings > Targets applies without a restart). `host` lessons get none.
+  const distroOf: DistroOf = (course, target) => {
+    if (target !== "linux") return undefined;
+    const linux = appConfig.state.config.targets.linux;
+    const byCourse = course === undefined ? undefined : linux.courses?.[course];
+    return byCourse ?? linux.distro;
+  };
+
   let markLibraryReady: () => void = () => undefined;
   const libraryReady = new Promise<void>((resolve) => {
     markLibraryReady = resolve;
@@ -167,14 +179,15 @@ export function bootstrap(): ReactElement {
     toasts,
     lessonSession: new app.LessonSession({
       repo: courseRepo,
-      workspace: createTauriWorkspace(),
-      runner: createTauriTestRunner(),
-      opener: createTauriOpener(),
+      workspace: createTauriWorkspace(distroOf),
+      runner: createTauriTestRunner(distroOf),
+      opener: createTauriOpener(distroOf),
     }),
     progress,
     hintService,
     appConfig,
     diagnostics: createTauriDiagnostics(),
+    targets: createTauriTargets(),
     scheduler,
     degradation,
     petStore,

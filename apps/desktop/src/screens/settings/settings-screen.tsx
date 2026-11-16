@@ -11,9 +11,13 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useAppConfig, useServices } from "../../shell/context";
 import type { ProviderCheckResult } from "../../shell/diagnostics";
+import { TargetsSection } from "./targets-section";
 import "./settings.css";
 
 type AIProviderName = formats.AIProviderName;
+
+/** The `linux` target (WSL) is a Windows capability; on Linux it is the host itself. */
+const HAS_WSL_TARGET = navigator.platform.startsWith("Win");
 
 const PROVIDERS: readonly { readonly id: AIProviderName; readonly label: string }[] = [
   { id: "none", label: "None (Authored hints only)" },
@@ -240,6 +244,8 @@ export function SettingsScreen() {
           </div>
         </div>
       </div>
+
+      {HAS_WSL_TARGET ? <TargetsSection /> : null}
 
       <div className="settings-section">
         <div className="settings-section-header">

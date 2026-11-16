@@ -4,6 +4,7 @@ import type { PetStateView, PetStore } from "./pet-store";
 import type { AdaptiveDegradation, DegradationState, Scheduler } from "../motion";
 import type { LibraryController } from "../screens/library/library-controller";
 import type { Diagnostics } from "./diagnostics";
+import type { Targets } from "./targets";
 import type { Toast, ToastStore } from "./toast-store";
 import type { WindowControls } from "./window-controls";
 
@@ -23,6 +24,11 @@ export interface ShellServices {
   readonly appConfig: app.AppConfig;
   /** Host diagnostics, logs, and system folders (M5.6). */
   readonly diagnostics: Diagnostics;
+  /**
+   * The `linux` execution target: distros, keep-alive, health checks (M2.5). Optional like
+   * `degradation`: tests that never touch a Linux lesson omit it.
+   */
+  readonly targets?: Targets;
   /** The one animation loop of the window (idle means no loop). */
   readonly scheduler: Scheduler;
   /** Adaptive motion degradation monitor (M7.4). */

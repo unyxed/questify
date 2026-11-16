@@ -1,4 +1,4 @@
-import type { app } from "@questify/core";
+import { domain, type app, type ports } from "@questify/core";
 import { ArrowLeft, Play, Send, SquareArrowOutUpRight, Square } from "lucide-react";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useServices, useShellState } from "../../shell/context";
@@ -20,10 +20,11 @@ type Loaded =
       readonly state: "ready";
       readonly lesson: app.LoadedLesson;
       readonly courseVersion: string | null;
+      readonly courseTarget: ports.ExecutionTarget | null;
     }
   | { readonly state: "failed"; readonly message: string };
 
-function Chips({ lesson }: { lesson: app.LoadedLesson }) {
+function Chips({ lesson, target }: { lesson: app.LoadedLesson; target: string }) {
   const l = lesson.lesson;
   if (l === null) return null;
   return (
@@ -33,7 +34,7 @@ function Chips({ lesson }: { lesson: app.LoadedLesson }) {
         `difficulty ${String(l.difficulty)}`,
         `${String(l.estimated_minutes)} min`,
         `${String(l.xp)} XP`,
-        l.run?.target ?? "host",
+        target,
       ].map((c) => (
         <span key={c} className="chip">
           {c}
@@ -118,9 +119,15 @@ export function QuestScreen(props: {
     Promise.all([
       controller.library.loadLesson(open.course, open.lesson),
       controller.library.courseVersion(open.course),
+      controller.library.courseRunTarget(open.course),
     ])
       .then(
-        ([lesson, courseVersion]): Loaded => ({ state: "ready", lesson, courseVersion }),
+        ([lesson, courseVersion, courseTarget]): Loaded => ({
+          state: "ready",
+          lesson,
+          courseVersion,
+          courseTarget,
+        }),
         (error: unknown): Loaded => ({
           state: "failed",
           message: error instanceof Error ? error.message : "The lesson could not be opened.",
@@ -138,7 +145,12 @@ export function QuestScreen(props: {
   const current: Loaded = loaded?.key === key ? loaded.value : { state: "loading" };
   const lesson = current.state === "ready" ? current.lesson : null;
   const courseVersion = current.state === "ready" ? current.courseVersion : null;
-  const quest = useQuest(lessonSession, progress, open.course, lesson, courseVersion);
+  const courseTarget = current.state === "ready" ? current.courseTarget : null;
+  const resolvedTarget = domain.resolveTarget(
+    lesson?.lesson?.run?.target,
+    courseTarget ?? undefined,
+  );
+  const quest = useQuest(lessonSession, progress, open.course, lesson, courseVersion, courseTarget);
   const ready = quest.state === "ready" ? quest : null;
 
   const openInZed = useCallback(() => {
@@ -194,7 +206,11 @@ export function QuestScreen(props: {
     if (id === "inspector") {
       return (
         <InspectorPane
-          questRef={{ course: open.course, lesson: current.lesson }}
+          questRef={{
+            course: open.course,
+            lesson: current.lesson,
+            courseTarget: courseTarget ?? undefined,
+          }}
           courseVersion={courseVersion}
           run={ready?.run ?? null}
         />
@@ -226,7 +242,9 @@ export function QuestScreen(props: {
         <h1>
           {current.state === "ready" ? (current.lesson.lesson?.title ?? open.lesson) : open.lesson}
         </h1>
-        {current.state === "ready" ? <Chips lesson={current.lesson} /> : null}
+        {current.state === "ready" ? (
+          <Chips lesson={current.lesson} target={resolvedTarget} />
+        ) : null}
         {current.state === "ready" ? (
           <RunButtons run={ready?.run ?? null} onZed={openInZed} />
         ) : null}
@@ -244,6 +262,10 @@ export function QuestScreen(props: {
           <button type="button" onClick={onBack}>
             Back to the library
           </button>
+        </div>
+      ) : quest.state === "preparing" && quest.note !== undefined ? (
+        <div className="pane" role="status">
+          <p>{quest.note}</p>
         </div>
       ) : (
         <div className="quest-body">

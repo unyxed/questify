@@ -60,7 +60,7 @@ const plural = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? "" 
 function lessonRows(course: app.LoadedCourse): LessonRow[] {
   return course.lessons.map((l) => {
     const problems = l.problems.map(domain.describeProblem);
-    const target = l.lesson?.run?.target ?? course.course.run?.target ?? "host";
+    const target = domain.resolveTarget(l.lesson?.run?.target, course.course.run?.target);
     return {
       kind: "lesson",
       key: `lesson:${course.folder}/${l.folder}`,
