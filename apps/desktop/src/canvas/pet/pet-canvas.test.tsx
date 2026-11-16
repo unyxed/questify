@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { app, domain, formats, testing } from "@questify/core";
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createScheduler, type FrameSource, type Scheduler } from "../../motion";
 import { ShellProvider, type ShellServices } from "../../shell/context";
 import { known } from "../../shell/registry";
@@ -11,6 +11,7 @@ import type { WindowControls } from "../../shell/window-controls";
 import { shippedDefaults } from "../../userspace/defaults";
 import { LibraryController } from "../../screens/library/library-controller";
 import { PetCanvas } from "./pet-canvas";
+import { clearFrameCanvasCache } from "./pet-atlas";
 import { PetStore } from "../../shell/pet-store";
 
 function createFakeFrames() {
@@ -107,6 +108,48 @@ function Wrapper(props: { children: ReactNode; services?: ShellServices }) {
   return <ShellProvider services={services}>{props.children}</ShellProvider>;
 }
 
+/**
+ * jsdom has no canvas, so every `getContext` returns null and nothing can be drawn. This stand-in
+ * records which canvas was asked for a context and which one actually had a frame drawn on it.
+ */
+function installFakeCanvas2d() {
+  const drawImage = vi.fn();
+  const calls: { canvas: HTMLCanvasElement; type: string }[] = [];
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
+    this: HTMLCanvasElement,
+    type: string,
+  ) {
+    calls.push({ canvas: this, type });
+    if (type !== "2d") return null;
+    return {
+      createImageData: (width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+        width,
+        height,
+      }),
+      putImageData: () => undefined,
+      clearRect: () => undefined,
+      setTransform: () => undefined,
+      resetTransform: () => undefined,
+      translate: () => undefined,
+      scale: () => undefined,
+      save: () => undefined,
+      restore: () => undefined,
+      drawImage,
+      fillRect: () => undefined,
+    };
+  } as typeof HTMLCanvasElement.prototype.getContext);
+
+  return {
+    calls,
+    drawImage,
+    restore: () => {
+      spy.mockRestore();
+      clearFrameCanvasCache();
+    },
+  };
+}
+
 describe("PetCanvas", () => {
   it("renders with crisp integer dimensions matching scale", () => {
     const services = setupTestEnvironment();
@@ -189,5 +232,35 @@ describe("PetCanvas", () => {
     // Idle means no loop: never registered or requested a frame!
     expect(scheduler.active).toBe(0);
     expect(frames.pending).toBe(0);
+  });
+
+  it("paints a static frame once the renderer has settled", async () => {
+    const canvas2d = installFakeCanvas2d();
+    try {
+      const frames = createFakeFrames();
+      const scheduler = createScheduler(frames.source);
+      const services = setupTestEnvironment(scheduler);
+
+      const { container, unmount } = render(
+        <Wrapper services={services}>
+          <PetCanvas scale={2} state="idle" scheduler={scheduler} reduceMotion />
+        </Wrapper>,
+      );
+
+      const canvas = container.querySelector("canvas");
+      if (!canvas) throw new Error("no canvas");
+      // Mount must not ask the canvas for a context: probing it here (or painting before the
+      // renderer exists) is what used to leave the pet blank.
+      expect(canvas2d.calls.filter((call) => call.canvas === canvas)).toEqual([]);
+
+      // With no loop this paint is the only one, so it has to happen after the renderer settles.
+      await waitFor(() => {
+        expect(canvas2d.drawImage).toHaveBeenCalled();
+      });
+      expect(scheduler.active).toBe(0);
+      unmount();
+    } finally {
+      canvas2d.restore();
+    }
   });
 });
