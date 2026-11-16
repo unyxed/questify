@@ -137,4 +137,15 @@ describe("smoothCaret", () => {
     expect(scheduler.active).toBe(0);
     expect(document.querySelector(".cm-smooth-caret")).toBeNull();
   });
+
+  it("adapts width and applies block class when measuring a block cursor spot", () => {
+    const { caret, move } = setup();
+    move({ left: 10, top: 20, height: 18, width: 9, isBlock: true }, 1);
+    expect(caret().style.width).toBe("9px");
+    expect(caret().classList.contains("cm-smooth-caret-block")).toBe(true);
+
+    move({ left: 20, top: 20, height: 18, width: 2, isBlock: false }, 2);
+    expect(caret().style.width).toBe("2px");
+    expect(caret().classList.contains("cm-smooth-caret-block")).toBe(false);
+  });
 });

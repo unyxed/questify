@@ -107,8 +107,9 @@ describe("CodeEditor", () => {
     expect(container.querySelector(".cm-smooth-caret")).toBeNull();
   });
 
-  it("does not run the gliding caret together with Vim mode (Vim draws its own cursor)", () => {
+  it("runs the gliding caret together with Vim mode (animating the block cursor)", () => {
     const { container } = render(<CodeEditor {...props({ animatedCaret: true, vim: true })} />);
-    expect(container.querySelector(".cm-smooth-caret")).toBeNull();
+    expect(container.querySelector(".cm-smooth-caret")).not.toBeNull();
+    expect(container.querySelector(".cm-smooth-caret-on")).not.toBeNull();
   });
 });

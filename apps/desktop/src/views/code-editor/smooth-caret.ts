@@ -1,5 +1,6 @@
 import { type Extension } from "@codemirror/state";
 import { ViewPlugin, type EditorView, type ViewUpdate } from "@codemirror/view";
+import { getCM } from "@replit/codemirror-vim";
 import { smoothToward, type Scheduler } from "../../motion";
 
 /** Where the caret should be, in the scroller content coordinates (px). */
@@ -7,6 +8,8 @@ export interface CaretSpot {
   readonly left: number;
   readonly top: number;
   readonly height: number;
+  readonly width?: number;
+  readonly isBlock?: boolean;
 }
 
 export interface SmoothCaretOptions {
@@ -17,17 +20,43 @@ export interface SmoothCaretOptions {
   readonly measure?: (view: EditorView) => CaretSpot | null;
 }
 
-const SNAP_PX = 0.4;
+const SNAP_PX = 0.5;
 
 function measureCaret(view: EditorView): CaretSpot | null {
   const head = view.state.selection.main.head;
-  const rect = view.coordsAtPos(head);
+  const cm = getCM(view);
+  const isVim = cm !== null;
+  const isBlock = Boolean(
+    isVim && (!cm.state.vim || !cm.state.vim.insertMode || cm.state.overwrite),
+  );
+
+  let measurePos = head;
+  if (isBlock && view.state.selection.main.anchor < head && head > 0) {
+    const letter = view.state.sliceDoc(head, head + 1);
+    if (letter !== "\n") measurePos = head - 1;
+  }
+
+  const rect = view.coordsAtPos(measurePos);
   if (rect === null) return null;
   const scroller = view.scrollDOM.getBoundingClientRect();
+
+  let width = 2;
+  if (isBlock) {
+    const charCoords = view.coordsForChar(measurePos);
+    if (charCoords) {
+      width = Math.max(charCoords.right - charCoords.left, 4);
+    } else {
+      const defW = view.defaultCharacterWidth;
+      width = defW > 0 ? defW : 8.5;
+    }
+  }
+
   return {
     left: rect.left - scroller.left + view.scrollDOM.scrollLeft,
     top: rect.top - scroller.top + view.scrollDOM.scrollTop,
     height: rect.bottom - rect.top,
+    width,
+    isBlock,
   };
 }
 
@@ -38,7 +67,7 @@ function measureCaret(view: EditorView): CaretSpot | null {
  * the placement after a refocus are instant; only moves glide.
  */
 export function smoothCaret(options: SmoothCaretOptions): Extension {
-  const tau = options.tauMs ?? 55;
+  const tau = options.tauMs ?? 22;
   const measure = options.measure ?? measureCaret;
 
   return ViewPlugin.fromClass(
@@ -75,14 +104,25 @@ export function smoothCaret(options: SmoothCaretOptions): Extension {
       #schedule() {
         this.view.requestMeasure({
           key: this,
-          read: (view) => ({
-            spot: measure(view),
-            visible: view.hasFocus && view.state.selection.main.empty,
-          }),
+          read: (view) => {
+            const spot = measure(view);
+            const cm = getCM(view);
+            const isVim = cm !== null;
+            const visible =
+              view.hasFocus && spot !== null && (view.state.selection.main.empty || isVim);
+            return { spot, visible };
+          },
           write: ({ spot, visible }) => {
             this.#el.style.opacity = visible && spot !== null ? "1" : "0";
             if (spot === null) return;
             this.#el.style.height = `${String(spot.height)}px`;
+            const width = spot.width ?? 2;
+            this.#el.style.width = `${String(width)}px`;
+            if (spot.isBlock) {
+              this.#el.classList.add("cm-smooth-caret-block");
+            } else {
+              this.#el.classList.remove("cm-smooth-caret-block");
+            }
             this.#tx = spot.left;
             this.#ty = spot.top;
             if (!this.#placed) {

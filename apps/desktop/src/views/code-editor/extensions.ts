@@ -64,8 +64,15 @@ const theme = EditorView.theme({
     backgroundColor: "var(--color-text)",
     pointerEvents: "none",
     opacity: "0",
+    transition: "width 80ms ease-out",
   },
-  ".cm-fat-cursor": { background: "var(--color-accent) !important", color: "var(--color-bg)" },
+  ".cm-smooth-caret.cm-smooth-caret-block": {
+    backgroundColor: "color-mix(in srgb, var(--color-accent) 55%, transparent)",
+    outline: "1px solid var(--color-accent)",
+    borderRadius: "1px",
+    zIndex: "2",
+  },
+  ".cm-fat-cursor": { background: "var(--color-accent) !important", color: "var(--color-surface)" },
 });
 
 /** Reconfigurable pieces, so toggling Vim or the caret never recreates the editor. */
@@ -82,16 +89,16 @@ export function createCompartments(): EditorCompartments {
 export const languageExtension = (language: EditorLanguage): Extension =>
   language === "python" ? python() : [];
 
-/** Vim mode keeps its own block cursor, so the gliding caret is only installed without it. */
+/** Vim mode uses modal keybindings, and with animated caret enabled, its block cursor glides too. */
 export const vimExtension = (on: boolean): Extension => (on ? vim() : []);
 
 export function caretExtension(
   animated: boolean,
-  vimOn: boolean,
+  _vimOn: boolean,
   scheduler: Scheduler,
   measure?: SmoothCaretOptions["measure"],
 ): Extension {
-  if (!animated || vimOn) return [];
+  if (!animated) return [];
   return smoothCaret(measure === undefined ? { scheduler } : { scheduler, measure });
 }
 

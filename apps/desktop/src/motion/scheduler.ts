@@ -38,6 +38,7 @@ export function createScheduler(
   const ticks = new Set<Tick>();
   let handle: number | null = null;
   let last: number | null = null;
+  let accumulatedDt = 0;
 
   const frame = (now: number) => {
     handle = null;
@@ -49,15 +50,22 @@ export function createScheduler(
     }
 
     if (degradation?.shouldThrottleFrame(now)) {
+      accumulatedDt = Math.min(accumulatedDt + dt, MAX_DT_MS);
       if (ticks.size > 0) handle = frames.request(frame);
       return;
     }
 
+    const tickDt = Math.min(accumulatedDt + dt, MAX_DT_MS);
+    accumulatedDt = 0;
+
     for (const tick of [...ticks]) {
-      if (tick(dt, now) === false) ticks.delete(tick);
+      if (tick(tickDt, now) === false) ticks.delete(tick);
     }
     if (ticks.size > 0) handle = frames.request(frame);
-    else last = null;
+    else {
+      last = null;
+      accumulatedDt = 0;
+    }
   };
 
   return {
@@ -70,6 +78,7 @@ export function createScheduler(
           frames.cancel(handle);
           handle = null;
           last = null;
+          accumulatedDt = 0;
         }
       };
     },
