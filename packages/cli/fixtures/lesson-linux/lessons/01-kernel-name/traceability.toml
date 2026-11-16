@@ -1,0 +1,7 @@
+format_version = 1
+
+[[behaviors]]
+id = "B1"
+text = "The answer file names the kernel `uname -s` prints on a Linux machine."
+source = "fixture: no external source (a Linux-only fixture lesson)"
+tests = ["answer_is_the_kernel_name"]

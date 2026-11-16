@@ -1,0 +1,21 @@
+format_version = 1
+id = "01-kernel-name"
+title = "What kernel are you on?"
+kind = "code"
+concept = "Running a lesson on the linux execution target"
+difficulty = 1
+estimated_minutes = 5
+xp = 6
+xp_rationale = "One command, one file to edit, no edge cases."
+
+[provenance]
+teaching = "ai-written"
+practice = "ai-written"
+
+[run]
+# The course sets target = "linux"; repeated here so the lesson is explicit about needing it.
+target = "linux"
+language = "sh"
+command = ["sh", "tests/check.sh", "{results}"]
+timeout_seconds = 20
+edit = ["answer.txt"]

@@ -1,0 +1,15 @@
+# Fixture course for the `linux` target (M2.5): the lesson's test needs `uname -s`, which only
+# exists on Linux, so it can never pass on the Windows host. Used by the by-hand WSL checks
+# (`cargo test --lib -- --ignored`) and as a course to click through in the running app.
+format_version = 1
+id = "lesson-linux"
+title = "Linux target fixture"
+version = "0.1.0"
+
+[run]
+target = "linux"
+
+[[chapters]]
+id = "kernel"
+title = "The kernel"
+lessons = ["01-kernel-name"]
