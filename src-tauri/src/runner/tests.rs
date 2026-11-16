@@ -26,6 +26,7 @@ fn map(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
 fn base(answer: &str) -> RunRequest {
     RunRequest {
         command: vec!["node".into(), "check.js".into(), "{results}".into()],
+        course: None,
         files: map(&[("answer.txt", answer)]),
         tests: map(&[("check.js", &script("check.js"))]),
         hidden_tests: BTreeMap::new(),

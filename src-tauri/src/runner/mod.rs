@@ -8,9 +8,8 @@
 //! Honest limits: lesson code runs with the user's privileges; nothing here blocks network or
 //! files outside the temp folder.
 
-pub(crate) mod tree;
-
-use std::collections::BTreeMap;
+pub(crate) mod linux;
+pub(crate) mod tree;use std::collections::BTreeMap;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -27,7 +26,7 @@ use crate::courses::safe_rel;
 pub const OUTPUT_CAP_BYTES: usize = 64 * 1024;
 pub const RESULTS_MAX_BYTES: u64 = 4 * 1024 * 1024;
 pub const MAX_TIMEOUT_SECONDS: u64 = 120;
-const SEED: &str = "0";
+pub(crate) const SEED: &str = "0";
 /// Where results are read from; a request may not write it (it would fake a report).
 const RESULTS_FILE: &str = ".questify-results.xml";
 /// How long to wait for the output readers after the process is gone, in case something that
@@ -61,6 +60,9 @@ pub const ENV_WHITELIST: [&str; 16] = [
 #[serde(rename_all = "camelCase")]
 pub struct RunRequest {
     pub command: Vec<String>,
+    /// The course folder the run belongs to (the host uses it to pick the user's distro).
+    #[serde(default)]
+    pub course: Option<String>,
     pub files: BTreeMap<String, String>,
     pub tests: BTreeMap<String, String>,
     pub hidden_tests: BTreeMap<String, String>,
@@ -83,10 +85,10 @@ pub struct RawRun {
 }
 
 /// Mirrors `validateRunRequest` in core: adapters repeat the checks (defense in depth).
+/// Target support is decided later, by the adapter that runs the request.
 pub fn validate(request: &RunRequest) -> Result<(), String> {
     match request.target.as_str() {
-        "host" => {}
-        "linux" => return Err("the linux target is not available yet (milestone M2.5)".into()),
+        "host" | "linux" => {}
         other => return Err(format!("unknown execution target: {other}")),
     }
     if request.command.is_empty() || request.command.iter().any(String::is_empty) {
@@ -107,7 +109,7 @@ pub fn validate(request: &RunRequest) -> Result<(), String> {
     Ok(())
 }
 
-fn write_all(dir: &Path, files: &BTreeMap<String, String>) -> Result<(), String> {
+pub(crate) fn write_all(dir: &Path, files: &BTreeMap<String, String>) -> Result<(), String> {
     for (rel, text) in files {
         let path = rel.split('/').fold(dir.to_path_buf(), |p, s| p.join(s));
         if let Some(parent) = path.parent() {
@@ -184,9 +186,24 @@ pub fn run(request: &RunRequest) -> Result<RawRun, String> {
 pub const CANCELLED: &str = "cancelled";
 
 /// Like `run`, but stops early (killing the whole tree, deleting the folder) as soon as `cancel`
-/// is set, and then returns `Err(CANCELLED)`.
+/// is set, and then returns `Err(CANCELLED)`. The `linux` target needs the distro resolved first
+/// (`run_in_distro`); without it, the request is refused with the fix in the message.
 pub fn run_cancellable(request: &RunRequest, cancel: &AtomicBool) -> Result<RawRun, String> {
     validate(request)?;
+    match request.target.as_str() {
+        "linux" if cfg!(windows) => Err(
+            "no Linux distro was given for this run (Settings > Targets picks one)".into(),
+        ),
+        // On Linux the `linux` target is the host itself (ADR 0013 point 1).
+        "linux" if cfg!(target_os = "linux") => host_run(request, cancel),
+        "linux" => Err("the linux target is not supported on macOS (Settings > Health explains)"
+            .into()),
+        _ => host_run(request, cancel),
+    }
+}
+
+/// The host adapter: a fresh OS temp folder, the command run directly.
+fn host_run(request: &RunRequest, cancel: &AtomicBool) -> Result<RawRun, String> {
     let dir = tempfile::Builder::new()
         .prefix("questify-run-")
         .tempdir()
@@ -196,7 +213,24 @@ pub fn run_cancellable(request: &RunRequest, cancel: &AtomicBool) -> Result<RawR
     run_in(&guard.0, request, cancel)
 }
 
-struct RunDir(PathBuf);
+/// Runs a `linux` request in one specific distro (Windows host; ADR 0013 point 5).
+pub fn run_in_distro(
+    request: &RunRequest,
+    cancel: &AtomicBool,
+    distro: &str,
+    info: &crate::wsl::DistroInfo,
+) -> Result<RawRun, String> {
+    validate(request)?;
+    if request.target != "linux" {
+        return Err(format!(
+            "the distro was given for target \"{}\" (only \"linux\" runs in a distro)",
+            request.target
+        ));
+    }
+    linux::run(request, cancel, distro, info)
+}
+
+pub(crate) struct RunDir(PathBuf);
 
 impl Drop for RunDir {
     fn drop(&mut self) {
@@ -204,50 +238,56 @@ impl Drop for RunDir {
     }
 }
 
-fn run_in(root: &Path, request: &RunRequest, cancel: &AtomicBool) -> Result<RawRun, String> {
-    write_all(root, &request.files)?;
-    write_all(root, &request.tests)?;
-    write_all(root, &request.hidden_tests)?;
+/// What one waited child produced, shared by the host and linux adapters. A spawn failure is
+/// carried as `spawn_error` (both adapters report it as a `crashed` run), not as an error.
+pub(crate) struct Waited {
+    spawn_error: Option<String>,
+    status: Option<std::process::ExitStatus>,
+    timed_out: bool,
+    cancelled: bool,
+    stdout: Vec<u8>,
+    stdout_cut: bool,
+    stderr: Vec<u8>,
+    stderr_cut: bool,
+    duration_ms: u64,
+}
 
-    let results_file = root.join(RESULTS_FILE);
-    let results = results_file.to_string_lossy().into_owned();
-    let mut words = request
-        .command
-        .iter()
-        .map(|a| a.replace("{results}", &results));
-    let program = words.next().ok_or("empty command")?;
+impl Waited {
+    /// True when the run stopped because the cancel flag was set (the caller then reports
+    /// `Err(CANCELLED)`).
+    pub(crate) fn is_cancelled(&self) -> bool {
+        self.cancelled
+    }
+}
 
-    let mut command = Command::new(&program);
-    command
-        .args(words)
-        .current_dir(root)
-        .env_clear()
-        .envs(build_env(&request.env, &results))
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    tree::prepare(&mut command);
-
+/// Spawns the command, waits with the cancel flag and the deadline, kills the whole tree and
+/// joins the output tails. A spawn failure is carried in `Waited.spawn_error`.
+pub(crate) fn wait_tree(mut command: Command, cancel: &AtomicBool, timeout_seconds: u64) -> Waited {
     let started = Instant::now();
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(e) => {
-            return Ok(RawRun {
-                exit_code: None,
+            return Waited {
+                spawn_error: Some(format!(
+                    "could not start \"{}\": {e}",
+                    command.get_program().to_string_lossy()
+                )),
+                status: None,
                 timed_out: false,
-                junit_xml: None,
-                stdout_tail: String::new(),
-                stderr_tail: format!("could not start \"{program}\": {e}"),
+                cancelled: false,
+                stdout: Vec::new(),
+                stdout_cut: false,
+                stderr: Vec::new(),
+                stderr_cut: false,
                 duration_ms: 0,
-                truncated: false,
-            })
+            }
         }
     };
     let tree = tree::Tree::attach(&child);
     let stdout = child.stdout.take().map(collect_tail);
     let stderr = child.stderr.take().map(collect_tail);
 
-    let deadline = started + Duration::from_secs(request.timeout_seconds);
+    let deadline = started + Duration::from_secs(timeout_seconds);
     let mut timed_out = false;
     let mut cancelled = false;
     let status = loop {
@@ -286,22 +326,77 @@ fn run_in(root: &Path, request: &RunRequest, cancel: &AtomicBool) -> Result<RawR
     };
     let (out, out_cut) = join(stdout);
     let (err, err_cut) = join(stderr);
-    if cancelled {
-        return Err(CANCELLED.to_string());
+    Waited {
+        spawn_error: None,
+        status,
+        timed_out,
+        cancelled,
+        stdout: out,
+        stdout_cut: out_cut,
+        stderr: err,
+        stderr_cut: err_cut,
+        duration_ms: started.elapsed().as_millis() as u64,
     }
-    Ok(RawRun {
-        exit_code: if timed_out {
+}
+
+/// Assembles the report; the caller checks `cancelled` first (`Err(CANCELLED)`), and a spawn
+/// failure becomes a `crashed` run with the reason in the stderr tail.
+pub(crate) fn finish(results_file: &Path, waited: Waited) -> RawRun {
+    if let Some(spawn_error) = waited.spawn_error {
+        return RawRun {
+            exit_code: None,
+            timed_out: false,
+            junit_xml: None,
+            stdout_tail: String::new(),
+            stderr_tail: spawn_error,
+            duration_ms: 0,
+            truncated: false,
+        };
+    }
+    RawRun {
+        exit_code: if waited.timed_out {
             None
         } else {
-            status.and_then(|s| s.code())
+            waited.status.and_then(|s| s.code())
         },
-        timed_out,
-        junit_xml: read_results(&results_file),
-        stdout_tail: String::from_utf8_lossy(&out).into_owned(),
-        stderr_tail: String::from_utf8_lossy(&err).into_owned(),
-        duration_ms: started.elapsed().as_millis() as u64,
-        truncated: out_cut || err_cut,
-    })
+        timed_out: waited.timed_out,
+        junit_xml: read_results(results_file),
+        stdout_tail: String::from_utf8_lossy(&waited.stdout).into_owned(),
+        stderr_tail: String::from_utf8_lossy(&waited.stderr).into_owned(),
+        duration_ms: waited.duration_ms,
+        truncated: waited.stdout_cut || waited.stderr_cut,
+    }
+}
+
+fn run_in(root: &Path, request: &RunRequest, cancel: &AtomicBool) -> Result<RawRun, String> {
+    write_all(root, &request.files)?;
+    write_all(root, &request.tests)?;
+    write_all(root, &request.hidden_tests)?;
+
+    let results_file = root.join(RESULTS_FILE);
+    let results = results_file.to_string_lossy().into_owned();
+    let mut words = request
+        .command
+        .iter()
+        .map(|a| a.replace("{results}", &results));
+    let program = words.next().ok_or("empty command")?;
+
+    let mut command = Command::new(&program);
+    command
+        .args(words)
+        .current_dir(root)
+        .env_clear()
+        .envs(build_env(&request.env, &results))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    tree::prepare(&mut command);
+
+    let waited = wait_tree(command, cancel, request.timeout_seconds);
+    if waited.is_cancelled() {
+        return Err(CANCELLED.to_string());
+    }
+    Ok(finish(&results_file, waited))
 }
 
 #[cfg(test)]
