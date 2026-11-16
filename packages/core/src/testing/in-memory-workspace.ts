@@ -31,9 +31,6 @@ export function createInMemoryWorkspace(repo: CourseRepo): InMemoryWorkspace {
   };
 
   function space(key: WorkspaceKey): Map<string, string> {
-    if (key.target !== "host") {
-      throw new RepoAccessError(`the ${key.target} target is not available yet (milestone M2.5)`);
-    }
     if (!isSafeCourseFolder(key.course) || !isSafeCourseFolder(key.lesson)) {
       throw new RepoAccessError(`bad workspace key: ${key.course}/${key.lesson}`);
     }
@@ -56,9 +53,6 @@ export function createInMemoryWorkspace(repo: CourseRepo): InMemoryWorkspace {
       notify(key, path);
     },
     async ensure(key): Promise<EnsuredWorkspace> {
-      if (key.target !== "host") {
-        throw new RepoAccessError(`the ${key.target} target is not available yet (milestone M2.5)`);
-      }
       if (!isSafeCourseFolder(key.course) || !isSafeCourseFolder(key.lesson)) {
         throw new RepoAccessError(`bad workspace key: ${key.course}/${key.lesson}`);
       }

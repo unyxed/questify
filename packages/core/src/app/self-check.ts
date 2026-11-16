@@ -128,7 +128,9 @@ export async function selfCheckLesson(
   if (meta === null) return skip("the lesson did not load (see the structural errors)");
   const run = meta.run;
   if (run === undefined) return skip("no [run] section");
-  if (run.target === "linux") return skip("needs the linux target (milestone M2.5)");
+  if (run.target === "linux") {
+    return skip("needs the linux target (the CLI checks run on the host; the app runs it in WSL)");
+  }
   const command = resolveRunCommand(run);
   if (command === null) {
     record("run command", false, `preset "${run.preset ?? ""}" is not available yet`, {

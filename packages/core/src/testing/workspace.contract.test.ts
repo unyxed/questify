@@ -74,8 +74,13 @@ describe("Workspace contract: in-memory", () => {
     await expect(ws.ensure({ ...key, lesson: "03" })).rejects.toThrow(/starter/);
   });
 
-  it("only the host target exists until M2.5", async () => {
+  it("workspaces are separate per target (ADR 0013)", async () => {
     const { ws } = setup();
-    await expect(ws.ensure({ ...key, target: "linux" })).rejects.toThrow(/linux/);
+    await ws.ensure({ ...key, target: "linux" });
+    expect(ws.files({ ...key, target: "linux" })?.get("x.py")).toBe("x");
+    // The host workspace of the same lesson does not exist yet: a fresh copy per target.
+    expect(ws.files({ ...key, target: "host" })).toBeUndefined();
+    await ws.ensure(key);
+    expect(ws.files(key)?.get("x.py")).toBe("x");
   });
 });

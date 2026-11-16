@@ -1,4 +1,4 @@
-/** Where a lesson runs (ADR 0013). Only `host` exists until the Linux target (M2.5). */
+/** Where a lesson runs (ADR 0013): `host`, or `linux` (a WSL distro on Windows, the host on Linux). */
 export type ExecutionTarget = "host" | "linux";
 
 export interface WorkspaceKey {

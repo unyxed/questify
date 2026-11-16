@@ -1,4 +1,5 @@
 import { RunRequestError } from "../domain/errors";
+import { resolveTarget } from "../domain/execution-target";
 import { presetEnv, resolveRunCommand } from "../domain/presets";
 import type { TestReport } from "../domain/test-report";
 import type { CourseRepo } from "../ports/course-repo";
@@ -6,6 +7,7 @@ import type { Opener } from "../ports/opener";
 import type { CancelSignal, RunRequest, TestRunner } from "../ports/test-runner";
 import type {
   EnsuredWorkspace,
+  ExecutionTarget,
   Workspace,
   WorkspaceChange,
   WorkspaceKey,
@@ -27,6 +29,11 @@ export type RunKind = "run" | "submit";
 export interface QuestRef {
   readonly course: string;
   readonly lesson: LoadedLesson;
+  /**
+   * The course's default execution target (course.toml `[run] target`), when known. The lesson's
+   * own `[run] target` wins over it; both default to `host` (ADR 0013).
+   */
+  readonly courseTarget?: ExecutionTarget | undefined;
 }
 
 /**
@@ -41,9 +48,13 @@ export class LessonSession {
     this.#deps = deps;
   }
 
-  /** The workspace key. Target resolution (lesson, course, host) arrives with M2.5; today `host`. */
+  /** The workspace key: target resolved from the lesson, then the course, then `host`. */
   keyOf(ref: QuestRef): WorkspaceKey {
-    return { course: ref.course, lesson: ref.lesson.folder, target: "host" };
+    return {
+      course: ref.course,
+      lesson: ref.lesson.folder,
+      target: resolveTarget(ref.lesson.lesson?.run?.target, ref.courseTarget),
+    };
   }
 
   /** Creates the workspace from `starter/` on first open; an existing one is left untouched. */
@@ -85,11 +96,6 @@ export class LessonSession {
     if (meta === null || run === undefined) {
       throw new RunRequestError("this lesson has no tests to run");
     }
-    if (run.target === "linux") {
-      throw new RunRequestError(
-        "this lesson needs the linux target, which arrives in milestone M2.5",
-      );
-    }
     const command = resolveRunCommand(run);
     if (command === null) {
       throw new RunRequestError(
@@ -125,6 +131,7 @@ export class LessonSession {
 
     const request: RunRequest = {
       command,
+      course: ref.course,
       files,
       tests,
       hiddenTests,

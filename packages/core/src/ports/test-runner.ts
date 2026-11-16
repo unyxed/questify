@@ -18,6 +18,12 @@ export interface CancelSignal {
 export interface RunRequest {
   /** Argument list, never a shell string. `{results}` is replaced by the results file path. */
   readonly command: readonly string[];
+  /**
+   * The course folder the run belongs to, when known. Core never interprets it: the host uses it
+   * only to pick the user's distro for the `linux` target (config.toml, ADR 0013 — a course
+   * itself never names a distro).
+   */
+  readonly course?: string | undefined;
   /** The learner's files, copied first. */
   readonly files: Readonly<Record<string, string>>;
   /** Visible tests, copied on top: a learner file can never replace a test. */

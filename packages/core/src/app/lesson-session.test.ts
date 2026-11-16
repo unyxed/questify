@@ -153,11 +153,28 @@ describe("LessonSession", () => {
       lesson: { ...lessonOf(RUN), lesson: { id: "l" } as unknown as Lesson },
     };
     await expect(session.run(none, "run")).rejects.toThrow(/no tests to run/);
-    await expect(session.run(ref({ ...RUN, target: "linux" }), "run")).rejects.toThrow(/linux/);
     await expect(
       session.run(ref({ preset: "go-test", timeout_seconds: 20, edit: ["x.py"] }), "run"),
     ).rejects.toBeInstanceOf(RunRequestError);
     expect(runner.requests).toHaveLength(1); // only the first, good run reached the runner
+  });
+
+  it("resolves the target from the lesson, then the course, then host", async () => {
+    const { session, runner } = setup();
+    await session.run(ref({ ...RUN, target: "linux" }), "run");
+    await session.run(ref({ ...RUN }), "run");
+    await session.run(ref({ ...RUN }), "run");
+    expect(runner.requests.map((r) => r.target)).toEqual(["linux", "host", "host"]);
+  });
+
+  it("the course default target is used when the lesson names none", () => {
+    const { session } = setup();
+    expect(session.keyOf(ref()).target).toBe("host");
+    expect(session.keyOf({ ...ref(), courseTarget: "linux" }).target).toBe("linux");
+    expect(session.keyOf({ ...ref(), courseTarget: "host" }).target).toBe("host");
+    expect(
+      session.keyOf({ ...ref({ ...RUN, target: "linux" }), courseTarget: "host" }).target,
+    ).toBe("linux");
   });
 
   it("cancelling a run in flight rejects with RunCancelledError and leaves no report", async () => {

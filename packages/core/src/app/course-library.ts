@@ -12,6 +12,7 @@ import type { ParseResult } from "../formats/parse";
 import { parseSkillsFile, type SkillsFile } from "../formats/skills";
 import { parseTraceabilityFile, type Traceability } from "../formats/traceability";
 import type { CourseRepo } from "../ports/course-repo";
+import type { ExecutionTarget } from "../ports/workspace";
 
 export interface LessonFiles {
   readonly starter: readonly string[];
@@ -148,6 +149,11 @@ export class CourseLibrary {
   /** The `version` from course.toml, or null if the course cannot be read (see `listCourses` for why). */
   async courseVersion(folder: string): Promise<string | null> {
     return (await this.#readCourse(folder)).course?.version ?? null;
+  }
+
+  /** The course's default execution target (`[run] target`), or null if the course cannot be read. */
+  async courseRunTarget(folder: string): Promise<ExecutionTarget | null> {
+    return (await this.#readCourse(folder)).course?.run?.target ?? null;
   }
 
   async #listing(folder: string): Promise<CourseListing> {
