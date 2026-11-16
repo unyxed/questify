@@ -23,7 +23,7 @@ describe("parseConfigFile (config.toml)", () => {
     expect(parseConfigFile('[library]\nroots = "~/courses"').ok).toBe(false);
   });
 
-  it("reads explicit choices, including the Linux distro", () => {
+  it("reads explicit choices, including the Linux distro and per-course overrides", () => {
     const r = parseConfigFile(
       [
         "format_version = 1",
@@ -31,12 +31,15 @@ describe("parseConfigFile (config.toml)", () => {
         'level = "debug"',
         "[targets.linux]",
         'distro = "Ubuntu-22.04"',
+        "[targets.linux.courses]",
+        'rust-course = "Debian"',
       ].join("\n"),
     );
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.logging.level).toBe("debug");
       expect(r.value.targets.linux.distro).toBe("Ubuntu-22.04");
+      expect(r.value.targets.linux.courses).toEqual({ "rust-course": "Debian" });
     }
   });
 
@@ -51,6 +54,7 @@ describe("parseConfigFile (config.toml)", () => {
     expect(parseConfigFile("colour = 1").ok).toBe(false);
     expect(parseConfigFile('[targets.linux]\ndistro = "../evil"').ok).toBe(false);
     expect(parseConfigFile('[targets.linux]\ndistro = "a b"').ok).toBe(false);
+    expect(parseConfigFile('[targets.linux.courses]\n"rust-course" = "../evil"').ok).toBe(false);
   });
 
   it("refuses a newer format version", () => {

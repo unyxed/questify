@@ -66,3 +66,36 @@ describe("AppConfig.load", () => {
     expect(notified).toBe(1);
   });
 });
+
+describe("AppConfig targets (ADR 0013)", () => {
+  it("setLinuxDistro sets, changes and clears the default distro", async () => {
+    await config.load();
+    await config.setLinuxDistro("Ubuntu-22.04");
+    expect(config.state.config.targets.linux.distro).toBe("Ubuntu-22.04");
+    expect(store.text).toContain("Ubuntu-22.04");
+    await config.setLinuxDistro("Debian");
+    expect(config.state.config.targets.linux.distro).toBe("Debian");
+    await config.setLinuxDistro(undefined);
+    expect(config.state.config.targets.linux.distro).toBeUndefined();
+  });
+
+  it("setCourseDistro writes per-course overrides and clears the table when the last one goes", async () => {
+    await config.load();
+    await config.setCourseDistro("rust-course", "Debian");
+    expect(config.state.config.targets.linux.courses).toEqual({ "rust-course": "Debian" });
+    expect(store.text).toContain("[targets.linux.courses]");
+    await config.setCourseDistro("rust-course", "Arch");
+    expect(config.state.config.targets.linux.courses).toEqual({ "rust-course": "Arch" });
+    await config.setCourseDistro("rust-course", undefined);
+    expect(config.state.config.targets.linux.courses).toBeUndefined();
+    expect(store.text).not.toContain("[targets.linux.courses]");
+  });
+
+  it("refuses a distro name that is not a distro name", async () => {
+    await config.load();
+    await expect(config.setLinuxDistro("../evil")).rejects.toThrow(/Invalid config/);
+    await expect(config.setCourseDistro("c", "a b")).rejects.toThrow(/Invalid config/);
+    // The file was never written with the bad value.
+    expect(store.text).toBe(DEFAULT_TEXT);
+  });
+});

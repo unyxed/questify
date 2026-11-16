@@ -76,6 +76,36 @@ export class AppConfig {
   async updateAI(patch: Partial<AIConfig>): Promise<void> {
     const updatedAi = { ...this.#state.config.ai, ...patch };
     const updatedConfig: Config = { ...this.#state.config, ai: updatedAi };
+    await this.#write(updatedConfig);
+  }
+
+  /** Sets (or clears, with `undefined`) the default distro for the `linux` target. */
+  async setLinuxDistro(distro: string | undefined): Promise<void> {
+    const linux = { ...this.#state.config.targets.linux };
+    if (distro === undefined) {
+      delete linux.distro;
+    } else {
+      linux.distro = distro;
+    }
+    await this.#write({ ...this.#state.config, targets: { ...this.#state.config.targets, linux } });
+  }
+
+  /** Sets (or clears) the per-course distro override for the `linux` target. */
+  async setCourseDistro(course: string, distro: string | undefined): Promise<void> {
+    const linux = { ...this.#state.config.targets.linux };
+    // Rebuilt rather than `delete`d: no dynamic delete, and an empty table disappears.
+    const courses = Object.fromEntries(
+      Object.entries(linux.courses ?? {}).filter(([name]) => name !== course),
+    );
+    if (distro !== undefined) {
+      courses[course] = distro;
+    }
+    linux.courses = Object.keys(courses).length > 0 ? courses : undefined;
+    await this.#write({ ...this.#state.config, targets: { ...this.#state.config.targets, linux } });
+  }
+
+  /** Validates, writes to disk and publishes one config change (every mutation funnels here). */
+  async #write(updatedConfig: Config): Promise<void> {
     const validated = ConfigSchema.safeParse(updatedConfig);
     if (!validated.success) {
       throw new Error(`Invalid config: ${validated.error.message}`);

@@ -50,7 +50,13 @@ export const ConfigSchema = z.strictObject({
     .default({ level: "info" }),
   targets: z
     .strictObject({
-      linux: z.strictObject({ distro: distroName.optional() }).default({}),
+      linux: z
+        .strictObject({
+          distro: distroName.optional(),
+          /** Per-course distro overrides: the course folder name → the distro to run it in. */
+          courses: z.record(z.string().min(1), distroName).optional(),
+        })
+        .default({}),
     })
     .default({ linux: {} }),
   library: z
